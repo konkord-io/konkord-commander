@@ -82,15 +82,17 @@ function renderAccounts(accounts: GithubAccount[]): void {
 }
 
 /**
- * Shows the paste-a-token form.
+ * Shows the paste-a-token form and scrolls to it, so it also works when
+ * opened from the command editor further up the page.
  */
-function openTokenForm(): void {
+export function openTokenForm(): void {
   cancelDeviceFlow();
   const form = byId<HTMLFormElement>("token-form");
   form.reset();
   byId("token-error").textContent = "";
   form.hidden = false;
-  byId<HTMLInputElement>("token-label").focus();
+  form.scrollIntoView({ block: "center", behavior: "smooth" });
+  byId<HTMLInputElement>("token-label").focus({ preventScroll: true });
 }
 
 /**

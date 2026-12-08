@@ -10,6 +10,7 @@ import {
   type CommandType,
 } from "../shared/commands";
 import { listViewerOrgs } from "../shared/github-api";
+import { openTokenForm } from "./accounts";
 import { button, byId, el } from "./dom";
 
 let commands: CommandConfig[] = [];
@@ -102,19 +103,16 @@ async function renderFolders(selected: string[]): Promise<void> {
 
 /**
  * Fills the account picker, keeping the command's account selected, or the
- * only account when there is just one.
+ * first account otherwise. With no accounts yet, shows an "Add GitHub
+ * account" button in its place instead of an empty, disabled list.
  */
 function renderAccountSelect(selectedId: string): void {
   const select = byId<HTMLSelectElement>("cmd-account");
+  const add = byId<HTMLButtonElement>("cmd-add-account");
   select.textContent = "";
-  if (accounts.length === 0) {
-    const opt = el("option", "", "Add a GitHub account below first");
-    opt.value = "";
-    select.append(opt);
-    select.disabled = true;
-    return;
-  }
-  select.disabled = false;
+  select.hidden = accounts.length === 0;
+  add.hidden = accounts.length > 0;
+  if (accounts.length === 0) return;
   for (const a of accounts) {
     const opt = el("option", "", `${a.label} (@${a.login})`);
     opt.value = a.id;
@@ -270,18 +268,22 @@ export async function initCommands(): Promise<void> {
     renderList();
   });
   watchAccounts((next) => {
+    const added = next.find((a) => !accounts.some((o) => o.id === a.id));
     accounts = next;
     suggestionCache.clear();
     renderList();
-    if (!byId("command-editor").hidden) {
-      renderAccountSelect(byId<HTMLSelectElement>("cmd-account").value);
+    const editor = byId("command-editor");
+    if (!editor.hidden) {
+      renderAccountSelect(added?.id ?? byId<HTMLSelectElement>("cmd-account").value);
       void renderSuggestions();
+      if (added) editor.scrollIntoView({ block: "nearest", behavior: "smooth" });
     }
   });
   const form = byId<HTMLFormElement>("command-editor");
   form.addEventListener("submit", (e) => void submit(e));
   byId("cmd-type").addEventListener("change", (e) => showTypeFields((e.target as HTMLInputElement).value as CommandType));
   byId("cmd-account").addEventListener("change", () => void renderSuggestions());
+  byId("cmd-add-account").addEventListener("click", openTokenForm);
   byId("cmd-cancel").addEventListener("click", closeEditor);
   byId("cmd-delete").addEventListener("click", () => void remove());
 }
