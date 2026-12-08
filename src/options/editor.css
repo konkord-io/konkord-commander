@@ -171,6 +171,64 @@ kbd,
   visibility: hidden;
 }
 
+.opt-tabs {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  margin: 20px 0 4px;
+  padding-bottom: 12px;
+  border-bottom: 0.5px solid var(--opt-divider);
+}
+
+.opt-tabs [role="tab"] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-width: 92px;
+  padding: 6px 12px 5px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--opt-text-2);
+  font: inherit;
+  font-size: 11.5px;
+  cursor: pointer;
+}
+
+.opt-tabs [role="tab"] svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.opt-tabs [role="tab"] svg circle + path {
+  fill: currentColor;
+  stroke: none;
+}
+
+.opt-tabs [role="tab"]:hover {
+  background: var(--opt-seg-bg);
+}
+
+.opt-tabs [role="tab"][aria-selected="true"] {
+  background: var(--opt-seg-bg);
+  color: var(--opt-focus);
+}
+
+.opt-tabs [role="tab"]:focus-visible {
+  outline: 2px solid var(--opt-focus);
+  outline-offset: 2px;
+}
+
+.opt-panel[hidden] {
+  display: none;
+}
+
 .opt-orgs {
   display: flex;
   flex-direction: column;

@@ -11,6 +11,19 @@
         <p class="opt-sub">Settings sync with your Chrome profile.</p>
       </header>
 
+      <nav class="opt-tabs" role="tablist" aria-label="Settings sections">
+        <button type="button" role="tab" id="tab-appearance" aria-controls="panel-appearance" data-tab="appearance">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.25" /><path d="M10 2.75a7.25 7.25 0 0 0 0 14.5z" /></svg>
+          Appearance
+        </button>
+        <button type="button" role="tab" id="tab-commands" aria-controls="panel-commands" data-tab="commands">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.75" y="3.75" width="14.5" height="12.5" rx="2.5" /><path d="M6 8l2.5 2L6 12M10 12.5h4" /></svg>
+          Commands
+        </button>
+      </nav>
+
+      <div class="opt-panel" role="tabpanel" id="panel-appearance" aria-labelledby="tab-appearance">
+
       <section class="opt-group" aria-labelledby="appearance-h">
         <h2 id="appearance-h">Appearance</h2>
         <div class="opt-card">
@@ -74,6 +87,13 @@
         </div>
       </section>
 
+      <section class="opt-group" aria-labelledby="preview-h">
+        <h2 id="preview-h">Preview</h2>
+        <div class="opt-preview" id="preview"></div>
+      </section>
+      </div>
+
+      <div class="opt-panel" role="tabpanel" id="panel-commands" aria-labelledby="tab-commands" hidden>
       <section class="opt-group" aria-labelledby="commands-h">
         <h2 id="commands-h">Commands</h2>
         <p class="opt-intro">Type a command such as <kbd>/gha</kbd> in the palette to search one source. Typing <kbd>/</kbd> lists them all.</p>
@@ -132,11 +152,7 @@
           </div>
         </form>
       </section>
-
-      <section class="opt-group" aria-labelledby="preview-h">
-        <h2 id="preview-h">Preview</h2>
-        <div class="opt-preview" id="preview"></div>
-      </section>
+      </div>
     </main>
     <script type="module" src="/src/options/main.ts"></script>
   </body>

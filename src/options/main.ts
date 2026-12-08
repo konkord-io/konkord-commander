@@ -5,6 +5,7 @@ import { createPalette, resultHints, type PaletteHandle } from "../ui/palette";
 import { loadSettings, saveSettings, watchSettings, type Settings } from "../shared/settings";
 import type { ResultItem, SearchResponse } from "../shared/types";
 import { initCommands } from "./commands";
+import { initTabs } from "./tabs";
 
 const SAMPLES: [string, string, string, number[], number[]][] = [
   ["GitHub – konkord-io/konkord-commander", "github.com/konkord-io/konkord-commander", "Bookmarks bar / Work", [0, 3], []],
@@ -105,11 +106,12 @@ function mountPreview(container: HTMLElement, settings: Settings): PaletteHandle
 }
 
 /**
- * Starts the options page: loads the settings, reflects them in the
+ * Starts the options page: sets up the tabs, loads the settings, reflects them in the
  * controls, the page theme and the preview, and keeps all three in step
  * with later changes, including ones synced from another computer.
  */
 async function main(): Promise<void> {
+  initTabs();
   const settings = await loadSettings();
   syncControls(settings);
   applyPageTheme(settings);
