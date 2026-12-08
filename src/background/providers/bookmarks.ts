@@ -21,6 +21,26 @@ const RECENT_LIMIT = 10;
 let cache: Promise<BookmarkEntry[]> | null = null;
 
 /**
+ * Turns what someone typed into a bookmark URL: keeps an explicit scheme,
+ * adds https:// when there is none, and throws when the result is not a
+ * valid URL.
+ */
+export function normalizeUrl(input: string): string {
+  const value = input.trim();
+  if (!value) throw new Error("Enter a URL");
+  const withScheme = /^[a-z][a-z0-9+.-]*:/i.test(value) && !/^[^:/]+:\d/.test(value) ? value : `https://${value}`;
+  try {
+    const url = new URL(withScheme);
+    if ((url.protocol === "http:" || url.protocol === "https:") && !url.hostname.includes(".") && url.hostname !== "localhost") {
+      throw new Error("bad host");
+    }
+    return url.href;
+  } catch {
+    throw new Error(`“${value}” is not a valid URL`);
+  }
+}
+
+/**
  * Strips the scheme and a leading "www." so URLs read cleanly in the result
  * row and match what people type ("github.com/..." rather than "https://").
  */
@@ -172,5 +192,39 @@ export const bookmarksProvider: Provider = {
     if (!entry) return;
     await recordOpen(entry.id);
     await openUrl(entry.url, mode, ctx);
+  },
+
+  /**
+   * Lists what can be done to a bookmark from the ⌘K menu, pre-filling the
+   * prompts with its current title and URL.
+   */
+  async actions(item) {
+    const entry = (await getEntries()).find((e) => e.id === item.id);
+    if (!entry) return [];
+    return [
+      { id: "rename", label: "Rename", kind: "prompt", initialValue: entry.title, placeholder: "Bookmark name" },
+      { id: "editUrl", label: "Edit URL", kind: "prompt", initialValue: entry.url, placeholder: "https://…" },
+      { id: "copyUrl", label: "Copy URL", kind: "copy", text: entry.url },
+      { id: "delete", label: "Delete", kind: "confirm", confirmLabel: `Delete “${entry.title}”`, danger: true },
+    ];
+  },
+
+  /**
+   * Applies a ⌘K action to the bookmark through Chrome's bookmarks API and
+   * drops the cache so the next search shows the change.
+   */
+  async runAction(item, actionId, value) {
+    if (actionId === "rename") {
+      const title = (value ?? "").trim();
+      if (!title) throw new Error("Enter a name");
+      await chrome.bookmarks.update(item.id, { title });
+    } else if (actionId === "editUrl") {
+      await chrome.bookmarks.update(item.id, { url: normalizeUrl(value ?? "") });
+    } else if (actionId === "delete") {
+      await chrome.bookmarks.remove(item.id);
+    } else {
+      throw new Error(`Unknown action ${actionId}`);
+    }
+    invalidate();
   },
 };

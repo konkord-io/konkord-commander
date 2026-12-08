@@ -16,6 +16,18 @@ export interface OpenContext {
   tabId?: number;
 }
 
+export type ActionKind = "prompt" | "confirm" | "copy";
+
+export interface ActionDef {
+  id: string;
+  label: string;
+  kind: ActionKind;
+  initialValue?: string;
+  placeholder?: string;
+  confirmLabel?: string;
+  text?: string;
+  danger?: boolean;
+}
 
 export interface Provider {
   id: string;
@@ -24,6 +36,8 @@ export interface Provider {
   placeholder: string;
   search(query: string, limit: number): Promise<ResultItem[]>;
   open(item: ResultItem, mode: OpenMode, ctx: OpenContext): Promise<void>;
+  actions?(item: ResultItem): Promise<ActionDef[]>;
+  runAction?(item: ResultItem, actionId: string, value?: string): Promise<void>;
 }
 
 export interface SearchResponse {
@@ -34,7 +48,13 @@ export interface SearchResponse {
   items: ResultItem[];
 }
 
+export interface ActionsResponse {
+  actions: ActionDef[];
+}
+
 export type RequestMessage =
   | { type: "search"; query: string; seq: number }
   | { type: "open"; item: ResultItem; mode: OpenMode; ctx?: OpenContext }
-  | { type: "openOptions" };
+  | { type: "openOptions" }
+  | { type: "actions"; item: ResultItem }
+  | { type: "runAction"; item: ResultItem; actionId: string; value?: string };

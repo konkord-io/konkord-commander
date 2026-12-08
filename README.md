@@ -11,7 +11,10 @@ A Chrome extension that opens a Finder/Spotlight-style command palette for fuzzy
 | `↵`                          | Open in the current tab        |
 | `⌘↵` (`Ctrl+↵`), middle click  | Open in a new tab              |
 | `⇧↵`                         | Open in a new window           |
+| `⌘K` (`Ctrl+K`)              | Actions for the selected bookmark |
 | `esc`, click outside         | Close                          |
+
+In the `⌘K` actions menu you can **Rename** a bookmark, **Edit URL** (`https://` is added if you leave it out), **Copy URL**, or **Delete** it after a confirmation. Type to filter the actions. `esc` goes back one step.
 
 Clicking the toolbar icon opens the palette too. Change the shortcut at `chrome://extensions/shortcuts`.
 

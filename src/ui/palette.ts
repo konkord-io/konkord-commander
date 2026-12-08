@@ -1,5 +1,6 @@
+import { matchFields } from "../shared/fuzzy";
 import { applySettingsTo, type Settings } from "../shared/settings";
-import type { OpenMode, ResultItem, SearchResponse } from "../shared/types";
+import type { ActionDef, OpenMode, ResultItem, SearchResponse } from "../shared/types";
 
 export interface PaletteHost {
   variant: "overlay" | "window" | "preview";
@@ -8,6 +9,8 @@ export interface PaletteHost {
   open(item: ResultItem, mode: OpenMode): Promise<void>;
   onClose(): void;
   openSettings?(): void;
+  actions?(item: ResultItem): Promise<ActionDef[]>;
+  runAction?(item: ResultItem, actionId: string, value?: string): Promise<void>;
 }
 
 export interface PaletteHandle {
@@ -15,9 +18,39 @@ export interface PaletteHandle {
   applySettings(settings: Settings): void;
 }
 
+type View =
+  | { kind: "results" }
+  | { kind: "actions"; item: ResultItem; actions: ActionDef[]; shown: ActionDef[] }
+  | { kind: "prompt"; item: ResultItem; action: ActionDef; actions: ActionDef[] }
+  | { kind: "confirm"; item: ResultItem; action: ActionDef; actions: ActionDef[] };
+
 const IS_MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+const MOD = IS_MAC ? "⌘" : "Ctrl+";
 const SVG_NS = "http://www.w3.org/2000/svg";
 const FOCUS_HINT = "Click here to search";
+const COPIED_CLOSE_MS = 600;
+
+const HINTS: Record<View["kind"], [string, string][]> = {
+  results: [
+    ["↵", "Open"],
+    [`${MOD}↵`, "New tab"],
+    ["⇧↵", "New window"],
+    [`${MOD}K`, "Actions"],
+    ["esc", "Close"],
+  ],
+  actions: [
+    ["↵", "Run"],
+    ["esc", "Back"],
+  ],
+  prompt: [
+    ["↵", "Save"],
+    ["esc", "Back"],
+  ],
+  confirm: [
+    ["↵", "Delete"],
+    ["esc", "Cancel"],
+  ],
+};
 
 /**
  * Creates an element with a class name and optional text, keeping the DOM
@@ -84,14 +117,23 @@ function renderHighlighted(container: HTMLElement, text: string, positions: numb
 }
 
 /**
+ * Creates an empty list row with the ids and data the keyboard and mouse
+ * handlers rely on.
+ */
+function baseRow(index: number, className = "bp-row"): HTMLLIElement {
+  const li = el("li", className);
+  li.setAttribute("role", "option");
+  li.id = `bp-row-${index}`;
+  li.dataset.index = String(index);
+  return li;
+}
+
+/**
  * Builds one result row: favicon, highlighted title, highlighted URL and the
  * folder path on the right.
  */
 function renderRow(item: ResultItem, index: number): HTMLLIElement {
-  const li = el("li", "bp-row");
-  li.setAttribute("role", "option");
-  li.id = `bp-row-${index}`;
-  li.dataset.index = String(index);
+  const li = baseRow(index);
   const icon = el("img", "bp-icon");
   icon.alt = "";
   icon.decoding = "async";
@@ -113,33 +155,15 @@ function renderRow(item: ResultItem, index: number): HTMLLIElement {
 }
 
 /**
- * Builds the keyboard hint footer, using Mac symbols or Ctrl names per
- * platform, with a settings button at the right when the host can open the
- * options page.
+ * Builds a single-line row for an action or a confirmation, marked red when
+ * it is destructive.
  */
-function renderFooter(onSettings?: () => void): HTMLElement {
-  const footer = el("div", "bp-footer");
-  const mod = IS_MAC ? "⌘" : "Ctrl+";
-  const hints: [string, string][] = [
-    ["↵", "Open"],
-    [`${mod}↵`, "New tab"],
-    ["⇧↵", "New window"],
-    ["esc", "Close"],
-  ];
-  for (const [key, label] of hints) {
-    const hint = el("span", "bp-hint");
-    hint.append(el("kbd", "bp-kbd", key), document.createTextNode(label));
-    footer.append(hint);
-  }
-  if (onSettings) {
-    const button = el("button", "bp-settings", "⚙ Settings");
-    button.type = "button";
-    button.title = "Open Konkord Commander settings";
-    button.addEventListener("mousedown", (e) => e.preventDefault());
-    button.addEventListener("click", onSettings);
-    footer.append(button);
-  }
-  return footer;
+function renderActionRow(label: string, index: number, positions: number[], danger = false): HTMLLIElement {
+  const li = baseRow(index, `bp-row bp-action${danger ? " bp-danger" : ""}`);
+  const title = el("div", "bp-title");
+  renderHighlighted(title, label, positions);
+  li.append(title);
+  return li;
 }
 
 /**
@@ -155,11 +179,41 @@ function modeFromEvent(e: KeyboardEvent | MouseEvent): OpenMode {
 }
 
 /**
+ * Tells whether a key event is the platform's ⌘K / Ctrl+K actions chord.
+ */
+function isActionsChord(e: KeyboardEvent): boolean {
+  const mod = IS_MAC ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey;
+  return mod && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "k";
+}
+
+/**
+ * Copies text to the clipboard, falling back to a temporary textarea and
+ * execCommand on pages where the async Clipboard API is unavailable, such as
+ * plain-http sites.
+ */
+async function copyText(text: string, scratch: HTMLElement): Promise<void> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return;
+  } catch {
+    const area = document.createElement("textarea");
+    area.value = text;
+    area.style.cssText = "position: fixed; opacity: 0; pointer-events: none;";
+    scratch.append(area);
+    area.select();
+    const ok = document.execCommand("copy");
+    area.remove();
+    if (!ok) throw new Error("Copy failed");
+  }
+}
+
+/**
  * Mounts the Finder-style palette into a container (a shadow root for the
  * overlay, or a page element for the fallback window and the options-page
- * preview), wires keyboard and mouse handling, and runs a search on every
- * keystroke, dropping responses that arrive out of order. The preview
- * variant never takes focus, opens results or closes.
+ * preview) and drives its four views: search results, the ⌘K actions list
+ * for the selected result, a text prompt for actions such as Rename, and a
+ * confirmation for destructive actions. The preview variant never takes
+ * focus, opens results, shows actions or closes.
  */
 export function createPalette(container: HTMLElement | ShadowRoot, host: PaletteHost): PaletteHandle {
   const live = host.variant !== "preview";
@@ -184,24 +238,60 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   const list = el("ul", "bp-results");
   list.id = "bp-results";
   list.setAttribute("role", "listbox");
-  const empty = el("div", "bp-empty", "No matches");
-  empty.hidden = true;
+  const status = el("div", "bp-status");
+  status.hidden = true;
 
-  const onSettings = host.openSettings
-    ? () => {
-        host.openSettings?.();
-        if (live) close();
-      }
-    : undefined;
-  panel.append(bar, list, empty, renderFooter(onSettings));
+  const footer = el("div", "bp-footer");
+  const hintsBox = el("div", "bp-hints");
+  footer.append(hintsBox);
+  if (host.openSettings) {
+    const button = el("button", "bp-settings", "⚙ Settings");
+    button.type = "button";
+    button.title = "Open Konkord Commander settings";
+    button.addEventListener("mousedown", (e) => e.preventDefault());
+    button.addEventListener("click", () => {
+      host.openSettings?.();
+      if (live) close();
+    });
+    footer.append(button);
+  }
+
+  panel.append(bar, list, status, footer);
   root.append(panel);
   container.append(root);
 
+  let view: View = { kind: "results" };
   let items: ResultItem[] = [];
   let selected = 0;
   let seq = 0;
   let closed = false;
+  let busy = false;
   let placeholder = input.placeholder;
+  let providerLabel = scope.textContent ?? "";
+  let savedQuery = "";
+  let reselectId: string | null = null;
+
+  /**
+   * Shows the key hints for the current view in the footer.
+   */
+  function setHints(kind: View["kind"]): void {
+    hintsBox.textContent = "";
+    for (const [key, label] of HINTS[kind]) {
+      const hint = el("span", "bp-hint");
+      hint.append(el("kbd", "bp-kbd", key), document.createTextNode(label));
+      hintsBox.append(hint);
+    }
+  }
+
+  /**
+   * Shows a message under the list, as an error in red or as plain info,
+   * or hides it when text is empty.
+   */
+  function setStatus(text: string, isError = false): void {
+    status.textContent = text;
+    status.hidden = !text;
+    status.classList.toggle("bp-error", isError);
+  }
 
   /**
    * Shows the "click to search" hint while the page lacks keyboard focus,
@@ -211,7 +301,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   function syncFocusHint(): void {
     const away = live && !document.hasFocus();
     root.classList.toggle("bp-away", away);
-    input.placeholder = away ? FOCUS_HINT : placeholder;
+    if (view.kind === "results") input.placeholder = away ? FOCUS_HINT : placeholder;
   }
 
   /**
@@ -225,11 +315,22 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   }
 
   /**
+   * Counts the rows the current view shows, for wrapping the selection.
+   */
+  function rowCount(): number {
+    if (view.kind === "results") return items.length;
+    if (view.kind === "actions") return view.shown.length;
+    if (view.kind === "confirm") return 1;
+    return 0;
+  }
+
+  /**
    * Moves the selection highlight to a row and scrolls it into view.
    */
   function select(index: number): void {
-    if (items.length === 0) return;
-    selected = (index + items.length) % items.length;
+    const count = rowCount();
+    if (count === 0) return;
+    selected = (index + count) % count;
     for (const row of list.children) row.removeAttribute("aria-selected");
     const row = list.children[selected] as HTMLElement | undefined;
     if (row) {
@@ -240,33 +341,196 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   }
 
   /**
-   * Replaces the result list with a fresh response and resets selection to
-   * the top row.
+   * Draws the search results, keeping the selection on the bookmark that
+   * was just edited when there is one.
    */
-  function render(response: SearchResponse): void {
-    items = response.items;
-    scope.textContent = response.providerLabel;
-    placeholder = response.placeholder;
-    syncFocusHint();
+  function renderResults(): void {
     list.textContent = "";
     items.forEach((item, i) => list.append(renderRow(item, i)));
-    empty.hidden = items.length > 0;
     list.hidden = items.length === 0;
-    select(0);
+    setStatus(items.length === 0 ? "No matches" : "");
+    const keep = reselectId ? items.findIndex((i) => i.id === reselectId) : -1;
+    reselectId = null;
+    select(keep >= 0 ? keep : 0);
+  }
+
+  /**
+   * Stores a fresh search response and draws it if the results view is
+   * still showing.
+   */
+  function onResults(response: SearchResponse): void {
+    items = response.items;
+    providerLabel = response.providerLabel;
+    placeholder = response.placeholder;
+    if (view.kind !== "results") return;
+    scope.textContent = providerLabel;
+    syncFocusHint();
+    renderResults();
   }
 
   /**
    * Sends the current input to the background and renders the reply if no
    * newer search has started in the meantime.
    */
-  async function runSearch(): Promise<void> {
+  async function runSearch(query = input.value): Promise<void> {
     const mine = ++seq;
     try {
-      const response = await host.search(input.value, mine);
-      if (!closed && response && response.seq === seq) render(response);
+      const response = await host.search(query, mine);
+      if (!closed && response && response.seq === seq) onResults(response);
     } catch (err) {
       console.warn("[konkord] search failed", err);
     }
+  }
+
+  /**
+   * Returns to the search results with the query that was there before the
+   * actions menu opened, and searches again so edits show up.
+   */
+  function showResults(reselect?: string): void {
+    view = { kind: "results" };
+    input.readOnly = false;
+    input.value = savedQuery;
+    scope.textContent = providerLabel;
+    setHints("results");
+    setStatus("");
+    reselectId = reselect ?? null;
+    syncFocusHint();
+    void runSearch();
+  }
+
+  /**
+   * Draws the actions list, filtered by what is typed with the same fuzzy
+   * matcher as the search.
+   */
+  function renderActions(): void {
+    if (view.kind !== "actions") return;
+    const terms = input.value.trim().split(/\s+/).filter(Boolean);
+    const rows = view.actions
+      .map((action) => ({ action, m: terms.length ? matchFields(terms, [{ text: action.label, weight: 1 }]) : { score: 0, positions: [[]] } }))
+      .filter((r) => r.m);
+    view.shown = rows.map((r) => r.action);
+    list.textContent = "";
+    rows.forEach((r, i) => list.append(renderActionRow(r.action.label, i, r.m?.positions[0] ?? [], r.action.danger)));
+    list.hidden = rows.length === 0;
+    setStatus(rows.length === 0 ? "No matching actions" : "");
+    select(0);
+  }
+
+  /**
+   * Opens the ⌘K actions menu for the selected result, asking its provider
+   * what can be done to it.
+   */
+  async function showActions(item: ResultItem, known?: ActionDef[]): Promise<void> {
+    if (!host.actions) return;
+    if (view.kind === "results") savedQuery = input.value;
+    let actions = known;
+    if (!actions) {
+      try {
+        actions = await host.actions(item);
+      } catch (err) {
+        setStatus((err as Error).message, true);
+        return;
+      }
+    }
+    if (closed) return;
+    if (actions.length === 0) {
+      setStatus("No actions for this result");
+      return;
+    }
+    view = { kind: "actions", item, actions, shown: actions };
+    input.readOnly = false;
+    input.value = "";
+    input.placeholder = `Actions for “${item.title}”`;
+    scope.textContent = "Actions";
+    setHints("actions");
+    renderActions();
+    input.focus({ preventScroll: true });
+  }
+
+  /**
+   * Starts an action from the menu: prompts and confirmations get their own
+   * view, and Copy runs straight away, flashes "Copied" and closes.
+   */
+  async function chooseAction(action: ActionDef): Promise<void> {
+    if (view.kind !== "actions") return;
+    const { item, actions } = view;
+    if (action.kind === "copy") {
+      try {
+        await copyText(action.text ?? "", root);
+        scope.textContent = "Copied";
+        setStatus(`Copied ${action.text ?? ""}`);
+        setTimeout(close, COPIED_CLOSE_MS);
+      } catch (err) {
+        setStatus((err as Error).message, true);
+      }
+      return;
+    }
+    if (action.kind === "prompt") {
+      view = { kind: "prompt", item, action, actions };
+      list.textContent = "";
+      list.hidden = true;
+      input.readOnly = false;
+      input.value = action.initialValue ?? "";
+      input.placeholder = action.placeholder ?? "";
+      scope.textContent = action.label;
+      setHints("prompt");
+      setStatus("");
+      input.focus({ preventScroll: true });
+      input.select();
+      return;
+    }
+    view = { kind: "confirm", item, action, actions };
+    input.value = "";
+    input.readOnly = true;
+    input.placeholder = `${action.confirmLabel ?? action.label}?`;
+    scope.textContent = action.label;
+    list.textContent = "";
+    list.append(renderActionRow(action.confirmLabel ?? action.label, 0, [], action.danger));
+    list.hidden = false;
+    setHints("confirm");
+    setStatus("");
+    select(0);
+  }
+
+  /**
+   * Runs the action in the prompt or confirm view through the provider, then
+   * goes back to the results, or shows the error and stays put.
+   */
+  async function submitAction(): Promise<void> {
+    if ((view.kind !== "prompt" && view.kind !== "confirm") || busy || !host.runAction) return;
+    const { item, action } = view;
+    busy = true;
+    try {
+      await host.runAction(item, action.id, view.kind === "prompt" ? input.value : undefined);
+      if (!closed) showResults(action.id === "delete" ? undefined : item.id);
+    } catch (err) {
+      setStatus((err as Error).message, true);
+    } finally {
+      busy = false;
+    }
+  }
+
+  /**
+   * Goes one level back: from a prompt or confirmation to the actions list,
+   * from the actions list to the results, and from the results it closes.
+   */
+  function back(): void {
+    if (view.kind === "prompt" || view.kind === "confirm") {
+      void showActions(view.item, view.actions);
+    } else if (view.kind === "actions") {
+      showResults(view.item.id);
+    } else if (live) {
+      close();
+    }
+  }
+
+  /**
+   * Acts on a row: opens a result, or chooses an action or confirms.
+   */
+  function activate(index: number, e: KeyboardEvent | MouseEvent): void {
+    if (view.kind === "results") void openItem(index, modeFromEvent(e));
+    else if (view.kind === "actions" && view.shown[index]) void chooseAction(view.shown[index]);
+    else if (view.kind === "confirm") void submitAction();
   }
 
   /**
@@ -297,12 +561,20 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     host.onClose();
   }
 
-  input.addEventListener("input", () => void runSearch());
+  input.addEventListener("input", () => {
+    if (view.kind === "results") void runSearch();
+    else if (view.kind === "actions") renderActions();
+    else if (view.kind === "prompt") setStatus("");
+  });
 
   input.addEventListener("keydown", (e) => {
     if (e.isComposing) return;
     const ctrlOnly = e.ctrlKey && !e.metaKey && !e.altKey;
-    if (e.key === "ArrowDown" || (ctrlOnly && e.key === "n")) {
+    if (isActionsChord(e) && live) {
+      e.preventDefault();
+      if (view.kind === "results" && items[selected]) void showActions(items[selected]);
+      else if (view.kind === "actions") showResults(view.item.id);
+    } else if (e.key === "ArrowDown" || (ctrlOnly && e.key === "n")) {
       e.preventDefault();
       select(selected + 1);
     } else if (e.key === "ArrowUp" || (ctrlOnly && e.key === "p")) {
@@ -310,10 +582,11 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
       select(selected - 1);
     } else if (e.key === "Enter") {
       e.preventDefault();
-      void openItem(selected, modeFromEvent(e));
-    } else if (e.key === "Escape" && live) {
+      if (view.kind === "prompt") void submitAction();
+      else activate(selected, e);
+    } else if (e.key === "Escape") {
       e.preventDefault();
-      close();
+      back();
     }
   });
 
@@ -326,12 +599,12 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
 
   list.addEventListener("click", (e) => {
     const row = (e.target as HTMLElement).closest<HTMLElement>(".bp-row");
-    if (row) void openItem(Number(row.dataset.index), modeFromEvent(e));
+    if (row) activate(Number(row.dataset.index), e);
   });
 
   list.addEventListener("auxclick", (e) => {
     const row = (e.target as HTMLElement).closest<HTMLElement>(".bp-row");
-    if (row && e.button === 1) void openItem(Number(row.dataset.index), "newTab");
+    if (row && e.button === 1 && view.kind === "results") void openItem(Number(row.dataset.index), "newTab");
   });
 
   if (host.variant === "overlay") {
@@ -340,6 +613,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     });
   }
 
+  setHints("results");
   if (live) {
     bar.addEventListener("click", () => input.focus({ preventScroll: true }));
     window.addEventListener("focus", onWindowFocus);

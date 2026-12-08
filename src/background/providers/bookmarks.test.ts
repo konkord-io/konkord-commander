@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pickRecent, toDisplayUrl, type BookmarkEntry } from "./bookmarks";
+import { normalizeUrl, pickRecent, toDisplayUrl, type BookmarkEntry } from "./bookmarks";
 import { pushRecent } from "./recent";
 
 /**
@@ -32,6 +32,24 @@ describe("pickRecent", () => {
   it("skips opens of bookmarks that were deleted", () => {
     const recent = [{ id: "gone", openedAt: 30 }, { id: "b", openedAt: 10 }];
     expect(ids(pickRecent(entries, recent, 2))).toEqual(["b", "e"]);
+  });
+});
+
+describe("normalizeUrl", () => {
+  it("adds https:// when no scheme is typed", () => {
+    expect(normalizeUrl("github.com/konkord-io")).toBe("https://github.com/konkord-io");
+    expect(normalizeUrl("  localhost:3000/x ")).toBe("https://localhost:3000/x");
+  });
+
+  it("keeps an explicit scheme", () => {
+    expect(normalizeUrl("http://example.com")).toBe("http://example.com/");
+    expect(normalizeUrl("chrome://extensions")).toBe("chrome://extensions");
+  });
+
+  it("rejects text that is not a URL", () => {
+    expect(() => normalizeUrl("")).toThrow("Enter a URL");
+    expect(() => normalizeUrl("not a url")).toThrow("is not a valid URL");
+    expect(() => normalizeUrl("hello")).toThrow("is not a valid URL");
   });
 });
 

@@ -1,19 +1,13 @@
 import css from "../ui/palette.css?inline";
 import { createPalette } from "../ui/palette";
+import { request } from "../shared/messaging";
 import { loadSettings, watchSettings, type Settings } from "../shared/settings";
-import type { RequestMessage, SearchResponse } from "../shared/types";
+import type { ActionsResponse, SearchResponse } from "../shared/types";
 
 const TOGGLE_KEY = "__konkordClose";
 const ISOLATED_EVENTS = ["keydown", "keyup", "keypress", "input", "beforeinput", "paste", "copy", "cut"];
 
 type PaletteGlobal = typeof globalThis & { [TOGGLE_KEY]?: () => void };
-
-/**
- * Sends a typed request to the background service worker.
- */
-function send<T>(msg: RequestMessage): Promise<T> {
-  return chrome.runtime.sendMessage(msg);
-}
 
 /**
  * Mounts the overlay palette inside a closed shadow root at the top of the
@@ -53,12 +47,16 @@ function openOverlay(settings: Settings): () => void {
   const palette = createPalette(shadow, {
     variant: "overlay",
     settings,
-    search: (query, seq) => send<SearchResponse>({ type: "search", query, seq }),
+    search: (query, seq) => request<SearchResponse>({ type: "search", query, seq }),
     open: async (item, mode) => {
-      await send({ type: "open", item, mode });
+      await request({ type: "open", item, mode });
     },
     onClose: teardown,
-    openSettings: () => void send({ type: "openOptions" }),
+    openSettings: () => void request({ type: "openOptions" }),
+    actions: async (item) => (await request<ActionsResponse>({ type: "actions", item })).actions,
+    runAction: async (item, actionId, value) => {
+      await request({ type: "runAction", item, actionId, value });
+    },
   });
   unwatch = watchSettings((next) => palette.applySettings(next));
 

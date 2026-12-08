@@ -1,14 +1,8 @@
 import css from "../ui/palette.css?inline";
 import { createPalette } from "../ui/palette";
+import { request } from "../shared/messaging";
 import { loadSettings, watchSettings } from "../shared/settings";
-import type { RequestMessage, SearchResponse } from "../shared/types";
-
-/**
- * Sends a typed request to the background service worker.
- */
-function send<T>(msg: RequestMessage): Promise<T> {
-  return chrome.runtime.sendMessage(msg);
-}
+import type { ActionsResponse, SearchResponse } from "../shared/types";
 
 /**
  * Starts the fallback popup-window palette: reads which tab it acts on from
@@ -29,15 +23,19 @@ async function main(): Promise<void> {
   const palette = createPalette(app, {
     variant: "window",
     settings: await loadSettings(),
-    search: (query, seq) => send<SearchResponse>({ type: "search", query, seq }),
+    search: (query, seq) => request<SearchResponse>({ type: "search", query, seq }),
     open: async (item, mode) => {
-      await send({ type: "open", item, mode, ctx: { tabId } });
+      await request({ type: "open", item, mode, ctx: { tabId } });
       window.close();
     },
     onClose: () => {
       setTimeout(() => window.close(), 0);
     },
-    openSettings: () => void send({ type: "openOptions" }),
+    openSettings: () => void request({ type: "openOptions" }),
+    actions: async (item) => (await request<ActionsResponse>({ type: "actions", item })).actions,
+    runAction: async (item, actionId, value) => {
+      await request({ type: "runAction", item, actionId, value });
+    },
   });
   watchSettings((next) => palette.applySettings(next));
 
