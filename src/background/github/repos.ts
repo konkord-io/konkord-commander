@@ -54,6 +54,16 @@ export async function getRepos(cred: GithubCredential, owner: string): Promise<R
 }
 
 /**
+ * Returns an owner's cached repos without touching the network, or null
+ * when nothing is cached yet.
+ */
+export async function getCachedRepos(commandId: string, owner: string): Promise<RepoSummary[] | null> {
+  const key = cacheKey(commandId, owner);
+  const cached = (await chrome.storage.local.get(key))[key] as CacheEntry | undefined;
+  return cached?.repos ?? null;
+}
+
+/**
  * Deletes cached repo lists, for one command or all of them, so the next
  * search downloads fresh ones.
  */

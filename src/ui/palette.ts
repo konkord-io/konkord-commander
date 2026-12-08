@@ -33,6 +33,8 @@ const SVG_NS = "http://www.w3.org/2000/svg";
 const FOCUS_HINT = "Click here to search";
 const COPIED_CLOSE_MS = 600;
 const LOADING_DELAY_MS = 180;
+const SLOW_LOADING_MS = 2500;
+const SLOW_LOADING_TEXT = "Still loading… The first search downloads the full repo list, which takes a moment for large orgs.";
 const TYPE_LABELS: Record<CommandInfo["type"], string> = { bookmarks: "Bookmarks", github: "GitHub" };
 
 const HINTS: Record<View["kind"], [string, string][]> = {
@@ -431,7 +433,11 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     const mine = ++seq;
     clearTimeout(loadingTimer);
     loadingTimer = setTimeout(() => {
-      if (mine === seq && view.kind === "results") setStatus("Loading…");
+      if (mine !== seq || view.kind !== "results") return;
+      setStatus("Loading…");
+      loadingTimer = setTimeout(() => {
+        if (mine === seq && view.kind === "results") setStatus(SLOW_LOADING_TEXT);
+      }, SLOW_LOADING_MS);
     }, LOADING_DELAY_MS);
     try {
       const response = await host.search(query, mine);

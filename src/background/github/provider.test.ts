@@ -44,6 +44,14 @@ describe("pickRecentRepos", () => {
       { id: "other/thing", openedAt: 2 },
       { id: "acme/porter", openedAt: 1 },
     ];
-    expect(pickRecentRepos(repos, recent, 10).map((r) => r.fullName)).toEqual(["konkord-io/konkord-commander", "acme/porter"]);
+    expect(pickRecentRepos(["acme", "konkord-io"], repos, recent, 10).map((r) => r.fullName)).toEqual([
+      "konkord-io/konkord-commander",
+      "acme/porter",
+    ]);
+  });
+
+  it("lists recent repos of the command's owners even before their list is cached", () => {
+    const picked = pickRecentRepos(["acme"], [], [{ id: "acme/new-thing", openedAt: 1 }, { id: "other/x", openedAt: 0 }], 10);
+    expect(picked.map((r) => [r.fullName, r.partial])).toEqual([["acme/new-thing", true]]);
   });
 });

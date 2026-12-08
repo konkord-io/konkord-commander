@@ -2,6 +2,8 @@ export const GITHUB_API = "https://api.github.com";
 export const DEVICE_FLOW_PERMISSIONS = ["https://github.com/*"];
 export const OAUTH_SCOPES = "repo read:org";
 export const GITHUB_CLIENT_ID: string = "";
+const REQUEST_TIMEOUT_MS = 20_000;
+const PARALLEL_PAGES = 6;
 
 export interface Viewer {
   login: string;
@@ -16,6 +18,7 @@ export interface RepoSummary {
   archived: boolean;
   fork: boolean;
   pushedAt: string | null;
+  partial?: boolean;
 }
 
 export interface DeviceCode {
@@ -85,8 +88,10 @@ export async function ghFetch(token: string, pathOrUrl: string, what: string): P
         Authorization: `Bearer ${token}`,
         "X-GitHub-Api-Version": "2022-11-28",
       },
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
-  } catch {
+  } catch (err) {
+    if ((err as Error).name === "TimeoutError") throw new Error(`GitHub did not answer in time for ${what}. Try again.`);
     throw new Error("Could not reach GitHub. Check your connection.");
   }
   if (!res.ok) throw new Error(await describeError(res, what));
@@ -94,17 +99,56 @@ export async function ghFetch(token: string, pathOrUrl: string, what: string): P
 }
 
 /**
- * Fetches every page of a GitHub list endpoint by following Link headers.
+ * Reads the page number of the "last" page from a GitHub Link header, or
+ * null when the response is the only page.
+ */
+export function parseLastPage(link: string | null): number | null {
+  if (!link) return null;
+  for (const part of link.split(",")) {
+    const m = /<([^>]+)>\s*;\s*rel="last"/.exec(part);
+    if (m) {
+      const page = Number(new URL(m[1]).searchParams.get("page"));
+      return Number.isInteger(page) && page > 1 ? page : null;
+    }
+  }
+  return null;
+}
+
+/**
+ * Fetches every page of a GitHub list endpoint. The first page's Link
+ * header says how many pages there are, so the rest are fetched in
+ * parallel, a few at a time, which makes large orgs load many times faster
+ * than following "next" links one by one. Falls back to following "next"
+ * links when GitHub gives no "last" link.
  */
 async function fetchAll<T>(token: string, path: string, what: string): Promise<T[]> {
-  const out: T[] = [];
-  let next: string | null = path;
-  while (next) {
-    const res = await ghFetch(token, next, what);
-    out.push(...((await res.json()) as T[]));
-    next = parseNextLink(res.headers.get("link"));
+  const first = await ghFetch(token, path, what);
+  const out: T[] = (await first.json()) as T[];
+  const link = first.headers.get("link");
+  const last = parseLastPage(link);
+  if (last == null) {
+    let next = parseNextLink(link);
+    while (next) {
+      const res = await ghFetch(token, next, what);
+      out.push(...((await res.json()) as T[]));
+      next = parseNextLink(res.headers.get("link"));
+    }
+    return out;
   }
-  return out;
+  const pageUrl = (page: number): string => {
+    const u = new URL(path.startsWith("http") ? path : `${GITHUB_API}${path}`);
+    u.searchParams.set("page", String(page));
+    return u.toString();
+  };
+  const pages: T[][] = [];
+  for (let start = 2; start <= last; start += PARALLEL_PAGES) {
+    const batch = [];
+    for (let page = start; page < start + PARALLEL_PAGES && page <= last; page++) {
+      batch.push(ghFetch(token, pageUrl(page), what).then((res) => res.json() as Promise<T[]>));
+    }
+    pages.push(...(await Promise.all(batch)));
+  }
+  return out.concat(...pages);
 }
 
 /**

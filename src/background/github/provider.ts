@@ -6,7 +6,7 @@ import type { ActionDef, OpenMode, Provider, ResultItem } from "../../shared/typ
 import { faviconUrl } from "../favicon";
 import { openUrl } from "../open";
 import { loadRecent, recordOpen, REPO_RECENTS, type RecentOpen } from "../providers/recent";
-import { getRepos } from "./repos";
+import { getCachedRepos, getRepos } from "./repos";
 
 const RECENT_LIMIT = 10;
 const NAME_WEIGHT = 1;
@@ -37,15 +37,22 @@ export function rankRepos(repos: RepoSummary[], terms: string[], limit: number):
 }
 
 /**
- * Picks the repos this command covers that were opened through Konkord
- * Commander, newest first, matching names case-insensitively.
+ * Picks the recently opened repos that belong to this command's owners,
+ * newest first. Uses cached details where known; repos not in the cache
+ * yet are still listed by name, so the empty list needs no network call.
  */
-export function pickRecentRepos(repos: RepoSummary[], recent: RecentOpen[], limit: number): RepoSummary[] {
-  const byName = new Map(repos.map((r) => [r.fullName.toLowerCase(), r]));
+export function pickRecentRepos(owners: string[], known: RepoSummary[], recent: RecentOpen[], limit: number): RepoSummary[] {
+  const ownerSet = new Set(owners.map((o) => o.toLowerCase()));
+  const byName = new Map(known.map((r) => [r.fullName.toLowerCase(), r]));
+  const seen = new Set<string>();
   const out: RepoSummary[] = [];
   for (const r of recent) {
-    const repo = byName.get(r.id.toLowerCase());
-    if (repo && !out.includes(repo)) out.push(repo);
+    const name = r.id.toLowerCase();
+    if (!ownerSet.has(name.split("/")[0]) || seen.has(name)) continue;
+    seen.add(name);
+    out.push(
+      byName.get(name) ?? { fullName: r.id, description: null, private: false, archived: false, fork: false, pushedAt: null, partial: true },
+    );
     if (out.length >= limit) break;
   }
   return out;
@@ -55,6 +62,7 @@ export function pickRecentRepos(repos: RepoSummary[], recent: RecentOpen[], limi
  * Describes a repo's flags for the right-hand column of its row.
  */
 function flags(repo: RepoSummary): string {
+  if (repo.partial) return "";
   return [repo.private ? "Private" : "Public", repo.fork ? "Fork" : "", repo.archived ? "Archived" : ""]
     .filter(Boolean)
     .join(" · ");
@@ -68,7 +76,7 @@ function toItem(providerId: string, repo: RepoSummary, positions: number[][] = [
     id: repo.fullName,
     providerId,
     title: repo.fullName,
-    subtitle: repo.description || "No description",
+    subtitle: repo.description || (repo.partial ? "Recently opened" : "No description"),
     detail: flags(repo),
     iconUrl: faviconUrl(`https://github.com/${repo.fullName}`),
     titleMatches: positions[0],
@@ -118,19 +126,24 @@ export function createGithubProvider(cmd: CommandConfig): Provider {
     label: cmd.label,
     prefix: cmd.prefix,
     placeholder: `Search ${cmd.label} repos`,
-    emptyText: "Repos you open from here will be listed here.",
+    emptyText: "Type to search. Repos you open from here will be listed here.",
 
     /**
      * Fuzzy-searches the command's repos; with nothing typed, lists the ones
      * recently opened through Konkord Commander.
      */
     async search(query, limit) {
-      const all = await repos();
       const terms = splitTerms(query);
       if (terms.length === 0) {
-        const recent = await loadRecent(REPO_RECENTS);
-        return pickRecentRepos(all, recent, Math.min(limit, RECENT_LIMIT)).map((r) => toItem(cmd.id, r));
+        const [recent, cached] = await Promise.all([
+          loadRecent(REPO_RECENTS),
+          Promise.all(owners.map((o) => getCachedRepos(cmd.id, o))),
+        ]);
+        void repos().catch(() => {});
+        const known = cached.flatMap((list) => list ?? []);
+        return pickRecentRepos(owners, known, recent, Math.min(limit, RECENT_LIMIT)).map((r) => toItem(cmd.id, r));
       }
+      const all = await repos();
       return rankRepos(all, terms, limit).map((r) => toItem(cmd.id, r.repo, r.positions));
     },
 

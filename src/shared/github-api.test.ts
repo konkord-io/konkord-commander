@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { describeError, parseNextLink, reposPath } from "./github-api";
+import { describeError, parseLastPage, parseNextLink, reposPath } from "./github-api";
 
 describe("parseNextLink", () => {
   it("finds the next page and stops on the last page", () => {
@@ -7,6 +7,18 @@ describe("parseNextLink", () => {
     expect(parseNextLink(link)).toBe("https://api.github.com/orgs/a/repos?page=2");
     expect(parseNextLink('<https://api.github.com/orgs/a/repos?page=1>; rel="first"')).toBeNull();
     expect(parseNextLink(null)).toBeNull();
+  });
+});
+
+describe("parseLastPage", () => {
+  it("reads the last page number", () => {
+    const link = '<https://api.github.com/orgs/a/repos?per_page=100&page=2>; rel="next", <https://api.github.com/orgs/a/repos?per_page=100&page=23>; rel="last"';
+    expect(parseLastPage(link)).toBe(23);
+  });
+
+  it("returns null for a single page or no header", () => {
+    expect(parseLastPage(null)).toBeNull();
+    expect(parseLastPage('<https://api.github.com/x?page=1>; rel="first"')).toBeNull();
   });
 });
 
