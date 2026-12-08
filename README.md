@@ -8,9 +8,10 @@ A Chrome extension that opens a Finder/Spotlight-style command palette for fuzzy
 | ---------------------------- | ------------------------------ |
 | `⌘⇧K` (`Ctrl+Shift+K`)         | Toggle the palette             |
 | `↑` / `↓`, `Ctrl+N` / `Ctrl+P` | Move the selection             |
-| `↵`                          | Open in the current tab        |
-| `⌘↵` (`Ctrl+↵`), middle click  | Open in a new tab              |
-| `⇧↵`                         | Open in a new window           |
+| `↵`                          | Open in a new tab, or as set in **Open with ↵** |
+| `⌘↵` (`Ctrl+↵`)              | Swap: same tab when `↵` opens a new tab, otherwise a new tab |
+| `⇧↵`                         | New window, or the same tab when `↵` opens a new window |
+| Middle click                 | Open in a new tab              |
 | `⌘K` (`Ctrl+K`)              | Actions for the selected bookmark |
 | `esc`, click outside         | Close                          |
 
@@ -47,6 +48,7 @@ Open the settings with **⚙ Settings** in the palette footer, or right-click th
 - **Theme:** System, Light or Dark.
 - **Accent colour:** blue, purple, pink, orange, green or graphite.
 - **Density:** comfortable or compact rows.
+- **Open with ↵:** same tab, new tab (the default) or new window. `⌘↵` and `⇧↵` follow it, and the palette footer shows what each key does.
 - **Show URL** and **Show bookmark folder:** hide either one in the results. Hidden fields are still searched.
 
 ## Build and load

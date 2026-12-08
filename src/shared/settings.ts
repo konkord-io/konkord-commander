@@ -1,10 +1,12 @@
 export const THEMES = ["system", "light", "dark"] as const;
 export const ACCENTS = ["blue", "purple", "pink", "orange", "green", "graphite"] as const;
 export const DENSITIES = ["comfortable", "compact"] as const;
+export const OPEN_MODES = ["current", "newTab", "newWindow"] as const;
 
 export type Theme = (typeof THEMES)[number];
 export type Accent = (typeof ACCENTS)[number];
 export type Density = (typeof DENSITIES)[number];
+export type EnterMode = (typeof OPEN_MODES)[number];
 
 export interface Settings {
   theme: Theme;
@@ -12,6 +14,7 @@ export interface Settings {
   density: Density;
   showUrl: boolean;
   showFolder: boolean;
+  openMode: EnterMode;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -20,6 +23,30 @@ export const DEFAULT_SETTINGS: Settings = {
   density: "comfortable",
   showUrl: true,
   showFolder: true,
+  openMode: "newTab",
+};
+
+export interface OpenModifiers {
+  primary: boolean;
+  shift: boolean;
+}
+
+/**
+ * Works out where a result opens from the "Open with ↵" setting and the
+ * modifier keys: plain ↵ uses the setting, ⌘↵ (Ctrl+↵) swaps between the
+ * same tab and a new tab, and ⇧↵ opens a new window, or the same tab when
+ * ↵ already opens a new window, so every target stays one key away.
+ */
+export function resolveOpenMode(base: EnterMode, mods: OpenModifiers): EnterMode {
+  if (mods.shift) return base === "newWindow" ? "current" : "newWindow";
+  if (mods.primary) return base === "newTab" ? "current" : "newTab";
+  return base;
+}
+
+export const OPEN_MODE_LABELS: Record<EnterMode, string> = {
+  current: "Same tab",
+  newTab: "New tab",
+  newWindow: "New window",
 };
 
 const STORAGE_KEY = "settings";
@@ -44,6 +71,7 @@ export function normalizeSettings(raw: unknown): Settings {
     density: oneOf(r.density, DENSITIES, DEFAULT_SETTINGS.density),
     showUrl: typeof r.showUrl === "boolean" ? r.showUrl : DEFAULT_SETTINGS.showUrl,
     showFolder: typeof r.showFolder === "boolean" ? r.showFolder : DEFAULT_SETTINGS.showFolder,
+    openMode: oneOf(r.openMode, OPEN_MODES, DEFAULT_SETTINGS.openMode),
   };
 }
 

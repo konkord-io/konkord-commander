@@ -1,7 +1,7 @@
 import paletteCss from "../ui/palette.css?inline";
 import "./options.css";
 import "./editor.css";
-import { createPalette, type PaletteHandle } from "../ui/palette";
+import { createPalette, resultHints, type PaletteHandle } from "../ui/palette";
 import { loadSettings, saveSettings, watchSettings, type Settings } from "../shared/settings";
 import type { ResultItem, SearchResponse } from "../shared/types";
 import { initAccounts } from "./accounts";
@@ -52,6 +52,12 @@ function syncControls(settings: Settings): void {
   }
   for (const input of document.querySelectorAll<HTMLInputElement>("input[type=checkbox][data-setting]")) {
     input.checked = Boolean(settings[input.dataset.setting as keyof Settings]);
+  }
+  const note = document.getElementById("open-mode-note");
+  if (note) {
+    const mod = /Mac/.test(navigator.platform) ? "⌘" : "Ctrl+";
+    const [, primary, shift] = resultHints(settings.openMode, mod);
+    note.textContent = `${primary[0]} ${primary[1].toLowerCase()} · ${shift[0]} ${shift[1].toLowerCase()}`;
   }
 }
 

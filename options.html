@@ -46,6 +46,17 @@
       <section class="opt-group" aria-labelledby="results-h">
         <h2 id="results-h">Results</h2>
         <div class="opt-card">
+          <div class="opt-row">
+            <span class="opt-text">
+              <span class="opt-label" id="open-mode-l">Open with ↵</span>
+              <span class="opt-note" id="open-mode-note"></span>
+            </span>
+            <div class="opt-segmented" role="radiogroup" aria-labelledby="open-mode-l" data-setting="openMode">
+              <label><input type="radio" name="openMode" value="current" />Same tab</label>
+              <label><input type="radio" name="openMode" value="newTab" />New tab</label>
+              <label><input type="radio" name="openMode" value="newWindow" />New window</label>
+            </div>
+          </div>
           <label class="opt-row">
             <span class="opt-text">
               <span class="opt-label">Show URL</span>

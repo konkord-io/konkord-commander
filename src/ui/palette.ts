@@ -1,6 +1,6 @@
 import type { CommandInfo } from "../shared/commands";
 import { matchFields } from "../shared/fuzzy";
-import { applySettingsTo, type Settings } from "../shared/settings";
+import { applySettingsTo, OPEN_MODE_LABELS, resolveOpenMode, type EnterMode, type Settings } from "../shared/settings";
 import type { ActionDef, OpenMode, ResultItem, SearchResponse } from "../shared/types";
 
 export interface PaletteHost {
@@ -36,13 +36,7 @@ const LOADING_DELAY_MS = 180;
 const TYPE_LABELS: Record<CommandInfo["type"], string> = { bookmarks: "Bookmarks", github: "GitHub" };
 
 const HINTS: Record<View["kind"], [string, string][]> = {
-  results: [
-    ["↵", "Open"],
-    [`${MOD}↵`, "New tab"],
-    ["⇧↵", "New window"],
-    [`${MOD}K`, "Actions"],
-    ["esc", "Close"],
-  ],
+  results: [],
   commands: [
     ["↵", "Select"],
     ["tab", "Complete"],
@@ -207,15 +201,28 @@ export function isEmptyQuery(value: string): boolean {
 }
 
 /**
- * Derives the open mode from modifier keys: the platform's primary modifier
- * opens a new tab, Shift opens a new window, and no modifier replaces the
- * current tab.
+ * Derives the open mode from the "Open with ↵" setting and the modifier
+ * keys (see resolveOpenMode). A middle click always opens a new tab, as it
+ * does on links.
  */
-function modeFromEvent(e: KeyboardEvent | MouseEvent): OpenMode {
-  if (e.shiftKey) return "newWindow";
-  if (IS_MAC ? e.metaKey : e.ctrlKey) return "newTab";
+function modeFromEvent(e: KeyboardEvent | MouseEvent, base: EnterMode): OpenMode {
   if (e instanceof MouseEvent && e.button === 1) return "newTab";
-  return "current";
+  return resolveOpenMode(base, { primary: IS_MAC ? e.metaKey : e.ctrlKey, shift: e.shiftKey });
+}
+
+/**
+ * Builds the results view's key hints, labelling ↵, ⌘↵ and ⇧↵ with where
+ * they open under the current setting.
+ */
+export function resultHints(base: EnterMode, mod = MOD): [string, string][] {
+  const label = (m: EnterMode): string => OPEN_MODE_LABELS[m];
+  return [
+    ["↵", label(base)],
+    [`${mod}↵`, label(resolveOpenMode(base, { primary: true, shift: false }))],
+    ["⇧↵", label(resolveOpenMode(base, { primary: false, shift: true }))],
+    [`${mod}K`, "Actions"],
+    ["esc", "Close"],
+  ];
 }
 
 /**
@@ -258,7 +265,8 @@ async function copyText(text: string, scratch: HTMLElement): Promise<void> {
 export function createPalette(container: HTMLElement | ShadowRoot, host: PaletteHost): PaletteHandle {
   const live = host.variant !== "preview";
   const root = el("div", `bp-root bp-${host.variant}`);
-  applySettingsTo(root, host.settings);
+  let settings = host.settings;
+  applySettingsTo(root, settings);
   const panel = el("div", "bp-panel");
   panel.setAttribute("role", "dialog");
   panel.setAttribute("aria-label", "Bookmark search");
@@ -319,7 +327,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
    */
   function setHints(kind: View["kind"]): void {
     hintsBox.textContent = "";
-    for (const [key, label] of HINTS[kind]) {
+    for (const [key, label] of kind === "results" ? resultHints(settings.openMode) : HINTS[kind]) {
       const hint = el("span", "bp-hint");
       hint.append(el("kbd", "bp-kbd", key), document.createTextNode(label));
       hintsBox.append(hint);
@@ -658,9 +666,9 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
    * action or confirms.
    */
   function activate(index: number, e: KeyboardEvent | MouseEvent): void {
-    if (view.kind === "results") void openItem(index, modeFromEvent(e));
+    if (view.kind === "results") void openItem(index, modeFromEvent(e, settings.openMode));
     else if (view.kind === "commands") completeCommand(view.shown[index]);
-    else if (view.kind === "actions" && view.shown[index]) void chooseAction(view.shown[index], modeFromEvent(e));
+    else if (view.kind === "actions" && view.shown[index]) void chooseAction(view.shown[index], modeFromEvent(e, settings.openMode));
     else if (view.kind === "confirm") void submitAction();
   }
 
@@ -766,6 +774,10 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
 
   return {
     destroy: close,
-    applySettings: (settings) => applySettingsTo(root, settings),
+    applySettings: (next) => {
+      settings = next;
+      applySettingsTo(root, next);
+      if (view.kind === "results") setHints("results");
+    },
   };
 }

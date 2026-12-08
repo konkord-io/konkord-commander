@@ -1,17 +1,45 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_SETTINGS, normalizeSettings } from "./settings";
+import { DEFAULT_SETTINGS, normalizeSettings, resolveOpenMode } from "./settings";
 
 describe("normalizeSettings", () => {
   it("returns the defaults for nothing stored", () => {
     expect(normalizeSettings(undefined)).toEqual(DEFAULT_SETTINGS);
   });
 
+  it("opens in a new tab by default", () => {
+    expect(DEFAULT_SETTINGS.openMode).toBe("newTab");
+  });
+
   it("keeps valid values", () => {
-    const s = { theme: "dark", accent: "green", density: "compact", showUrl: false, showFolder: false };
+    const s = { theme: "dark", accent: "green", density: "compact", showUrl: false, showFolder: false, openMode: "current" };
     expect(normalizeSettings(s)).toEqual(s);
   });
 
   it("replaces invalid or missing fields with defaults", () => {
-    expect(normalizeSettings({ theme: "neon", accent: 3, showUrl: "no" })).toEqual(DEFAULT_SETTINGS);
+    expect(normalizeSettings({ theme: "neon", accent: 3, showUrl: "no", openMode: "popup" })).toEqual(DEFAULT_SETTINGS);
+  });
+});
+
+describe("resolveOpenMode", () => {
+  const none = { primary: false, shift: false };
+  const primary = { primary: true, shift: false };
+  const shift = { primary: false, shift: true };
+
+  it("uses the setting for plain enter", () => {
+    expect(resolveOpenMode("newTab", none)).toBe("newTab");
+    expect(resolveOpenMode("current", none)).toBe("current");
+    expect(resolveOpenMode("newWindow", none)).toBe("newWindow");
+  });
+
+  it("swaps between same tab and new tab with the primary modifier", () => {
+    expect(resolveOpenMode("newTab", primary)).toBe("current");
+    expect(resolveOpenMode("current", primary)).toBe("newTab");
+    expect(resolveOpenMode("newWindow", primary)).toBe("newTab");
+  });
+
+  it("opens a new window with shift, or the same tab when enter already opens a window", () => {
+    expect(resolveOpenMode("newTab", shift)).toBe("newWindow");
+    expect(resolveOpenMode("current", shift)).toBe("newWindow");
+    expect(resolveOpenMode("newWindow", shift)).toBe("current");
   });
 });
