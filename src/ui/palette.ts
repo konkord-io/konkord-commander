@@ -13,6 +13,7 @@ export interface PaletteHandle {
 
 const IS_MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 const SVG_NS = "http://www.w3.org/2000/svg";
+const FOCUS_HINT = "Click here to search";
 
 /**
  * Creates an element with a class name and optional text, keeping the DOM
@@ -178,6 +179,28 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   let selected = 0;
   let seq = 0;
   let closed = false;
+  let placeholder = input.placeholder;
+
+  /**
+   * Shows the "click to search" hint while the page lacks keyboard focus,
+   * which happens when the shortcut is pressed from the address bar or
+   * DevTools: Chrome never lets a page pull focus out of its own UI.
+   */
+  function syncFocusHint(): void {
+    const away = !document.hasFocus();
+    root.classList.toggle("bp-away", away);
+    input.placeholder = away ? FOCUS_HINT : placeholder;
+  }
+
+  /**
+   * Moves the caret into the search field as soon as the page regains focus,
+   * whether by a click, Tab or F6, then clears the hint.
+   */
+  function onWindowFocus(): void {
+    if (closed) return;
+    input.focus({ preventScroll: true });
+    syncFocusHint();
+  }
 
   /**
    * Moves the selection highlight to a row and scrolls it into view.
@@ -201,7 +224,8 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   function render(response: SearchResponse): void {
     items = response.items;
     scope.textContent = response.providerLabel;
-    input.placeholder = response.placeholder;
+    placeholder = response.placeholder;
+    syncFocusHint();
     list.textContent = "";
     items.forEach((item, i) => list.append(renderRow(item, i)));
     empty.hidden = items.length > 0;
@@ -245,6 +269,8 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   function close(): void {
     if (closed) return;
     closed = true;
+    window.removeEventListener("focus", onWindowFocus);
+    window.removeEventListener("blur", syncFocusHint);
     root.remove();
     host.onClose();
   }
@@ -292,7 +318,12 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     });
   }
 
+  bar.addEventListener("click", () => input.focus({ preventScroll: true }));
+  window.addEventListener("focus", onWindowFocus);
+  window.addEventListener("blur", syncFocusHint);
+
   input.focus();
+  syncFocusHint();
   void runSearch();
 
   return { destroy: close };
