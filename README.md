@@ -6,7 +6,7 @@ A Chrome extension that opens a Finder/Spotlight-style command palette for fuzzy
 
 | Key                          | Action                         |
 | ---------------------------- | ------------------------------ |
-| `⌘⇧Space` (`Ctrl+Shift+Space`) | Toggle the palette             |
+| `⌘⇧K` (`Ctrl+Shift+K`)         | Toggle the palette             |
 | `↑` / `↓`, `Ctrl+N` / `Ctrl+P` | Move the selection             |
 | `↵`                          | Open in the current tab        |
 | `⌘↵` (`Ctrl+↵`), middle click  | Open in a new tab              |
