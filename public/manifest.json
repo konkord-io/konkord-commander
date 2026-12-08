@@ -1,0 +1,31 @@
+{
+  "manifest_version": 3,
+  "name": "Bookmark Palette",
+  "version": "0.1.0",
+  "description": "Finder-style command palette for fuzzy bookmark search.",
+  "minimum_chrome_version": "120",
+  "permissions": ["bookmarks", "scripting", "activeTab", "favicon", "storage"],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_title": "Search bookmarks"
+  },
+  "commands": {
+    "toggle-palette": {
+      "suggested_key": {
+        "default": "Ctrl+Shift+Space",
+        "mac": "Command+Shift+Space"
+      },
+      "description": "Open the bookmark palette"
+    }
+  },
+  "web_accessible_resources": [
+    {
+      "resources": ["_favicon/*"],
+      "matches": ["<all_urls>"],
+      "extension_ids": ["*"]
+    }
+  ]
+}

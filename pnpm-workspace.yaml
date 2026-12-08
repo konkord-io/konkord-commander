@@ -1,0 +1,8 @@
+packages:
+  - "."
+
+catalog:
+  "@types/chrome": ^0.3.10
+  typescript: ^7.0.2
+  vite: ^8.4.2
+  vitest: ^5.1.2

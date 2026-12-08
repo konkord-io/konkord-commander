@@ -1,0 +1,18 @@
+{
+  "name": "bookmark-palette",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Finder-style command palette for fuzzy bookmark search in Chrome",
+  "scripts": {
+    "build": "vite build && vite build --config vite.content.config.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/chrome": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
+  }
+}

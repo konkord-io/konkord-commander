@@ -1,0 +1,121 @@
+import type { RequestMessage, SearchResponse } from "../shared/types";
+import { watchBookmarks } from "./providers/bookmarks";
+import { getProvider, resolveQuery } from "./providers/index";
+
+const COMMAND = "toggle-palette";
+const RESULT_LIMIT = 50;
+const WINDOW_WIDTH = 680;
+const WINDOW_HEIGHT = 480;
+const FALLBACK_KEY = "fallbackWindowId";
+
+/**
+ * Closes the fallback palette window if one is open, returning whether it
+ * did, so the shortcut toggles that window like it toggles the overlay.
+ */
+async function closeFallbackWindow(): Promise<boolean> {
+  const stored = await chrome.storage.session.get(FALLBACK_KEY);
+  const id = stored[FALLBACK_KEY] as number | undefined;
+  if (id == null) return false;
+  await chrome.storage.session.remove(FALLBACK_KEY);
+  try {
+    await chrome.windows.remove(id);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Opens the palette in a small popup window centered over the current
+ * browser window. Used on pages where Chrome forbids script injection, such
+ * as chrome:// pages, the New Tab page and the Web Store.
+ */
+async function openFallbackWindow(tab: chrome.tabs.Tab | undefined): Promise<void> {
+  if (await closeFallbackWindow()) return;
+  const parent = await chrome.windows.getLastFocused().catch(() => null);
+  const left = parent?.left != null && parent.width != null
+    ? Math.round(parent.left + (parent.width - WINDOW_WIDTH) / 2)
+    : undefined;
+  const top = parent?.top != null && parent.height != null
+    ? Math.round(parent.top + Math.min(160, (parent.height - WINDOW_HEIGHT) / 3))
+    : undefined;
+  const url = new URL(chrome.runtime.getURL("palette.html"));
+  if (tab?.id != null) url.searchParams.set("tabId", String(tab.id));
+  const win = await chrome.windows.create({
+    url: url.toString(),
+    type: "popup",
+    width: WINDOW_WIDTH,
+    height: WINDOW_HEIGHT,
+    left,
+    top,
+    focused: true,
+  });
+  if (win?.id != null) await chrome.storage.session.set({ [FALLBACK_KEY]: win.id });
+}
+
+/**
+ * Shows or hides the palette for a tab: injects the overlay content script,
+ * which toggles itself if already present, and falls back to the popup
+ * window when injection is not allowed.
+ */
+async function togglePalette(tab: chrome.tabs.Tab | undefined): Promise<void> {
+  const target = tab ?? (await chrome.tabs.query({ active: true, lastFocusedWindow: true }))[0];
+  if (target?.id == null) {
+    await openFallbackWindow(undefined);
+    return;
+  }
+  try {
+    await chrome.scripting.executeScript({ target: { tabId: target.id }, files: ["content.js"] });
+  } catch {
+    await openFallbackWindow(target);
+  }
+}
+
+/**
+ * Handles one message from the overlay or the fallback window: runs a search
+ * through the provider the query routes to, or opens a chosen result.
+ */
+async function handleMessage(
+  msg: RequestMessage,
+  sender: chrome.runtime.MessageSender,
+): Promise<SearchResponse | { ok: true }> {
+  if (msg.type === "search") {
+    const { provider, rest } = resolveQuery(msg.query);
+    const items = await provider.search(rest, RESULT_LIMIT);
+    return {
+      seq: msg.seq,
+      providerId: provider.id,
+      providerLabel: provider.label,
+      placeholder: provider.placeholder,
+      items,
+    };
+  }
+  const provider = getProvider(msg.item.providerId);
+  if (provider) {
+    await provider.open(msg.item, msg.mode, msg.ctx ?? { tabId: sender.tab?.id });
+  }
+  return { ok: true };
+}
+
+watchBookmarks();
+
+chrome.commands.onCommand.addListener((command, tab) => {
+  if (command === COMMAND) void togglePalette(tab);
+});
+
+chrome.action.onClicked.addListener((tab) => {
+  void togglePalette(tab);
+});
+
+chrome.windows.onRemoved.addListener(async (id) => {
+  const stored = await chrome.storage.session.get(FALLBACK_KEY);
+  if (stored[FALLBACK_KEY] === id) await chrome.storage.session.remove(FALLBACK_KEY);
+});
+
+chrome.runtime.onMessage.addListener((msg: RequestMessage, sender, sendResponse) => {
+  if (sender.id !== chrome.runtime.id) return false;
+  handleMessage(msg, sender).then(sendResponse, (err: unknown) => {
+    sendResponse({ error: String(err) });
+  });
+  return true;
+});

@@ -1,0 +1,54 @@
+# Bookmark Palette
+
+A Chrome extension that opens a Finder/Spotlight-style command palette for fuzzy bookmark search.
+
+## Use
+
+| Key                          | Action                         |
+| ---------------------------- | ------------------------------ |
+| `⌘⇧Space` (`Ctrl+Shift+Space`) | Toggle the palette             |
+| `↑` / `↓`, `Ctrl+N` / `Ctrl+P` | Move the selection             |
+| `↵`                          | Open in the current tab        |
+| `⌘↵` (`Ctrl+↵`), middle click  | Open in a new tab              |
+| `⇧↵`                         | Open in a new window           |
+| `esc`, click outside         | Close                          |
+
+Clicking the toolbar icon opens the palette too. Change the shortcut at `chrome://extensions/shortcuts`.
+
+Search is fzf-style: every space-separated term must match the title, URL or folder path as a subsequence. Title hits rank highest; word starts, camelCase humps and consecutive characters score extra. An empty query lists the most recently added bookmarks. Bookmarklets (`javascript:` URLs) are left out, because MV3 extensions cannot run them.
+
+## Build and load
+
+```sh
+pnpm install
+pnpm build        # outputs dist/
+pnpm test         # unit tests for the matcher and query router
+pnpm typecheck
+```
+
+Open `chrome://extensions`, turn on Developer mode, choose **Load unpacked** and pick `dist/`. After a rebuild, press the reload button on the extension card.
+
+## How it works
+
+- `src/background/`: the service worker. On the shortcut it injects `content.js` into the active tab through `activeTab`, so no host permissions are needed. Where Chrome forbids injection (`chrome://` pages, the New Tab page, the Web Store) it opens `palette.html` in a small centered popup window instead. It also answers `search` and `open` messages.
+- `src/content/`: mounts the palette in a closed shadow root so page CSS cannot leak in, and keeps key events from reaching the page's own shortcuts.
+- `src/palette/`: the fallback popup-window entry. It closes on blur, like Spotlight.
+- `src/ui/`: the shared palette UI and styles. Light and dark follow the system theme.
+- `src/shared/fuzzy.ts`: the scorer. `src/shared/query.ts`: routing by prefix.
+
+## Adding a search source
+
+Implement `Provider` from `src/shared/types.ts` and add it to `providers` in `src/background/providers/index.ts`:
+
+```ts
+export const githubProvider: Provider = {
+  id: "github",
+  label: "GitHub",
+  prefix: "gh",
+  placeholder: "Search GitHub repos",
+  async search(query, limit) { /* return ResultItem[] */ },
+  async open(item, mode, ctx) { /* e.g. openUrl(url, mode, ctx) */ },
+};
+```
+
+Typing `/gh repo-` sends `repo-` to that provider. Text without a known prefix goes to bookmarks.

@@ -1,0 +1,164 @@
+export interface FuzzyMatch {
+  score: number;
+  positions: number[];
+}
+
+export interface FuzzyField {
+  text: string;
+  weight: number;
+}
+
+export interface FieldsMatch {
+  score: number;
+  positions: number[][];
+}
+
+const SCORE_MATCH = 16;
+const BONUS_BOUNDARY = 10;
+const BONUS_CAMEL = 7;
+const BONUS_CONSECUTIVE = 8;
+const BONUS_FIRST_CHAR = 6;
+const PENALTY_GAP_START = 3;
+const PENALTY_GAP_EXTENSION = 1;
+const MAX_GAP_PENALTY = 12;
+const PENALTY_LEADING = 0.4;
+const MAX_LEADING_PENALTY = 12;
+const MAX_START_CANDIDATES = 24;
+
+/**
+ * Tells whether a character is a letter or digit, so word boundaries can be
+ * detected after separators such as spaces, slashes, dots and dashes.
+ */
+function isWordChar(ch: string): boolean {
+  return /[\p{L}\p{N}]/u.test(ch);
+}
+
+/**
+ * Computes the bonus a matched character earns from its position in the
+ * original text: start of string and start of word score highest, then a
+ * camelCase hump.
+ */
+function positionBonus(text: string, i: number): number {
+  if (i === 0) return BONUS_BOUNDARY;
+  const prev = text[i - 1];
+  const cur = text[i];
+  if (!isWordChar(prev) && isWordChar(cur)) return BONUS_BOUNDARY;
+  if (prev === prev.toLowerCase() && prev !== prev.toUpperCase() && cur !== cur.toLowerCase()) {
+    return BONUS_CAMEL;
+  }
+  return 0;
+}
+
+/**
+ * Scores a fixed set of matched positions, fzf-style: every hit earns a base
+ * score plus a boundary or camelCase bonus, characters in a consecutive run
+ * inherit the bonus of the run's first character, gaps cost a start penalty
+ * plus a per-character penalty, a late start costs points, and shorter texts
+ * win ties.
+ */
+function scorePositions(text: string, positions: number[]): number {
+  let score = 0;
+  let runBonus = 0;
+  for (let k = 0; k < positions.length; k++) {
+    const p = positions[k];
+    const own = positionBonus(text, p);
+    if (k > 0 && p === positions[k - 1] + 1) {
+      score += SCORE_MATCH + Math.max(own, runBonus, BONUS_CONSECUTIVE);
+      continue;
+    }
+    runBonus = own;
+    score += SCORE_MATCH + own;
+    if (k === 0) {
+      score += p === 0 ? BONUS_FIRST_CHAR : 0;
+    } else {
+      const gap = p - positions[k - 1] - 1;
+      score -= Math.min(PENALTY_GAP_START + (gap - 1) * PENALTY_GAP_EXTENSION, MAX_GAP_PENALTY);
+    }
+  }
+  score -= Math.min(positions[0] * PENALTY_LEADING, MAX_LEADING_PENALTY);
+  score -= text.length * 0.01;
+  return score;
+}
+
+/**
+ * Greedily matches the query as a subsequence starting at a given index,
+ * taking the earliest occurrence of each character. Returns null when the
+ * query cannot be completed from that start.
+ */
+function matchFrom(lowerText: string, lowerQuery: string, start: number): number[] | null {
+  const positions: number[] = [];
+  let qi = 0;
+  for (let i = start; i < lowerText.length && qi < lowerQuery.length; i++) {
+    if (lowerText[i] === lowerQuery[qi]) {
+      positions.push(i);
+      qi++;
+    }
+  }
+  return qi === lowerQuery.length ? positions : null;
+}
+
+/**
+ * Fuzzy-matches one query term against a text, case-insensitively. Tries
+ * every occurrence of the query's first character as a starting point (up to
+ * a cap) and keeps the best-scoring alignment. Returns null when the term is
+ * not a subsequence of the text.
+ */
+export function fuzzyMatch(query: string, text: string): FuzzyMatch | null {
+  if (query.length === 0) return { score: 0, positions: [] };
+  const lowerText = text.toLowerCase();
+  const lowerQuery = query.toLowerCase();
+  if (lowerQuery.length > lowerText.length) return null;
+  let best: FuzzyMatch | null = null;
+  let candidates = 0;
+  let from = lowerText.indexOf(lowerQuery[0]);
+  while (from !== -1 && candidates < MAX_START_CANDIDATES) {
+    const positions = matchFrom(lowerText, lowerQuery, from);
+    if (!positions) break;
+    const score = scorePositions(text, positions);
+    if (!best || score > best.score) best = { score, positions };
+    candidates++;
+    from = lowerText.indexOf(lowerQuery[0], from + 1);
+  }
+  return best;
+}
+
+/**
+ * Splits a free-text query into whitespace-separated terms, the unit that
+ * multi-field matching requires to all be present (fzf-style AND).
+ */
+export function splitTerms(query: string): string[] {
+  return query.trim().split(/\s+/).filter(Boolean);
+}
+
+/**
+ * Matches every term against a set of weighted fields. Each term must hit at
+ * least one field; it counts towards the field where its weighted score is
+ * highest, and its positions are recorded there for highlighting. Returns
+ * null when any term matches no field.
+ */
+export function matchFields(terms: string[], fields: FuzzyField[]): FieldsMatch | null {
+  const positions: Set<number>[] = fields.map(() => new Set<number>());
+  let total = 0;
+  for (const term of terms) {
+    let bestScore = -Infinity;
+    let bestField = -1;
+    let bestPositions: number[] = [];
+    fields.forEach((field, idx) => {
+      const m = fuzzyMatch(term, field.text);
+      if (!m) return;
+      const weighted = m.score * field.weight;
+      if (weighted > bestScore) {
+        bestScore = weighted;
+        bestField = idx;
+        bestPositions = m.positions;
+      }
+    });
+    if (bestField < 0) return null;
+    total += bestScore;
+    for (const p of bestPositions) positions[bestField].add(p);
+  }
+  return {
+    score: total,
+    positions: positions.map((set) => [...set].sort((a, b) => a - b)),
+  };
+}
