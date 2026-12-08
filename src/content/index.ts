@@ -1,6 +1,6 @@
 import css from "../ui/palette.css?inline";
 import { createPalette } from "../ui/palette";
-import { request } from "../shared/messaging";
+import { CLOSE_OVERLAY, request } from "../shared/messaging";
 import { loadSettings, watchSettings, type Settings } from "../shared/settings";
 import type { ActionsResponse, CommandsResponse, SearchResponse } from "../shared/types";
 
@@ -32,8 +32,9 @@ function openOverlay(settings: Settings): () => void {
   let unwatch = (): void => {};
 
   /**
-   * Removes the overlay host, stops following settings and clears the toggle
-   * hook; safe to call twice.
+   * Removes the overlay host, stops following settings and tab visibility,
+   * and clears the toggle hook; safe to call twice. The overlay closes by
+   * itself when its tab is hidden, like Spotlight when you switch away.
    */
   const teardown = (): void => {
     if (removed) return;
@@ -59,7 +60,20 @@ function openOverlay(settings: Settings): () => void {
     },
     commands: async () => (await request<CommandsResponse>({ type: "commands" })).commands,
   });
-  unwatch = watchSettings((next) => palette.applySettings(next));
+  const unwatchSettings = watchSettings((next) => palette.applySettings(next));
+  const onVisibility = (): void => {
+    if (document.visibilityState === "hidden") palette.destroy();
+  };
+  const onMessage = (msg: unknown, sender: chrome.runtime.MessageSender): void => {
+    if (sender.id === chrome.runtime.id && (msg as { type?: string })?.type === CLOSE_OVERLAY) palette.destroy();
+  };
+  document.addEventListener("visibilitychange", onVisibility);
+  chrome.runtime.onMessage.addListener(onMessage);
+  unwatch = () => {
+    unwatchSettings();
+    document.removeEventListener("visibilitychange", onVisibility);
+    chrome.runtime.onMessage.removeListener(onMessage);
+  };
 
   return () => {
     palette.destroy();

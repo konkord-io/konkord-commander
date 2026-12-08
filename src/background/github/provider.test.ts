@@ -10,21 +10,21 @@ function repo(fullName: string, extra: Partial<RepoSummary> = {}): RepoSummary {
 }
 
 const repos = [
-  repo("amedia/porter", { description: "Release tooling" }),
-  repo("amedia/reporter-old", { archived: true }),
-  repo("amedia-labs/portal", { pushedAt: "2026-06-01T00:00:00Z" }),
+  repo("acme/porter", { description: "Release tooling" }),
+  repo("acme/reporter-old", { archived: true }),
+  repo("acme-labs/portal", { pushedAt: "2026-06-01T00:00:00Z" }),
   repo("konkord-io/konkord-commander", { description: "Command palette for Chrome" }),
 ];
 
 describe("rankRepos", () => {
   it("ranks by owner/name and highlights the match", () => {
     const top = rankRepos(repos, ["porter"], 5)[0];
-    expect(top.repo.fullName).toBe("amedia/porter");
-    expect(top.positions[0]).toEqual([7, 8, 9, 10, 11, 12]);
+    expect(top.repo.fullName).toBe("acme/porter");
+    expect(top.positions[0]).toEqual([5, 6, 7, 8, 9, 10]);
   });
 
   it("matches the owner part, so terms can narrow to an org", () => {
-    expect(rankRepos(repos, ["labs", "port"], 5).map((r) => r.repo.fullName)).toEqual(["amedia-labs/portal"]);
+    expect(rankRepos(repos, ["labs", "port"], 5).map((r) => r.repo.fullName)).toEqual(["acme-labs/portal"]);
   });
 
   it("searches descriptions too", () => {
@@ -33,7 +33,7 @@ describe("rankRepos", () => {
 
   it("pushes archived repos below active ones", () => {
     const names = rankRepos(repos, ["porter"], 5).map((r) => r.repo.fullName);
-    expect(names.indexOf("amedia/reporter-old")).toBeGreaterThan(names.indexOf("amedia/porter"));
+    expect(names.indexOf("acme/reporter-old")).toBeGreaterThan(names.indexOf("acme/porter"));
   });
 });
 
@@ -42,8 +42,8 @@ describe("pickRecentRepos", () => {
     const recent = [
       { id: "Konkord-IO/konkord-commander", openedAt: 3 },
       { id: "other/thing", openedAt: 2 },
-      { id: "amedia/porter", openedAt: 1 },
+      { id: "acme/porter", openedAt: 1 },
     ];
-    expect(pickRecentRepos(repos, recent, 10).map((r) => r.fullName)).toEqual(["konkord-io/konkord-commander", "amedia/porter"]);
+    expect(pickRecentRepos(repos, recent, 10).map((r) => r.fullName)).toEqual(["konkord-io/konkord-commander", "acme/porter"]);
   });
 });

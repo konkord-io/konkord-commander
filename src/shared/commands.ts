@@ -31,7 +31,7 @@ const PREFIX_RE = /^[a-z0-9][a-z0-9-]{0,15}$/;
 const OWNER_RE = /^[a-z0-9](?:[a-z0-9-]{0,38})$/i;
 
 /**
- * Splits free text such as "amedia, amedia-labs lazee" into a clean,
+ * Splits free text such as "acme, acme-labs octocat" into a clean,
  * de-duplicated list of GitHub owner names.
  */
 export function parseOwners(text: string): string[] {

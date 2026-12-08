@@ -1,5 +1,7 @@
 import type { RequestMessage } from "./types";
 
+export const CLOSE_OVERLAY = "konkord:closeOverlay";
+
 /**
  * Sends a request to the background service worker and resolves with its
  * reply, or rejects with the background's error message when the request

@@ -1,4 +1,5 @@
 import type { ActionsResponse, CommandsResponse, RequestMessage, SearchResponse } from "../shared/types";
+import { CLOSE_OVERLAY } from "../shared/messaging";
 import { startDevReload } from "./dev-reload";
 import { watchBookmarks } from "./providers/bookmarks";
 import { getProvider, listCommands, resolveQuery } from "./providers/index";
@@ -8,6 +9,7 @@ const RESULT_LIMIT = 50;
 const WINDOW_WIDTH = 680;
 const WINDOW_HEIGHT = 480;
 const FALLBACK_KEY = "fallbackWindowId";
+const OVERLAY_TABS_KEY = "overlayTabIds";
 
 /**
  * Closes the fallback palette window if one is open, returning whether it
@@ -67,9 +69,34 @@ async function togglePalette(tab: chrome.tabs.Tab | undefined): Promise<void> {
   }
   try {
     await chrome.scripting.executeScript({ target: { tabId: target.id }, files: ["content.js"] });
+    await rememberOverlayTab(target.id);
   } catch {
     await openFallbackWindow(target);
   }
+}
+
+/**
+ * Notes a tab the palette was injected into, so switching away from it can
+ * close the palette there.
+ */
+async function rememberOverlayTab(tabId: number): Promise<void> {
+  const stored = (await chrome.storage.session.get(OVERLAY_TABS_KEY))[OVERLAY_TABS_KEY] as number[] | undefined;
+  const tabs = new Set(stored ?? []);
+  tabs.add(tabId);
+  await chrome.storage.session.set({ [OVERLAY_TABS_KEY]: [...tabs] });
+}
+
+/**
+ * Closes the palette in every other tab it was opened in when a tab is
+ * activated, so it never waits in a tab you come back to. Tabs where it is
+ * already gone ignore the message.
+ */
+async function closeOverlaysExcept(activeTabId: number): Promise<void> {
+  const stored = (await chrome.storage.session.get(OVERLAY_TABS_KEY))[OVERLAY_TABS_KEY] as number[] | undefined;
+  const others = (stored ?? []).filter((id) => id !== activeTabId);
+  if (others.length === 0) return;
+  await chrome.storage.session.set({ [OVERLAY_TABS_KEY]: (stored ?? []).filter((id) => id === activeTabId) });
+  await Promise.all(others.map((id) => chrome.tabs.sendMessage(id, { type: CLOSE_OVERLAY }).catch(() => {})));
 }
 
 /**
@@ -123,6 +150,10 @@ if (__KONKORD_RELOAD_PORT__ != null) startDevReload(__KONKORD_RELOAD_PORT__);
 
 chrome.commands.onCommand.addListener((command, tab) => {
   if (command === COMMAND) void togglePalette(tab);
+});
+
+chrome.tabs.onActivated.addListener(({ tabId }) => {
+  void closeOverlaysExcept(tabId);
 });
 
 chrome.action.onClicked.addListener((tab) => {

@@ -4,13 +4,13 @@ import { normalizeCommands, parseOwners, validateCommand, type CommandConfig } f
 /**
  * Builds a valid GitHub command with the given id and prefix.
  */
-function gh(id: string, prefix: string, owners = ["amedia"]): CommandConfig {
+function gh(id: string, prefix: string, owners = ["acme"]): CommandConfig {
   return { id, prefix, label: prefix, type: "github", github: { accountId: "work", owners } };
 }
 
 describe("parseOwners", () => {
   it("splits on commas and spaces, strips @ and drops duplicates", () => {
-    expect(parseOwners("amedia, @amedia-labs  lazee AMEDIA")).toEqual(["amedia", "amedia-labs", "lazee"]);
+    expect(parseOwners("acme, @acme-labs  octocat ACME")).toEqual(["acme", "acme-labs", "octocat"]);
   });
 
   it("drops names GitHub would not allow", () => {

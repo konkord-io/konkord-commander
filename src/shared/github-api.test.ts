@@ -12,15 +12,15 @@ describe("parseNextLink", () => {
 
 describe("reposPath", () => {
   it("uses the org endpoint for organizations", () => {
-    expect(reposPath("amedia", "Organization", "lazee")).toBe("/orgs/amedia/repos?type=all&per_page=100");
+    expect(reposPath("acme", "Organization", "octocat")).toBe("/orgs/acme/repos?type=all&per_page=100");
   });
 
   it("uses the authenticated endpoint for your own account so private repos are included", () => {
-    expect(reposPath("Lazee", "User", "lazee")).toBe("/user/repos?affiliation=owner&visibility=all&per_page=100");
+    expect(reposPath("OctoCat", "User", "octocat")).toBe("/user/repos?affiliation=owner&visibility=all&per_page=100");
   });
 
   it("uses the public endpoint for other users", () => {
-    expect(reposPath("someone", "User", "lazee")).toBe("/users/someone/repos?type=owner&per_page=100");
+    expect(reposPath("someone", "User", "octocat")).toBe("/users/someone/repos?type=owner&per_page=100");
   });
 });
 
@@ -30,9 +30,9 @@ describe("describeError", () => {
   });
 
   it("points to single sign-on authorization", async () => {
-    const res = new Response("", { status: 403, headers: { "x-github-sso": "required; url=https://github.com/orgs/amedia/sso?x=1" } });
-    expect(await describeError(res, "“amedia”")).toBe(
-      "Authorize this token for single sign-on to see “amedia”: https://github.com/orgs/amedia/sso?x=1",
+    const res = new Response("", { status: 403, headers: { "x-github-sso": "required; url=https://github.com/orgs/acme/sso?x=1" } });
+    expect(await describeError(res, "“acme”")).toBe(
+      "Authorize this token for single sign-on to see “acme”: https://github.com/orgs/acme/sso?x=1",
     );
   });
 
