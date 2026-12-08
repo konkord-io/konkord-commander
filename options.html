@@ -95,18 +95,24 @@
             </div>
           </div>
           <div data-type="github">
-            <div class="opt-row">
-              <label class="opt-label" for="cmd-account">GitHub account</label>
-              <select id="cmd-account" class="opt-input"></select>
-              <button type="button" class="opt-button opt-primary" id="cmd-add-account" hidden>Add GitHub account…</button>
-            </div>
             <div class="opt-row opt-row-stack">
-              <label class="opt-text" for="cmd-owners">
+              <span class="opt-text">
                 <span class="opt-label">Orgs and users</span>
-                <span class="opt-note">Separate with commas or spaces. Click a suggestion to add or remove it.</span>
-              </label>
-              <input id="cmd-owners" class="opt-input opt-wide" autocomplete="off" spellcheck="false" placeholder="acme, acme-labs" />
+                <span class="opt-note">Each one is searched with its own GitHub token, so orgs that need different tokens can share a command. Tokens stay on this computer and are never synced. Use a classic token with the <code>repo</code> and <code>read:org</code> scopes, or a fine-grained token with read access to repository metadata. For orgs with single sign-on, authorize the token for them on GitHub.</span>
+              </span>
+              <div class="opt-orgs" id="cmd-orgs"></div>
+              <span class="opt-buttons">
+                <button type="button" class="opt-button" id="cmd-add-org">Add org or user</button>
+              </span>
               <div class="opt-chips" id="cmd-owner-suggestions"></div>
+              <div class="opt-device" id="cmd-device" hidden>
+                <span class="opt-note" id="cmd-device-status">Waiting for you to approve…</span>
+                <code class="opt-device-code" id="cmd-device-code"></code>
+                <span class="opt-buttons">
+                  <button type="button" class="opt-button opt-primary" id="cmd-device-open">Copy code and open GitHub</button>
+                  <button type="button" class="opt-button" id="cmd-device-cancel">Cancel</button>
+                </span>
+              </div>
             </div>
           </div>
           <div data-type="bookmarks">
@@ -125,44 +131,6 @@
             <button type="submit" class="opt-button opt-primary">Save</button>
           </div>
         </form>
-      </section>
-
-      <section class="opt-group" aria-labelledby="accounts-h">
-        <h2 id="accounts-h">GitHub accounts</h2>
-        <p class="opt-intro">Tokens stay on this computer and are not synced.</p>
-        <div class="opt-card" id="accounts-list"></div>
-        <form class="opt-card opt-editor" id="token-form" hidden novalidate>
-          <div class="opt-row">
-            <label class="opt-label" for="token-label">Name</label>
-            <input id="token-label" class="opt-input" autocomplete="off" placeholder="Work" />
-          </div>
-          <div class="opt-row opt-row-stack">
-            <label class="opt-text" for="token-value">
-              <span class="opt-label">Personal access token</span>
-              <span class="opt-note">A classic token with the <code>repo</code> and <code>read:org</code> scopes, or a fine-grained token with read access to repository metadata. For orgs with single sign-on, authorize the token for them on GitHub.</span>
-            </label>
-            <input id="token-value" class="opt-input opt-wide" type="password" autocomplete="off" spellcheck="false" placeholder="ghp_… or github_pat_…" />
-          </div>
-          <div class="opt-row opt-actions">
-            <p class="opt-error" id="token-error" role="alert"></p>
-            <button type="button" class="opt-button" id="token-cancel">Cancel</button>
-            <button type="submit" class="opt-button opt-primary">Check and save</button>
-          </div>
-        </form>
-        <div class="opt-card opt-editor" id="device-panel" hidden>
-          <div class="opt-row opt-row-stack">
-            <span class="opt-text">
-              <span class="opt-label">Enter this code on GitHub</span>
-              <span class="opt-note" id="device-status">Waiting for you to approve…</span>
-            </span>
-            <code class="opt-device-code" id="device-code"></code>
-          </div>
-          <div class="opt-row opt-actions">
-            <p class="opt-error" id="device-error" role="alert"></p>
-            <button type="button" class="opt-button" id="device-cancel">Cancel</button>
-            <button type="button" class="opt-button opt-primary" id="device-open">Copy code and open GitHub</button>
-          </div>
-        </div>
       </section>
 
       <section class="opt-group" aria-labelledby="preview-h">

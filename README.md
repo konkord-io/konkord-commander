@@ -27,18 +27,18 @@ Search is fzf-style: every space-separated term must match the title, URL or fol
 
 Commands search one source each. You set them up yourself in **Settings → Commands**:
 
-- **GitHub repos**, such as `/gha` for `acme` and `acme-labs`, `/ghk` for `konkord-io`, or `/ghl` for your own user. One command can cover several orgs and users, all searched with one GitHub account.
+- **GitHub repos**, such as `/gha` for `acme` and `acme-labs`, `/ghk` for `konkord-io`, or `/ghl` for your own user. One command can cover several orgs and users, each searched with its own GitHub token.
 - **Bookmark folders**, such as `/w` for your Work folder. Subfolders are included.
 
 Type `/` in the palette to list your commands. Keep typing to filter them, then press `tab` or `↵` to pick one. A query such as `/gha porter` searches straight away. Results with no prefix still come from all bookmarks.
 
-In a GitHub command, `↵` opens the repo page. `⌘K` opens its issues, pull requests or Actions, or copies its SSH or HTTPS clone URL, repo URL or `owner/name`. Before you type, a command lists the repos you recently opened through it. Repo lists are cached on this computer and refreshed in the background after 15 minutes. **Test** on an account also clears its cache.
+In a GitHub command, `↵` opens the repo page. `⌘K` opens its issues, pull requests or Actions, or copies its SSH or HTTPS clone URL, repo URL or `owner/name`. Before you type, a command lists the repos you recently opened through it. Repo lists are cached on this computer and refreshed in the background after 15 minutes. Saving a command clears its cache.
 
-### GitHub accounts
+### GitHub tokens
 
-Add accounts under **Settings → GitHub accounts**. Tokens are kept in `chrome.storage.local` and are never synced.
+Each org or user in a GitHub command has its own token, so orgs that need different tokens can still share one command. In the command editor, a new org row starts with the token of the row above it, a checked token is also given to rows that have none yet, and the org suggestions show which orgs each token can see. Tokens are kept in `chrome.storage.local` and never synced: the commands sync to your other computers, and there the list in Settings shows which orgs still need a token.
 
-- **Add token:** paste a classic token with the `repo` and `read:org` scopes, or a fine-grained token with read access to repository metadata. For orgs with SAML single sign-on, authorize the token for each org on GitHub. If you don't, the palette shows the link to do it.
+- **Paste a token:** a classic token with the `repo` and `read:org` scopes, or a fine-grained token with read access to repository metadata. For orgs with SAML single sign-on, authorize the token for each org on GitHub. If you don't, the palette shows the link to do it.
 - **Sign in with GitHub:** uses GitHub's device flow and appears once `GITHUB_CLIENT_ID` in `src/shared/github-api.ts` is set to the client ID of an OAuth App that has **Enable Device Flow** turned on. The first sign-in asks for access to `github.com`, because the sign-in endpoints don't allow cross-origin calls. The REST API does, so tokens need no extra permission.
 
 ## Settings
@@ -71,8 +71,9 @@ While `pnpm dev` runs, every source change rebuilds `dist/` and reloads the exte
 - `src/content/`: mounts the palette in a closed shadow root so page CSS cannot leak in, and keeps key events from reaching the page's own shortcuts.
 - `src/palette/`: the fallback popup-window entry. It closes on blur, like Spotlight.
 - `src/ui/`: the shared palette UI and styles. Light and dark follow the system theme.
-- `src/background/github/`: the GitHub provider and the per-account, per-owner repo cache.
-- `src/options/`: the settings page, including the commands editor and the GitHub accounts.
+- `src/background/github/`: the GitHub provider and the per-command, per-owner repo cache.
+- `src/options/`: the settings page, including the commands editor with its per-org tokens.
+- `src/shared/tokens.ts`: the per-command, per-owner token store in `chrome.storage.local`.
 - `src/shared/fuzzy.ts`: the scorer. `src/shared/query.ts`: routing by prefix. `src/shared/commands.ts`: the command model, synced in `chrome.storage.sync`.
 
 ## Adding a command type

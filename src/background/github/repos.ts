@@ -1,5 +1,5 @@
-import type { GithubAccount } from "../../shared/accounts";
 import { fetchOwnerRepos, type RepoSummary } from "../../shared/github-api";
+import type { GithubCredential } from "../../shared/tokens";
 
 interface CacheEntry {
   fetchedAt: number;
@@ -11,21 +11,23 @@ const KEY_PREFIX = "ghRepos:";
 const inflight = new Map<string, Promise<RepoSummary[]>>();
 
 /**
- * Builds the storage key for one account's view of one owner's repos.
+ * Builds the storage key for one command's view of one owner's repos. The
+ * cache is per command because each command has its own token, which may
+ * see different repos.
  */
-function cacheKey(accountId: string, owner: string): string {
-  return `${KEY_PREFIX}${accountId}:${owner.toLowerCase()}`;
+function cacheKey(commandId: string, owner: string): string {
+  return `${KEY_PREFIX}${commandId}:${owner.toLowerCase()}`;
 }
 
 /**
  * Downloads an owner's repos and stores them, sharing one request between
  * callers that ask at the same time.
  */
-function refresh(account: GithubAccount, owner: string): Promise<RepoSummary[]> {
-  const key = cacheKey(account.id, owner);
+function refresh(cred: GithubCredential, owner: string): Promise<RepoSummary[]> {
+  const key = cacheKey(cred.id, owner);
   let pending = inflight.get(key);
   if (!pending) {
-    pending = fetchOwnerRepos(account.token, owner, account.login)
+    pending = fetchOwnerRepos(cred.token, owner, cred.login)
       .then(async (repos) => {
         await chrome.storage.local.set({ [key]: { fetchedAt: Date.now(), repos } satisfies CacheEntry });
         return repos;
@@ -41,23 +43,23 @@ function refresh(account: GithubAccount, owner: string): Promise<RepoSummary[]> 
  * refreshing it in the background once it is older than 15 minutes, and
  * downloads them first when nothing is cached yet.
  */
-export async function getRepos(account: GithubAccount, owner: string): Promise<RepoSummary[]> {
-  const key = cacheKey(account.id, owner);
+export async function getRepos(cred: GithubCredential, owner: string): Promise<RepoSummary[]> {
+  const key = cacheKey(cred.id, owner);
   const cached = (await chrome.storage.local.get(key))[key] as CacheEntry | undefined;
   if (cached) {
-    if (Date.now() - cached.fetchedAt > TTL_MS) void refresh(account, owner).catch(() => {});
+    if (Date.now() - cached.fetchedAt > TTL_MS) void refresh(cred, owner).catch(() => {});
     return cached.repos;
   }
-  return refresh(account, owner);
+  return refresh(cred, owner);
 }
 
 /**
- * Deletes cached repo lists, for one account or all of them, so the next
+ * Deletes cached repo lists, for one command or all of them, so the next
  * search downloads fresh ones.
  */
-export async function clearRepoCache(accountId?: string): Promise<void> {
+export async function clearRepoCache(commandId?: string): Promise<void> {
   const all = await chrome.storage.local.get(null);
-  const prefix = accountId ? `${KEY_PREFIX}${accountId}:` : KEY_PREFIX;
+  const prefix = commandId ? `${KEY_PREFIX}${commandId}:` : KEY_PREFIX;
   const keys = Object.keys(all).filter((k) => k.startsWith(prefix));
   if (keys.length) await chrome.storage.local.remove(keys);
 }

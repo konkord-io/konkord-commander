@@ -5,7 +5,7 @@ import { normalizeCommands, parseOwners, validateCommand, type CommandConfig } f
  * Builds a valid GitHub command with the given id and prefix.
  */
 function gh(id: string, prefix: string, owners = ["acme"]): CommandConfig {
-  return { id, prefix, label: prefix, type: "github", github: { accountId: "work", owners } };
+  return { id, prefix, label: prefix, type: "github", github: { owners } };
 }
 
 describe("parseOwners", () => {
@@ -28,8 +28,7 @@ describe("validateCommand", () => {
     expect(validateCommand(gh("2", "gha"), [gh("1", "gha")])).toMatch(/already used/);
   });
 
-  it("requires an account and owners for GitHub, folders for bookmarks", () => {
-    expect(validateCommand({ ...gh("1", "gha"), github: { accountId: "", owners: ["a"] } }, [])).toMatch(/account/);
+  it("requires owners for GitHub, folders for bookmarks", () => {
     expect(validateCommand(gh("1", "gha", []), [])).toMatch(/org/);
     expect(validateCommand({ id: "b", prefix: "w", label: "Work", type: "bookmarks", bookmarks: { folderIds: [] } }, [])).toMatch(/folder/);
   });

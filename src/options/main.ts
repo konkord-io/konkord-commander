@@ -4,7 +4,6 @@ import "./editor.css";
 import { createPalette, resultHints, type PaletteHandle } from "../ui/palette";
 import { loadSettings, saveSettings, watchSettings, type Settings } from "../shared/settings";
 import type { ResultItem, SearchResponse } from "../shared/types";
-import { initAccounts } from "./accounts";
 import { initCommands } from "./commands";
 
 const SAMPLES: [string, string, string, number[], number[]][] = [
@@ -122,7 +121,7 @@ async function main(): Promise<void> {
     applyPageTheme(next);
     preview?.applySettings(next);
   });
-  await Promise.all([initCommands(), initAccounts()]);
+  await initCommands();
 }
 
 void main();

@@ -1,4 +1,4 @@
-import { loadAccounts, type GithubAccount } from "../../shared/accounts";
+import { loadCommandTokens, type OwnerTokens } from "../../shared/tokens";
 import type { CommandConfig } from "../../shared/commands";
 import { matchFields, splitTerms } from "../../shared/fuzzy";
 import type { RepoSummary } from "../../shared/github-api";
@@ -79,30 +79,34 @@ function toItem(providerId: string, repo: RepoSummary, positions: number[][] = [
 
 /**
  * Creates the provider behind a GitHub command such as /gha: it searches
- * the repos of every org and user the command lists, with the command's
- * GitHub account, and offers repo actions in the ⌘K menu.
+ * the repos of every org and user the command lists, each with the token
+ * saved for it in this command, and offers repo actions in the ⌘K menu.
  */
 export function createGithubProvider(cmd: CommandConfig): Provider {
   const owners = cmd.github?.owners ?? [];
-  const accountId = cmd.github?.accountId ?? "";
 
   /**
-   * Finds the command's GitHub account, or explains how to add one.
+   * Fetches one owner's repos with the token saved for that owner in this
+   * command, or explains where to add the missing token.
    */
-  async function account(): Promise<GithubAccount> {
-    const found = (await loadAccounts()).find((a) => a.id === accountId);
-    if (!found) throw new Error(`/${cmd.prefix} has no GitHub account. Choose one in Settings → Commands.`);
-    return found;
+  function ownerRepos(owner: string, tokens: OwnerTokens): Promise<RepoSummary[]> {
+    const token = tokens[owner.toLowerCase()];
+    if (!token) {
+      return Promise.reject(
+        new Error(`/${cmd.prefix} has no GitHub token for “${owner}” on this computer. Add one in ⚙ Settings → Commands.`),
+      );
+    }
+    return getRepos({ id: cmd.id, ...token }, owner);
   }
 
   /**
-   * Collects the repos of all the command's owners. Owners that fail are
-   * skipped as long as at least one works; if all fail, the first error is
-   * shown.
+   * Collects the repos of all the command's owners, each with its own
+   * token. Owners that fail are skipped as long as at least one works; if
+   * all fail, the first error is shown.
    */
   async function repos(): Promise<RepoSummary[]> {
-    const acc = await account();
-    const results = await Promise.allSettled(owners.map((o) => getRepos(acc, o)));
+    const tokens = await loadCommandTokens(cmd.id);
+    const results = await Promise.allSettled(owners.map((o) => ownerRepos(o, tokens)));
     const ok = results.flatMap((r) => (r.status === "fulfilled" ? r.value : []));
     const failed = results.find((r): r is PromiseRejectedResult => r.status === "rejected");
     if (ok.length === 0 && failed) throw failed.reason instanceof Error ? failed.reason : new Error(String(failed.reason));

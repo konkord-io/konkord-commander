@@ -6,7 +6,6 @@ export interface BookmarksCommandOptions {
 }
 
 export interface GithubCommandOptions {
-  accountId: string;
   owners: string[];
 }
 
@@ -58,10 +57,7 @@ export function validateCommand(cmd: CommandConfig, others: CommandConfig[]): st
     return `/${cmd.prefix} is already used by another command.`;
   }
   if (!cmd.label.trim()) return "Give the command a name.";
-  if (cmd.type === "github") {
-    if (!cmd.github?.accountId) return "Choose a GitHub account.";
-    if (!cmd.github.owners.length) return "Add at least one GitHub org or user.";
-  }
+  if (cmd.type === "github" && !cmd.github?.owners.length) return "Add at least one GitHub org or user.";
   if (cmd.type === "bookmarks" && !cmd.bookmarks?.folderIds.length) {
     return "Choose at least one bookmark folder.";
   }
@@ -87,10 +83,7 @@ export function normalizeCommands(raw: unknown): CommandConfig[] {
     };
     if (type === "github") {
       const g = (r.github ?? {}) as Record<string, unknown>;
-      cmd.github = {
-        accountId: typeof g.accountId === "string" ? g.accountId : "",
-        owners: Array.isArray(g.owners) ? parseOwners(g.owners.join(" ")) : [],
-      };
+      cmd.github = { owners: Array.isArray(g.owners) ? parseOwners(g.owners.join(" ")) : [] };
     } else {
       const b = (r.bookmarks ?? {}) as Record<string, unknown>;
       cmd.bookmarks = {
@@ -104,7 +97,7 @@ export function normalizeCommands(raw: unknown): CommandConfig[] {
 
 /**
  * Creates a random id for a new command, so renaming its prefix later keeps
- * its history (recent opens) attached.
+ * its token and cached repos attached.
  */
 export function newCommandId(): string {
   return `cmd-${crypto.randomUUID()}`;

@@ -170,3 +170,52 @@ kbd,
 .opt-add-row .opt-note:empty {
   visibility: hidden;
 }
+
+.opt-orgs {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.opt-orgs:empty {
+  display: none;
+}
+
+.opt-org {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 0.5px solid var(--opt-divider);
+  border-radius: 8px;
+}
+
+.opt-org-line,
+.opt-org-edit {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.opt-org-name {
+  min-width: 0;
+  width: 200px;
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+}
+
+.opt-org-token {
+  flex: 1;
+}
+
+.opt-device {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 8px;
+  background: var(--opt-seg-bg);
+}
+
+.opt-device[hidden] {
+  display: none;
+}
