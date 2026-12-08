@@ -115,20 +115,14 @@ function toItem(entry: BookmarkEntry, positions: number[][] = [[], [], []]): Res
 /**
  * Builds the empty-query list: bookmarks opened through Konkord Commander, newest first,
  * then the most recently added bookmarks to fill up to the limit. Skips
- * bookmarks that no longer exist, duplicates, and the page currently open.
+ * bookmarks that no longer exist and duplicates.
  */
-export function pickRecent(
-  entries: BookmarkEntry[],
-  recent: RecentOpen[],
-  currentUrl: string | undefined,
-  limit: number,
-): BookmarkEntry[] {
-  const current = currentUrl ? toDisplayUrl(currentUrl) : undefined;
+export function pickRecent(entries: BookmarkEntry[], recent: RecentOpen[], limit: number): BookmarkEntry[] {
   const byId = new Map(entries.map((e) => [e.id, e]));
   const seen = new Set<string>();
   const out: BookmarkEntry[] = [];
   const take = (entry: BookmarkEntry | undefined): void => {
-    if (!entry || out.length >= limit || seen.has(entry.id) || entry.displayUrl === current) return;
+    if (!entry || out.length >= limit || seen.has(entry.id)) return;
     seen.add(entry.id);
     out.push(entry);
   };
@@ -145,15 +139,15 @@ export const bookmarksProvider: Provider = {
   /**
    * Fuzzy-searches title, URL and folder path. Every query term must match
    * one of them; title hits weigh most. An empty query lists the ten
-   * bookmarks most recently opened through Konkord Commander, topped up with recently
-   * added ones, leaving out the page currently open.
+   * bookmarks most recently opened through Konkord Commander, topped up with
+   * recently added ones.
    */
-  async search(query, limit, ctx) {
+  async search(query, limit) {
     const entries = await getEntries();
     const terms = splitTerms(query);
     if (terms.length === 0) {
       const recent = await loadRecent();
-      return pickRecent(entries, recent, ctx.currentUrl, Math.min(limit, RECENT_LIMIT)).map((e) => toItem(e));
+      return pickRecent(entries, recent, Math.min(limit, RECENT_LIMIT)).map((e) => toItem(e));
     }
     const scored: { entry: BookmarkEntry; score: number; positions: number[][] }[] = [];
     for (const entry of entries) {

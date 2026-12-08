@@ -16,22 +16,22 @@ const ids = (list: BookmarkEntry[]) => list.map((e) => e.id);
 describe("pickRecent", () => {
   it("lists palette-opened bookmarks first, newest first", () => {
     const recent = [{ id: "a", openedAt: 20 }, { id: "c", openedAt: 10 }];
-    expect(ids(pickRecent(entries, recent, undefined, 3))).toEqual(["a", "c", "e"]);
+    expect(ids(pickRecent(entries, recent, 3))).toEqual(["a", "c", "e"]);
+  });
+
+  it("keeps the most recently opened bookmark on top, even if it is the page you are on", () => {
+    const recent = [{ id: "a", openedAt: 20 }, { id: "b", openedAt: 10 }];
+    expect(ids(pickRecent(entries, recent, 3))).toEqual(["a", "b", "e"]);
   });
 
   it("fills up with recently added bookmarks without duplicates", () => {
     const recent = [{ id: "e", openedAt: 20 }];
-    expect(ids(pickRecent(entries, recent, undefined, 10))).toEqual(["e", "d", "c", "b", "a"]);
-  });
-
-  it("leaves out the current page, ignoring scheme, www and trailing slash", () => {
-    const recent = [{ id: "a", openedAt: 20 }, { id: "b", openedAt: 10 }];
-    expect(ids(pickRecent(entries, recent, "http://www.a.test", 3))).toEqual(["b", "e", "d"]);
+    expect(ids(pickRecent(entries, recent, 10))).toEqual(["e", "d", "c", "b", "a"]);
   });
 
   it("skips opens of bookmarks that were deleted", () => {
     const recent = [{ id: "gone", openedAt: 30 }, { id: "b", openedAt: 10 }];
-    expect(ids(pickRecent(entries, recent, undefined, 2))).toEqual(["b", "e"]);
+    expect(ids(pickRecent(entries, recent, 2))).toEqual(["b", "e"]);
   });
 });
 
