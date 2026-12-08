@@ -4,13 +4,13 @@ import { defineConfig } from "vite";
 export default defineConfig({
   publicDir: false,
   build: {
-    outDir: "dist",
+    outDir: process.env.KONKORD_OUT_DIR ?? "dist",
     emptyOutDir: false,
     target: "chrome120",
     lib: {
       entry: resolve(import.meta.dirname, "src/content/index.ts"),
       formats: ["iife"],
-      name: "BooztContent",
+      name: "KonkordContent",
       fileName: () => "content.js",
     },
   },

@@ -15,7 +15,7 @@ export function pushRecent(list: RecentOpen[], id: string, now: number, cap = MA
 }
 
 /**
- * Reads the bookmarks opened through Boozt, newest first.
+ * Reads the bookmarks opened through Konkord Commander, newest first.
  */
 export async function loadRecent(): Promise<RecentOpen[]> {
   const stored = await chrome.storage.local.get(STORAGE_KEY);
@@ -24,7 +24,7 @@ export async function loadRecent(): Promise<RecentOpen[]> {
 }
 
 /**
- * Records that a bookmark was just opened through Boozt.
+ * Records that a bookmark was just opened through Konkord Commander.
  */
 export async function recordOpen(id: string): Promise<void> {
   const list = await loadRecent();

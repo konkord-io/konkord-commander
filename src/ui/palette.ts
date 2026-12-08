@@ -243,7 +243,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
       const response = await host.search(input.value, mine);
       if (!closed && response && response.seq === seq) render(response);
     } catch (err) {
-      console.warn("[boozt] search failed", err);
+      console.warn("[konkord] search failed", err);
     }
   }
 

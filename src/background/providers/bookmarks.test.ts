@@ -14,7 +14,7 @@ const entries = [bm("a", 1), bm("b", 2), bm("c", 3), bm("d", 4), bm("e", 5)];
 const ids = (list: BookmarkEntry[]) => list.map((e) => e.id);
 
 describe("pickRecent", () => {
-  it("lists Boozt-opened bookmarks first, newest first", () => {
+  it("lists palette-opened bookmarks first, newest first", () => {
     const recent = [{ id: "a", openedAt: 20 }, { id: "c", openedAt: 10 }];
     expect(ids(pickRecent(entries, recent, undefined, 3))).toEqual(["a", "c", "e"]);
   });

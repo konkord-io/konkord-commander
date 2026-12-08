@@ -1,4 +1,5 @@
 import type { OpenContext, RequestMessage, SearchResponse } from "../shared/types";
+import { startDevReload } from "./dev-reload";
 import { watchBookmarks } from "./providers/bookmarks";
 import { getProvider, resolveQuery } from "./providers/index";
 
@@ -115,6 +116,7 @@ async function handleMessage(
 }
 
 watchBookmarks();
+if (__KONKORD_RELOAD_PORT__ != null) startDevReload(__KONKORD_RELOAD_PORT__);
 
 chrome.commands.onCommand.addListener((command, tab) => {
   if (command === COMMAND) void togglePalette(tab);

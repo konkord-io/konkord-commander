@@ -2,8 +2,11 @@ import { resolve } from "node:path";
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
+  define: {
+    __KONKORD_RELOAD_PORT__: "null",
+  },
   build: {
-    outDir: "dist",
+    outDir: process.env.KONKORD_OUT_DIR ?? "dist",
     emptyOutDir: true,
     target: "chrome120",
     modulePreload: false,

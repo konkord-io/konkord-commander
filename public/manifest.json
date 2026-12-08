@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "Boozt",
+  "name": "Konkord Commander",
   "version": "0.1.0",
   "description": "Finder-style command palette for fuzzy bookmark search.",
   "minimum_chrome_version": "120",
@@ -18,7 +18,7 @@
         "default": "Ctrl+Shift+K",
         "mac": "Command+Shift+K"
       },
-      "description": "Open Boozt"
+      "description": "Open Konkord Commander"
     }
   },
   "web_accessible_resources": [

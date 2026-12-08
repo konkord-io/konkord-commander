@@ -113,7 +113,7 @@ function toItem(entry: BookmarkEntry, positions: number[][] = [[], [], []]): Res
 }
 
 /**
- * Builds the empty-query list: bookmarks opened through Boozt, newest first,
+ * Builds the empty-query list: bookmarks opened through Konkord Commander, newest first,
  * then the most recently added bookmarks to fill up to the limit. Skips
  * bookmarks that no longer exist, duplicates, and the page currently open.
  */
@@ -145,7 +145,7 @@ export const bookmarksProvider: Provider = {
   /**
    * Fuzzy-searches title, URL and folder path. Every query term must match
    * one of them; title hits weigh most. An empty query lists the ten
-   * bookmarks most recently opened through Boozt, topped up with recently
+   * bookmarks most recently opened through Konkord Commander, topped up with recently
    * added ones, leaving out the page currently open.
    */
   async search(query, limit, ctx) {
