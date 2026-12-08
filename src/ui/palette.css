@@ -303,6 +303,30 @@
   height: var(--bp-row-h-single);
 }
 
+.bp-command .bp-title {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.bp-root[data-show-folder="false"] .bp-command .bp-detail {
+  display: block;
+}
+
+.bp-prefix {
+  flex: none;
+  min-width: 46px;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: var(--bp-kbd-bg, light-dark(rgba(0, 0, 0, 0.06), rgba(255, 255, 255, 0.1)));
+  font: 500 12px/18px ui-monospace, "SF Mono", Menlo, monospace;
+  text-align: center;
+  color: inherit;
+}
+
+.bp-row[aria-selected="true"] .bp-prefix {
+  background: rgba(255, 255, 255, 0.22);
+}
+
 .bp-row.bp-danger .bp-title {
   color: light-dark(#d70015, #ff6961);
 }

@@ -2,9 +2,10 @@
   "manifest_version": 3,
   "name": "Konkord Commander",
   "version": "0.1.0",
-  "description": "Finder-style command palette for fuzzy bookmark search.",
+  "description": "Finder-style command palette for fuzzy search in bookmarks, GitHub repos and custom / commands.",
   "minimum_chrome_version": "123",
   "permissions": ["bookmarks", "scripting", "activeTab", "favicon", "storage"],
+  "optional_host_permissions": ["https://github.com/*"],
   "background": {
     "service_worker": "background.js",
     "type": "module"

@@ -1,3 +1,4 @@
+import type { CommandInfo } from "../shared/commands";
 import { matchFields } from "../shared/fuzzy";
 import { applySettingsTo, type Settings } from "../shared/settings";
 import type { ActionDef, OpenMode, ResultItem, SearchResponse } from "../shared/types";
@@ -11,6 +12,7 @@ export interface PaletteHost {
   openSettings?(): void;
   actions?(item: ResultItem): Promise<ActionDef[]>;
   runAction?(item: ResultItem, actionId: string, value?: string): Promise<void>;
+  commands?(): Promise<CommandInfo[]>;
 }
 
 export interface PaletteHandle {
@@ -20,6 +22,7 @@ export interface PaletteHandle {
 
 type View =
   | { kind: "results" }
+  | { kind: "commands"; shown: CommandInfo[] }
   | { kind: "actions"; item: ResultItem; actions: ActionDef[]; shown: ActionDef[] }
   | { kind: "prompt"; item: ResultItem; action: ActionDef; actions: ActionDef[] }
   | { kind: "confirm"; item: ResultItem; action: ActionDef; actions: ActionDef[] };
@@ -29,6 +32,8 @@ const MOD = IS_MAC ? "⌘" : "Ctrl+";
 const SVG_NS = "http://www.w3.org/2000/svg";
 const FOCUS_HINT = "Click here to search";
 const COPIED_CLOSE_MS = 600;
+const LOADING_DELAY_MS = 180;
+const TYPE_LABELS: Record<CommandInfo["type"], string> = { bookmarks: "Bookmarks", github: "GitHub" };
 
 const HINTS: Record<View["kind"], [string, string][]> = {
   results: [
@@ -37,6 +42,11 @@ const HINTS: Record<View["kind"], [string, string][]> = {
     ["⇧↵", "New window"],
     [`${MOD}K`, "Actions"],
     ["esc", "Close"],
+  ],
+  commands: [
+    ["↵", "Select"],
+    ["tab", "Complete"],
+    ["esc", "Back"],
   ],
   actions: [
     ["↵", "Run"],
@@ -167,6 +177,36 @@ function renderActionRow(label: string, index: number, positions: number[], dang
 }
 
 /**
+ * Builds a row for the "/" command list: the prefix as a key cap, the
+ * command's name, and its type on the right.
+ */
+function renderCommandRow(cmd: CommandInfo, index: number, positions: number[]): HTMLLIElement {
+  const li = baseRow(index, "bp-row bp-action bp-command");
+  const prefix = el("kbd", "bp-prefix", `/${cmd.prefix}`);
+  const title = el("div", "bp-title");
+  renderHighlighted(title, cmd.label, positions);
+  const type = el("div", "bp-detail", TYPE_LABELS[cmd.type]);
+  li.append(prefix, title, type);
+  return li;
+}
+
+/**
+ * Tells whether the input is a "/" command still being typed (no space
+ * yet), which shows the command list instead of searching.
+ */
+export function isCommandQuery(value: string): boolean {
+  return /^\/\S*$/.test(value);
+}
+
+/**
+ * Tells whether nothing is typed after an optional "/prefix ", so an empty
+ * result list can say why it is empty instead of "No matches".
+ */
+export function isEmptyQuery(value: string): boolean {
+  return value.replace(/^\/\S+\s*/, "").trim() === "";
+}
+
+/**
  * Derives the open mode from modifier keys: the platform's primary modifier
  * opens a new tab, Shift opens a new window, and no modifier replaces the
  * current tab.
@@ -270,6 +310,9 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   let providerLabel = scope.textContent ?? "";
   let savedQuery = "";
   let reselectId: string | null = null;
+  let commands: CommandInfo[] = [];
+  let emptyText: string | undefined;
+  let loadingTimer: ReturnType<typeof setTimeout> | undefined;
 
   /**
    * Shows the key hints for the current view in the footer.
@@ -319,7 +362,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
    */
   function rowCount(): number {
     if (view.kind === "results") return items.length;
-    if (view.kind === "actions") return view.shown.length;
+    if (view.kind === "commands" || view.kind === "actions") return view.shown.length;
     if (view.kind === "confirm") return 1;
     return 0;
   }
@@ -348,7 +391,8 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     list.textContent = "";
     items.forEach((item, i) => list.append(renderRow(item, i)));
     list.hidden = items.length === 0;
-    setStatus(items.length === 0 ? "No matches" : "");
+    const why = emptyText && isEmptyQuery(input.value) ? emptyText : "No matches";
+    setStatus(items.length === 0 ? why : "");
     const keep = reselectId ? items.findIndex((i) => i.id === reselectId) : -1;
     reselectId = null;
     select(keep >= 0 ? keep : 0);
@@ -362,6 +406,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     items = response.items;
     providerLabel = response.providerLabel;
     placeholder = response.placeholder;
+    emptyText = response.emptyText;
     if (view.kind !== "results") return;
     scope.textContent = providerLabel;
     syncFocusHint();
@@ -370,16 +415,87 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
 
   /**
    * Sends the current input to the background and renders the reply if no
-   * newer search has started in the meantime.
+   * newer search has started in the meantime. Shows "Loading…" when the
+   * answer takes a moment, such as the first download of a GitHub org's
+   * repos, and shows errors in place of the results.
    */
   async function runSearch(query = input.value): Promise<void> {
     const mine = ++seq;
+    clearTimeout(loadingTimer);
+    loadingTimer = setTimeout(() => {
+      if (mine === seq && view.kind === "results") setStatus("Loading…");
+    }, LOADING_DELAY_MS);
     try {
       const response = await host.search(query, mine);
       if (!closed && response && response.seq === seq) onResults(response);
     } catch (err) {
-      console.warn("[konkord] search failed", err);
+      if (!closed && mine === seq && view.kind === "results") {
+        const prefix = /^\/(\S+)/.exec(query)?.[1];
+        const cmd = commands.find((c) => c.prefix === prefix);
+        if (cmd) scope.textContent = cmd.label;
+        items = [];
+        list.textContent = "";
+        list.hidden = true;
+        setStatus((err as Error).message, true);
+      }
+    } finally {
+      if (mine === seq) clearTimeout(loadingTimer);
     }
+  }
+
+  /**
+   * Shows the "/" command list, filtered by what follows the slash, with
+   * the prefix and the name both matched fuzzily.
+   */
+  function showCommands(): void {
+    const term = input.value.slice(1);
+    const rows = commands
+      .map((cmd) => ({
+        cmd,
+        m: term ? matchFields([term], [{ text: cmd.prefix, weight: 1 }, { text: cmd.label, weight: 0.6 }]) : { score: 0, positions: [[], []] },
+      }))
+      .filter((r) => r.m);
+    if (term) rows.sort((a, b) => (b.m?.score ?? 0) - (a.m?.score ?? 0));
+    view = { kind: "commands", shown: rows.map((r) => r.cmd) };
+    scope.textContent = "Commands";
+    setHints("commands");
+    list.textContent = "";
+    rows.forEach((r, i) => list.append(renderCommandRow(r.cmd, i, r.m?.positions[1] ?? [])));
+    list.hidden = rows.length === 0;
+    if (commands.length === 0) setStatus("No commands yet. Add them in ⚙ Settings.");
+    else setStatus(rows.length === 0 ? "No matching commands" : "");
+    select(0);
+  }
+
+  /**
+   * Fills in a command's prefix ("/gha ") and starts searching with it.
+   */
+  function completeCommand(cmd: CommandInfo | undefined): void {
+    if (!cmd) return;
+    input.value = `/${cmd.prefix} `;
+    leaveCommands();
+  }
+
+  /**
+   * Switches from the command list back to searching with what is typed.
+   */
+  function leaveCommands(): void {
+    view = { kind: "results" };
+    scope.textContent = providerLabel;
+    setHints("results");
+    setStatus("");
+    list.textContent = "";
+    void runSearch();
+  }
+
+  /**
+   * Reacts to typing in the results or command list: a "/" with no space
+   * yet shows the commands, anything else searches.
+   */
+  function onQueryInput(): void {
+    if (isCommandQuery(input.value) && host.commands) showCommands();
+    else if (view.kind === "commands") leaveCommands();
+    else void runSearch();
   }
 
   /**
@@ -451,9 +567,19 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
    * Starts an action from the menu: prompts and confirmations get their own
    * view, and Copy runs straight away, flashes "Copied" and closes.
    */
-  async function chooseAction(action: ActionDef): Promise<void> {
+  async function chooseAction(action: ActionDef, mode: OpenMode = "current"): Promise<void> {
     if (view.kind !== "actions") return;
     const { item, actions } = view;
+    if (action.kind === "open") {
+      if (!host.runAction || !live) return;
+      root.hidden = true;
+      try {
+        await host.runAction(item, action.id, mode);
+      } finally {
+        close();
+      }
+      return;
+    }
     if (action.kind === "copy") {
       try {
         await copyText(action.text ?? "", root);
@@ -519,17 +645,22 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
       void showActions(view.item, view.actions);
     } else if (view.kind === "actions") {
       showResults(view.item.id);
+    } else if (view.kind === "commands") {
+      input.value = "";
+      leaveCommands();
     } else if (live) {
       close();
     }
   }
 
   /**
-   * Acts on a row: opens a result, or chooses an action or confirms.
+   * Acts on a row: opens a result, picks a "/" command, or chooses an
+   * action or confirms.
    */
   function activate(index: number, e: KeyboardEvent | MouseEvent): void {
     if (view.kind === "results") void openItem(index, modeFromEvent(e));
-    else if (view.kind === "actions" && view.shown[index]) void chooseAction(view.shown[index]);
+    else if (view.kind === "commands") completeCommand(view.shown[index]);
+    else if (view.kind === "actions" && view.shown[index]) void chooseAction(view.shown[index], modeFromEvent(e));
     else if (view.kind === "confirm") void submitAction();
   }
 
@@ -562,7 +693,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   }
 
   input.addEventListener("input", () => {
-    if (view.kind === "results") void runSearch();
+    if (view.kind === "results" || view.kind === "commands") onQueryInput();
     else if (view.kind === "actions") renderActions();
     else if (view.kind === "prompt") setStatus("");
   });
@@ -580,6 +711,9 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     } else if (e.key === "ArrowUp" || (ctrlOnly && e.key === "p")) {
       e.preventDefault();
       select(selected - 1);
+    } else if (e.key === "Tab" && !e.shiftKey && view.kind === "commands") {
+      e.preventDefault();
+      completeCommand(view.shown[selected]);
     } else if (e.key === "Enter") {
       e.preventDefault();
       if (view.kind === "prompt") void submitAction();
@@ -622,6 +756,13 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   }
   syncFocusHint();
   void runSearch();
+  void host
+    .commands?.()
+    .then((list) => {
+      commands = list;
+      if (!closed && view.kind === "commands") showCommands();
+    })
+    .catch(() => {});
 
   return {
     destroy: close,

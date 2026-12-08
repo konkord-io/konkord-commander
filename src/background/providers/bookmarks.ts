@@ -1,5 +1,6 @@
 import { matchFields, splitTerms } from "../../shared/fuzzy";
 import type { Provider, ResultItem } from "../../shared/types";
+import { faviconUrl } from "../favicon";
 import { openUrl } from "../open";
 import { loadRecent, recordOpen, type RecentOpen } from "./recent";
 
@@ -9,10 +10,18 @@ export interface BookmarkEntry {
   url: string;
   displayUrl: string;
   path: string;
+  folderIds: string[];
   dateAdded: number;
 }
 
-const PROVIDER_ID = "bookmarks";
+export interface BookmarksProviderOptions {
+  id: string;
+  label: string;
+  prefix?: string;
+  folderIds?: string[];
+}
+
+export const DEFAULT_PROVIDER_ID = "bookmarks";
 const TITLE_WEIGHT = 1;
 const URL_WEIGHT = 0.6;
 const PATH_WEIGHT = 0.45;
@@ -50,10 +59,16 @@ export function toDisplayUrl(url: string): string {
 
 /**
  * Walks the bookmark tree depth-first and flattens it into searchable
- * entries, each carrying its folder path ("Bookmarks Bar / Work"). Skips
- * bookmarklets, because MV3 extensions cannot run javascript: URLs.
+ * entries, each carrying its folder path ("Bookmarks Bar / Work") and the
+ * ids of every folder above it, which folder-scoped commands filter on.
+ * Skips bookmarklets, because MV3 extensions cannot run javascript: URLs.
  */
-function flatten(nodes: chrome.bookmarks.BookmarkTreeNode[], path: string[], out: BookmarkEntry[]): void {
+function flatten(
+  nodes: chrome.bookmarks.BookmarkTreeNode[],
+  path: string[],
+  folderIds: string[],
+  out: BookmarkEntry[],
+): void {
   for (const node of nodes) {
     if (node.url) {
       if (node.url.startsWith("javascript:")) continue;
@@ -63,12 +78,21 @@ function flatten(nodes: chrome.bookmarks.BookmarkTreeNode[], path: string[], out
         url: node.url,
         displayUrl: toDisplayUrl(node.url),
         path: path.join(" / "),
+        folderIds,
         dateAdded: node.dateAdded ?? 0,
       });
     } else if (node.children) {
-      flatten(node.children, node.title ? [...path, node.title] : path, out);
+      flatten(node.children, node.title ? [...path, node.title] : path, [...folderIds, node.id], out);
     }
   }
+}
+
+/**
+ * Tells whether a bookmark sits inside one of the given folders, at any
+ * depth. An empty scope means every bookmark.
+ */
+export function inScope(entry: BookmarkEntry, scope: string[]): boolean {
+  return scope.length === 0 || entry.folderIds.some((f) => scope.includes(f));
 }
 
 /**
@@ -78,7 +102,7 @@ function flatten(nodes: chrome.bookmarks.BookmarkTreeNode[], path: string[], out
 function getEntries(): Promise<BookmarkEntry[]> {
   cache ??= chrome.bookmarks.getTree().then((tree) => {
     const out: BookmarkEntry[] = [];
-    flatten(tree, [], out);
+    flatten(tree, [], [], out);
     return out;
   });
   return cache;
@@ -105,23 +129,13 @@ export function watchBookmarks(): void {
 }
 
 /**
- * Builds the extension-served favicon URL for a page, which works from both
- * the content-script overlay and the fallback window.
+ * Converts a bookmark plus its match positions into a palette row owned by
+ * the given provider.
  */
-function faviconUrl(pageUrl: string): string {
-  const u = new URL(chrome.runtime.getURL("/_favicon/"));
-  u.searchParams.set("pageUrl", pageUrl);
-  u.searchParams.set("size", "32");
-  return u.toString();
-}
-
-/**
- * Converts a bookmark plus its match positions into a palette row.
- */
-function toItem(entry: BookmarkEntry, positions: number[][] = [[], [], []]): ResultItem {
+function toItem(providerId: string, entry: BookmarkEntry, positions: number[][] = [[], [], []]): ResultItem {
   return {
     id: entry.id,
-    providerId: PROVIDER_ID,
+    providerId,
     title: entry.title,
     subtitle: entry.displayUrl,
     detail: entry.path,
@@ -151,80 +165,98 @@ export function pickRecent(entries: BookmarkEntry[], recent: RecentOpen[], limit
   return out;
 }
 
-export const bookmarksProvider: Provider = {
-  id: PROVIDER_ID,
-  label: "Bookmarks",
-  placeholder: "Search bookmarks",
+/**
+ * Creates a bookmarks provider. Without folders it searches every bookmark
+ * (the default, prefix-less search); with folders, as configured for a
+ * custom command such as /w, it only searches inside those folders. All
+ * bookmark providers share one cached bookmark list.
+ */
+export function createBookmarksProvider(options: BookmarksProviderOptions): Provider {
+  const scope = options.folderIds ?? [];
 
   /**
-   * Fuzzy-searches title, URL and folder path. Every query term must match
-   * one of them; title hits weigh most. An empty query lists the ten
-   * bookmarks most recently opened through Konkord Commander, topped up with
-   * recently added ones.
+   * Returns the cached bookmarks this provider may show.
    */
-  async search(query, limit) {
-    const entries = await getEntries();
-    const terms = splitTerms(query);
-    if (terms.length === 0) {
-      const recent = await loadRecent();
-      return pickRecent(entries, recent, Math.min(limit, RECENT_LIMIT)).map((e) => toItem(e));
-    }
-    const scored: { entry: BookmarkEntry; score: number; positions: number[][] }[] = [];
-    for (const entry of entries) {
-      const m = matchFields(terms, [
-        { text: entry.title, weight: TITLE_WEIGHT },
-        { text: entry.displayUrl, weight: URL_WEIGHT },
-        { text: entry.path, weight: PATH_WEIGHT },
-      ]);
-      if (m) scored.push({ entry, score: m.score, positions: m.positions });
-    }
-    scored.sort((a, b) => b.score - a.score || b.entry.dateAdded - a.entry.dateAdded);
-    return scored.slice(0, limit).map((s) => toItem(s.entry, s.positions));
-  },
+  const scoped = async (): Promise<BookmarkEntry[]> => (await getEntries()).filter((e) => inScope(e, scope));
 
-  /**
-   * Opens a bookmark by looking its URL up by id in the cache instead of
-   * trusting a URL sent from the page, records it as recently opened, then
-   * hands off to the shared opener.
-   */
-  async open(item, mode, ctx) {
-    const entry = (await getEntries()).find((e) => e.id === item.id);
-    if (!entry) return;
-    await recordOpen(entry.id);
-    await openUrl(entry.url, mode, ctx);
-  },
+  return {
+    id: options.id,
+    label: options.label,
+    prefix: options.prefix,
+    placeholder: scope.length ? `Search ${options.label}` : "Search bookmarks",
 
-  /**
-   * Lists what can be done to a bookmark from the ⌘K menu, pre-filling the
-   * prompts with its current title and URL.
-   */
-  async actions(item) {
-    const entry = (await getEntries()).find((e) => e.id === item.id);
-    if (!entry) return [];
-    return [
-      { id: "rename", label: "Rename", kind: "prompt", initialValue: entry.title, placeholder: "Bookmark name" },
-      { id: "editUrl", label: "Edit URL", kind: "prompt", initialValue: entry.url, placeholder: "https://…" },
-      { id: "copyUrl", label: "Copy URL", kind: "copy", text: entry.url },
-      { id: "delete", label: "Delete", kind: "confirm", confirmLabel: `Delete “${entry.title}”`, danger: true },
-    ];
-  },
+    /**
+     * Fuzzy-searches title, URL and folder path. Every query term must
+     * match one of them; title hits weigh most. An empty query lists the
+     * ten bookmarks most recently opened through Konkord Commander, topped
+     * up with recently added ones.
+     */
+    async search(query, limit) {
+      const entries = await scoped();
+      const terms = splitTerms(query);
+      if (terms.length === 0) {
+        const recent = await loadRecent();
+        return pickRecent(entries, recent, Math.min(limit, RECENT_LIMIT)).map((e) => toItem(options.id, e));
+      }
+      const scored: { entry: BookmarkEntry; score: number; positions: number[][] }[] = [];
+      for (const entry of entries) {
+        const m = matchFields(terms, [
+          { text: entry.title, weight: TITLE_WEIGHT },
+          { text: entry.displayUrl, weight: URL_WEIGHT },
+          { text: entry.path, weight: PATH_WEIGHT },
+        ]);
+        if (m) scored.push({ entry, score: m.score, positions: m.positions });
+      }
+      scored.sort((a, b) => b.score - a.score || b.entry.dateAdded - a.entry.dateAdded);
+      return scored.slice(0, limit).map((s) => toItem(options.id, s.entry, s.positions));
+    },
 
-  /**
-   * Applies a ⌘K action to the bookmark through Chrome's bookmarks API and
-   * drops the cache so the next search shows the change.
-   */
-  async runAction(item, actionId, value) {
-    if (actionId === "rename") {
-      const title = (value ?? "").trim();
-      if (!title) throw new Error("Enter a name");
-      await chrome.bookmarks.update(item.id, { title });
-    } else if (actionId === "editUrl") {
-      await chrome.bookmarks.update(item.id, { url: normalizeUrl(value ?? "") });
-    } else if (actionId === "delete") {
-      await chrome.bookmarks.remove(item.id);
-    } else {
-      throw new Error(`Unknown action ${actionId}`);
-    }
-    invalidate();
-  },
-};
+    /**
+     * Opens a bookmark by looking its URL up by id in the cache instead of
+     * trusting a URL sent from the page, records it as recently opened, then
+     * hands off to the shared opener.
+     */
+    async open(item, mode, ctx) {
+      const entry = (await getEntries()).find((e) => e.id === item.id);
+      if (!entry) return;
+      await recordOpen(entry.id);
+      await openUrl(entry.url, mode, ctx);
+    },
+
+    /**
+     * Lists what can be done to a bookmark from the ⌘K menu, pre-filling
+     * the prompts with its current title and URL.
+     */
+    async actions(item) {
+      const entry = (await getEntries()).find((e) => e.id === item.id);
+      if (!entry) return [];
+      return [
+        { id: "rename", label: "Rename", kind: "prompt", initialValue: entry.title, placeholder: "Bookmark name" },
+        { id: "editUrl", label: "Edit URL", kind: "prompt", initialValue: entry.url, placeholder: "https://…" },
+        { id: "copyUrl", label: "Copy URL", kind: "copy", text: entry.url },
+        { id: "delete", label: "Delete", kind: "confirm", confirmLabel: `Delete “${entry.title}”`, danger: true },
+      ];
+    },
+
+    /**
+     * Applies a ⌘K action to the bookmark through Chrome's bookmarks API and
+     * drops the cache so the next search shows the change.
+     */
+    async runAction(item, actionId, value) {
+      if (actionId === "rename") {
+        const title = (value ?? "").trim();
+        if (!title) throw new Error("Enter a name");
+        await chrome.bookmarks.update(item.id, { title });
+      } else if (actionId === "editUrl") {
+        await chrome.bookmarks.update(item.id, { url: normalizeUrl(value ?? "") });
+      } else if (actionId === "delete") {
+        await chrome.bookmarks.remove(item.id);
+      } else {
+        throw new Error(`Unknown action ${actionId}`);
+      }
+      invalidate();
+    },
+  };
+}
+
+export const bookmarksProvider = createBookmarksProvider({ id: DEFAULT_PROVIDER_ID, label: "Bookmarks" });

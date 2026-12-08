@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { normalizeUrl, pickRecent, toDisplayUrl, type BookmarkEntry } from "./bookmarks";
+import { inScope, normalizeUrl, pickRecent, toDisplayUrl, type BookmarkEntry } from "./bookmarks";
 import { pushRecent } from "./recent";
 
 /**
@@ -7,8 +7,22 @@ import { pushRecent } from "./recent";
  */
 function bm(name: string, dateAdded: number): BookmarkEntry {
   const url = `https://${name}.test/`;
-  return { id: name, title: name, url, displayUrl: toDisplayUrl(url), path: "Bar", dateAdded };
+  return { id: name, title: name, url, displayUrl: toDisplayUrl(url), path: "Bar", folderIds: ["1"], dateAdded };
 }
+
+describe("inScope", () => {
+  const nested = { ...bm("x", 1), folderIds: ["1", "work", "work-infra"] };
+
+  it("matches bookmarks in a chosen folder at any depth", () => {
+    expect(inScope(nested, ["work"])).toBe(true);
+    expect(inScope(nested, ["work-infra"])).toBe(true);
+  });
+
+  it("rejects bookmarks outside the chosen folders, and allows all with no scope", () => {
+    expect(inScope(nested, ["personal"])).toBe(false);
+    expect(inScope(nested, [])).toBe(true);
+  });
+});
 
 const entries = [bm("a", 1), bm("b", 2), bm("c", 3), bm("d", 4), bm("e", 5)];
 const ids = (list: BookmarkEntry[]) => list.map((e) => e.id);

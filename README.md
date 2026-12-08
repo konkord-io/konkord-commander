@@ -1,6 +1,6 @@
 # Konkord Commander
 
-A Chrome extension that opens a Finder/Spotlight-style command palette for fuzzy bookmark search.
+A Chrome extension that opens a Finder/Spotlight-style command palette for fuzzy search in your bookmarks, and in GitHub repos and bookmark folders through your own `/` commands.
 
 ## Use
 
@@ -21,6 +21,24 @@ Clicking the toolbar icon opens the palette too. Change the shortcut at `chrome:
 If you press the shortcut while the cursor is in the address bar or DevTools, the search field shows **Click here to search**. Chrome never lets a page take focus away from its own UI. As soon as the page gets focus back, by a click or the keyboard, the cursor jumps into the search field.
 
 Search is fzf-style: every space-separated term must match the title, URL or folder path as a subsequence. Title hits rank highest; word starts, camelCase humps and consecutive characters score extra. Before you type, Konkord Commander lists the 10 bookmarks you most recently opened through it, topped up with recently added bookmarks. Bookmarklets (`javascript:` URLs) are left out, because MV3 extensions cannot run them.
+
+## Commands
+
+Commands search one source each. You set them up yourself in **Settings → Commands**:
+
+- **GitHub repos**, such as `/gha` for `amedia` and `amedia-labs`, `/ghk` for `konkord-io`, or `/ghl` for your own user. One command can cover several orgs and users, all searched with one GitHub account.
+- **Bookmark folders**, such as `/w` for your Work folder. Subfolders are included.
+
+Type `/` in the palette to list your commands. Keep typing to filter them, then press `tab` or `↵` to pick one. A query such as `/gha porter` searches straight away. Results with no prefix still come from all bookmarks.
+
+In a GitHub command, `↵` opens the repo page. `⌘K` opens its issues, pull requests or Actions, or copies its SSH or HTTPS clone URL, repo URL or `owner/name`. Before you type, a command lists the repos you recently opened through it. Repo lists are cached on this computer and refreshed in the background after 15 minutes. **Test** on an account also clears its cache.
+
+### GitHub accounts
+
+Add accounts under **Settings → GitHub accounts**. Tokens are kept in `chrome.storage.local` and are never synced.
+
+- **Add token:** paste a classic token with the `repo` and `read:org` scopes, or a fine-grained token with read access to repository metadata. For orgs with SAML single sign-on, authorize the token for each org on GitHub. If you don't, the palette shows the link to do it.
+- **Sign in with GitHub:** uses GitHub's device flow and appears once `GITHUB_CLIENT_ID` in `src/shared/github-api.ts` is set to the client ID of an OAuth App that has **Enable Device Flow** turned on. The first sign-in asks for access to `github.com`, because the sign-in endpoints don't allow cross-origin calls. The REST API does, so tokens need no extra permission.
 
 ## Settings
 
@@ -51,21 +69,15 @@ While `pnpm dev` runs, every source change rebuilds `dist/` and reloads the exte
 - `src/content/`: mounts the palette in a closed shadow root so page CSS cannot leak in, and keeps key events from reaching the page's own shortcuts.
 - `src/palette/`: the fallback popup-window entry. It closes on blur, like Spotlight.
 - `src/ui/`: the shared palette UI and styles. Light and dark follow the system theme.
-- `src/shared/fuzzy.ts`: the scorer. `src/shared/query.ts`: routing by prefix.
+- `src/background/github/`: the GitHub provider and the per-account, per-owner repo cache.
+- `src/options/`: the settings page, including the commands editor and the GitHub accounts.
+- `src/shared/fuzzy.ts`: the scorer. `src/shared/query.ts`: routing by prefix. `src/shared/commands.ts`: the command model, synced in `chrome.storage.sync`.
 
-## Adding a search source
+## Adding a command type
 
-Implement `Provider` from `src/shared/types.ts` and add it to `providers` in `src/background/providers/index.ts`:
+1. Add the type to `COMMAND_TYPES` and its options to `CommandConfig` in `src/shared/commands.ts`, with validation in `validateCommand`.
+2. Write a factory that returns a `Provider` (see `src/shared/types.ts`) for one configured command, as `createGithubProvider` does.
+3. Map the type to that factory in `toProvider` in `src/background/providers/index.ts`.
+4. Add its fields to the command editor in `options.html` and `src/options/commands.ts`.
 
-```ts
-export const githubProvider: Provider = {
-  id: "github",
-  label: "GitHub",
-  prefix: "gh",
-  placeholder: "Search GitHub repos",
-  async search(query, limit) { /* return ResultItem[] */ },
-  async open(item, mode, ctx) { /* e.g. openUrl(url, mode, ctx) */ },
-};
-```
-
-Typing `/gh repo-` sends `repo-` to that provider. Text without a known prefix goes to bookmarks.
+Providers are rebuilt whenever commands change, so a new command works in the palette without a reload.

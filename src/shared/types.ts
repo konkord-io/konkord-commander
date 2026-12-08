@@ -1,3 +1,5 @@
+import type { CommandInfo } from "./commands";
+
 export type OpenMode = "current" | "newTab" | "newWindow";
 
 export interface ResultItem {
@@ -16,7 +18,7 @@ export interface OpenContext {
   tabId?: number;
 }
 
-export type ActionKind = "prompt" | "confirm" | "copy";
+export type ActionKind = "prompt" | "confirm" | "copy" | "open";
 
 export interface ActionDef {
   id: string;
@@ -34,10 +36,11 @@ export interface Provider {
   label: string;
   prefix?: string;
   placeholder: string;
+  emptyText?: string;
   search(query: string, limit: number): Promise<ResultItem[]>;
   open(item: ResultItem, mode: OpenMode, ctx: OpenContext): Promise<void>;
   actions?(item: ResultItem): Promise<ActionDef[]>;
-  runAction?(item: ResultItem, actionId: string, value?: string): Promise<void>;
+  runAction?(item: ResultItem, actionId: string, value: string | undefined, ctx: OpenContext): Promise<void>;
 }
 
 export interface SearchResponse {
@@ -45,7 +48,12 @@ export interface SearchResponse {
   providerId: string;
   providerLabel: string;
   placeholder: string;
+  emptyText?: string;
   items: ResultItem[];
+}
+
+export interface CommandsResponse {
+  commands: CommandInfo[];
 }
 
 export interface ActionsResponse {
@@ -57,4 +65,5 @@ export type RequestMessage =
   | { type: "open"; item: ResultItem; mode: OpenMode; ctx?: OpenContext }
   | { type: "openOptions" }
   | { type: "actions"; item: ResultItem }
-  | { type: "runAction"; item: ResultItem; actionId: string; value?: string };
+  | { type: "runAction"; item: ResultItem; actionId: string; value?: string; ctx?: OpenContext }
+  | { type: "commands" };

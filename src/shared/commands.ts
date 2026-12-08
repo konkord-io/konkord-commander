@@ -1,0 +1,138 @@
+export const COMMAND_TYPES = ["bookmarks", "github"] as const;
+export type CommandType = (typeof COMMAND_TYPES)[number];
+
+export interface BookmarksCommandOptions {
+  folderIds: string[];
+}
+
+export interface GithubCommandOptions {
+  accountId: string;
+  owners: string[];
+}
+
+export interface CommandConfig {
+  id: string;
+  prefix: string;
+  label: string;
+  type: CommandType;
+  bookmarks?: BookmarksCommandOptions;
+  github?: GithubCommandOptions;
+}
+
+export interface CommandInfo {
+  id: string;
+  prefix: string;
+  label: string;
+  type: CommandType;
+}
+
+const STORAGE_KEY = "commands";
+const PREFIX_RE = /^[a-z0-9][a-z0-9-]{0,15}$/;
+const OWNER_RE = /^[a-z0-9](?:[a-z0-9-]{0,38})$/i;
+
+/**
+ * Splits free text such as "amedia, amedia-labs lazee" into a clean,
+ * de-duplicated list of GitHub owner names.
+ */
+export function parseOwners(text: string): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const raw of text.split(/[\s,]+/)) {
+    const name = raw.trim().replace(/^@/, "");
+    if (!name || !OWNER_RE.test(name) || seen.has(name.toLowerCase())) continue;
+    seen.add(name.toLowerCase());
+    out.push(name);
+  }
+  return out;
+}
+
+/**
+ * Checks one command against the rules and the other commands, returning a
+ * message describing the first problem, or null when it is valid.
+ */
+export function validateCommand(cmd: CommandConfig, others: CommandConfig[]): string | null {
+  if (!PREFIX_RE.test(cmd.prefix)) {
+    return "The prefix must be 1–16 lowercase letters, digits or dashes, starting with a letter or digit.";
+  }
+  if (others.some((o) => o.id !== cmd.id && o.prefix === cmd.prefix)) {
+    return `/${cmd.prefix} is already used by another command.`;
+  }
+  if (!cmd.label.trim()) return "Give the command a name.";
+  if (cmd.type === "github") {
+    if (!cmd.github?.accountId) return "Choose a GitHub account.";
+    if (!cmd.github.owners.length) return "Add at least one GitHub org or user.";
+  }
+  if (cmd.type === "bookmarks" && !cmd.bookmarks?.folderIds.length) {
+    return "Choose at least one bookmark folder.";
+  }
+  return null;
+}
+
+/**
+ * Turns whatever is stored into a list of well-formed commands, dropping
+ * entries that are broken or whose prefix repeats an earlier one.
+ */
+export function normalizeCommands(raw: unknown): CommandConfig[] {
+  if (!Array.isArray(raw)) return [];
+  const out: CommandConfig[] = [];
+  for (const r of raw as Record<string, unknown>[]) {
+    if (!r || typeof r !== "object") continue;
+    const type = COMMAND_TYPES.includes(r.type as CommandType) ? (r.type as CommandType) : null;
+    if (!type || typeof r.id !== "string" || typeof r.prefix !== "string") continue;
+    const cmd: CommandConfig = {
+      id: r.id,
+      prefix: r.prefix,
+      label: typeof r.label === "string" ? r.label : r.prefix,
+      type,
+    };
+    if (type === "github") {
+      const g = (r.github ?? {}) as Record<string, unknown>;
+      cmd.github = {
+        accountId: typeof g.accountId === "string" ? g.accountId : "",
+        owners: Array.isArray(g.owners) ? parseOwners(g.owners.join(" ")) : [],
+      };
+    } else {
+      const b = (r.bookmarks ?? {}) as Record<string, unknown>;
+      cmd.bookmarks = {
+        folderIds: Array.isArray(b.folderIds) ? b.folderIds.filter((f): f is string => typeof f === "string") : [],
+      };
+    }
+    if (validateCommand(cmd, out) === null) out.push(cmd);
+  }
+  return out;
+}
+
+/**
+ * Creates a random id for a new command, so renaming its prefix later keeps
+ * its history (recent opens) attached.
+ */
+export function newCommandId(): string {
+  return `cmd-${crypto.randomUUID()}`;
+}
+
+/**
+ * Reads the custom commands synced with the Chrome profile.
+ */
+export async function loadCommands(): Promise<CommandConfig[]> {
+  const stored = await chrome.storage.sync.get(STORAGE_KEY);
+  return normalizeCommands(stored[STORAGE_KEY]);
+}
+
+/**
+ * Saves the full list of custom commands.
+ */
+export async function saveCommands(commands: CommandConfig[]): Promise<void> {
+  await chrome.storage.sync.set({ [STORAGE_KEY]: commands });
+}
+
+/**
+ * Calls back with the new command list whenever it changes, and returns an
+ * unsubscribe function.
+ */
+export function watchCommands(callback: (commands: CommandConfig[]) => void): () => void {
+  const listener = (changes: Record<string, chrome.storage.StorageChange>, area: string): void => {
+    if (area === "sync" && STORAGE_KEY in changes) callback(normalizeCommands(changes[STORAGE_KEY].newValue));
+  };
+  chrome.storage.onChanged.addListener(listener);
+  return () => chrome.storage.onChanged.removeListener(listener);
+}

@@ -2,7 +2,7 @@ import css from "../ui/palette.css?inline";
 import { createPalette } from "../ui/palette";
 import { request } from "../shared/messaging";
 import { loadSettings, watchSettings, type Settings } from "../shared/settings";
-import type { ActionsResponse, SearchResponse } from "../shared/types";
+import type { ActionsResponse, CommandsResponse, SearchResponse } from "../shared/types";
 
 const TOGGLE_KEY = "__konkordClose";
 const ISOLATED_EVENTS = ["keydown", "keyup", "keypress", "input", "beforeinput", "paste", "copy", "cut"];
@@ -57,6 +57,7 @@ function openOverlay(settings: Settings): () => void {
     runAction: async (item, actionId, value) => {
       await request({ type: "runAction", item, actionId, value });
     },
+    commands: async () => (await request<CommandsResponse>({ type: "commands" })).commands,
   });
   unwatch = watchSettings((next) => palette.applySettings(next));
 

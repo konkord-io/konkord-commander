@@ -3,30 +3,32 @@ export interface RecentOpen {
   openedAt: number;
 }
 
-const STORAGE_KEY = "recentBookmarkOpens";
+export const BOOKMARK_RECENTS = "recentBookmarkOpens";
+export const REPO_RECENTS = "recentRepoOpens";
 const MAX_TRACKED = 50;
 
 /**
- * Returns a new recent-opens list with the given bookmark moved to the
- * front, dropping its older entry and trimming to the tracking cap.
+ * Returns a new recent-opens list with the given id moved to the front,
+ * dropping its older entry and trimming to the tracking cap.
  */
 export function pushRecent(list: RecentOpen[], id: string, now: number, cap = MAX_TRACKED): RecentOpen[] {
   return [{ id, openedAt: now }, ...list.filter((r) => r.id !== id)].slice(0, cap);
 }
 
 /**
- * Reads the bookmarks opened through Konkord Commander, newest first.
+ * Reads one recent-opens list (bookmarks or repos), newest first.
  */
-export async function loadRecent(): Promise<RecentOpen[]> {
-  const stored = await chrome.storage.local.get(STORAGE_KEY);
-  const list = stored[STORAGE_KEY];
+export async function loadRecent(key = BOOKMARK_RECENTS): Promise<RecentOpen[]> {
+  const stored = await chrome.storage.local.get(key);
+  const list = stored[key];
   return Array.isArray(list) ? (list as RecentOpen[]) : [];
 }
 
 /**
- * Records that a bookmark was just opened through Konkord Commander.
+ * Records that something (a bookmark id or a repo's full name) was just
+ * opened through Konkord Commander.
  */
-export async function recordOpen(id: string): Promise<void> {
-  const list = await loadRecent();
-  await chrome.storage.local.set({ [STORAGE_KEY]: pushRecent(list, id, Date.now()) });
+export async function recordOpen(id: string, key = BOOKMARK_RECENTS): Promise<void> {
+  const list = await loadRecent(key);
+  await chrome.storage.local.set({ [key]: pushRecent(list, id, Date.now(), key === REPO_RECENTS ? 200 : MAX_TRACKED) });
 }

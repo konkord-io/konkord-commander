@@ -2,7 +2,7 @@ import css from "../ui/palette.css?inline";
 import { createPalette } from "../ui/palette";
 import { request } from "../shared/messaging";
 import { loadSettings, watchSettings } from "../shared/settings";
-import type { ActionsResponse, SearchResponse } from "../shared/types";
+import type { ActionsResponse, CommandsResponse, SearchResponse } from "../shared/types";
 
 /**
  * Starts the fallback popup-window palette: reads which tab it acts on from
@@ -34,8 +34,9 @@ async function main(): Promise<void> {
     openSettings: () => void request({ type: "openOptions" }),
     actions: async (item) => (await request<ActionsResponse>({ type: "actions", item })).actions,
     runAction: async (item, actionId, value) => {
-      await request({ type: "runAction", item, actionId, value });
+      await request({ type: "runAction", item, actionId, value, ctx: { tabId } });
     },
+    commands: async () => (await request<CommandsResponse>({ type: "commands" })).commands,
   });
   watchSettings((next) => palette.applySettings(next));
 

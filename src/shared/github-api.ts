@@ -1,0 +1,197 @@
+export const GITHUB_API = "https://api.github.com";
+export const DEVICE_FLOW_PERMISSIONS = ["https://github.com/*"];
+export const OAUTH_SCOPES = "repo read:org";
+export const GITHUB_CLIENT_ID: string = "";
+
+export interface Viewer {
+  login: string;
+  name: string | null;
+  scopes: string[];
+}
+
+export interface RepoSummary {
+  fullName: string;
+  description: string | null;
+  private: boolean;
+  archived: boolean;
+  fork: boolean;
+  pushedAt: string | null;
+}
+
+export interface DeviceCode {
+  device_code: string;
+  user_code: string;
+  verification_uri: string;
+  expires_in: number;
+  interval: number;
+}
+
+export type DevicePoll =
+  | { status: "done"; token: string }
+  | { status: "pending" }
+  | { status: "slow_down"; interval: number }
+  | { status: "failed"; message: string };
+
+/**
+ * Reads the "next" page URL from a GitHub Link header, or null on the last
+ * page.
+ */
+export function parseNextLink(link: string | null): string | null {
+  if (!link) return null;
+  for (const part of link.split(",")) {
+    const m = /<([^>]+)>\s*;\s*rel="next"/.exec(part);
+    if (m) return m[1];
+  }
+  return null;
+}
+
+/**
+ * Turns a failed GitHub API response into an error message a person can act
+ * on: bad token, single sign-on not authorized, rate limit, or no access.
+ */
+export async function describeError(res: Response, what: string): Promise<string> {
+  const sso = res.headers.get("x-github-sso");
+  if (res.status === 401) return "The GitHub token is invalid or has expired.";
+  if (sso) {
+    const url = /url=(\S+)/.exec(sso)?.[1];
+    return `Authorize this token for single sign-on to see ${what}${url ? `: ${url}` : "."}`;
+  }
+  if ((res.status === 403 || res.status === 429) && res.headers.get("x-ratelimit-remaining") === "0") {
+    const reset = Number(res.headers.get("x-ratelimit-reset")) * 1000;
+    const at = reset ? new Date(reset).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "later";
+    return `GitHub rate limit reached; it resets at ${at}.`;
+  }
+  if (res.status === 404) return `No access to ${what}.`;
+  let detail = "";
+  try {
+    detail = ((await res.json()) as { message?: string }).message ?? "";
+  } catch {
+    detail = "";
+  }
+  return `GitHub error ${res.status} for ${what}${detail ? `: ${detail}` : ""}`;
+}
+
+/**
+ * Calls the GitHub REST API with a token and returns the response, or
+ * throws with a readable message when GitHub refuses.
+ */
+export async function ghFetch(token: string, pathOrUrl: string, what: string): Promise<Response> {
+  const url = pathOrUrl.startsWith("http") ? pathOrUrl : `${GITHUB_API}${pathOrUrl}`;
+  let res: Response;
+  try {
+    res = await fetch(url, {
+      headers: {
+        Accept: "application/vnd.github+json",
+        Authorization: `Bearer ${token}`,
+        "X-GitHub-Api-Version": "2022-11-28",
+      },
+    });
+  } catch {
+    throw new Error("Could not reach GitHub. Check your connection.");
+  }
+  if (!res.ok) throw new Error(await describeError(res, what));
+  return res;
+}
+
+/**
+ * Fetches every page of a GitHub list endpoint by following Link headers.
+ */
+async function fetchAll<T>(token: string, path: string, what: string): Promise<T[]> {
+  const out: T[] = [];
+  let next: string | null = path;
+  while (next) {
+    const res = await ghFetch(token, next, what);
+    out.push(...((await res.json()) as T[]));
+    next = parseNextLink(res.headers.get("link"));
+  }
+  return out;
+}
+
+/**
+ * Returns who a token belongs to and which OAuth scopes it carries.
+ */
+export async function getViewer(token: string): Promise<Viewer> {
+  const res = await ghFetch(token, "/user", "your account");
+  const body = (await res.json()) as { login: string; name: string | null };
+  const scopes = (res.headers.get("x-oauth-scopes") ?? "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+  return { login: body.login, name: body.name, scopes };
+}
+
+/**
+ * Lists the orgs a token can see, used to suggest owners for commands.
+ */
+export async function listViewerOrgs(token: string): Promise<string[]> {
+  const orgs = await fetchAll<{ login: string }>(token, "/user/orgs?per_page=100", "your organizations");
+  return orgs.map((o) => o.login);
+}
+
+/**
+ * Picks the endpoint that lists every repo of an owner the token can see:
+ * the org endpoint for organizations, the authenticated-user endpoint for
+ * your own account (so private repos are included), and the public user
+ * endpoint for other people.
+ */
+export function reposPath(owner: string, ownerType: string, viewerLogin: string): string {
+  if (ownerType === "Organization") return `/orgs/${encodeURIComponent(owner)}/repos?type=all&per_page=100`;
+  if (owner.toLowerCase() === viewerLogin.toLowerCase()) return "/user/repos?affiliation=owner&visibility=all&per_page=100";
+  return `/users/${encodeURIComponent(owner)}/repos?type=owner&per_page=100`;
+}
+
+/**
+ * Downloads the full repo list of one org or user, keeping only the fields
+ * the palette needs.
+ */
+export async function fetchOwnerRepos(token: string, owner: string, viewerLogin: string): Promise<RepoSummary[]> {
+  const res = await ghFetch(token, `/users/${encodeURIComponent(owner)}`, `“${owner}”`);
+  const { type } = (await res.json()) as { type: string };
+  type Raw = { full_name: string; description: string | null; private: boolean; archived: boolean; fork: boolean; pushed_at: string | null };
+  const raw = await fetchAll<Raw>(token, reposPath(owner, type, viewerLogin), `the repos of “${owner}”`);
+  return raw.map((r) => ({
+    fullName: r.full_name,
+    description: r.description,
+    private: r.private,
+    archived: r.archived,
+    fork: r.fork,
+    pushedAt: r.pushed_at,
+  }));
+}
+
+/**
+ * Starts GitHub's device sign-in: returns the code the person enters on
+ * github.com/login/device.
+ */
+export async function requestDeviceCode(clientId: string): Promise<DeviceCode> {
+  const res = await fetch("https://github.com/login/device/code", {
+    method: "POST",
+    headers: { Accept: "application/json", "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ client_id: clientId, scope: OAUTH_SCOPES }),
+  });
+  const body = (await res.json()) as DeviceCode & { error_description?: string };
+  if (!res.ok || !body.device_code) throw new Error(body.error_description ?? `GitHub sign-in failed (${res.status}).`);
+  return body;
+}
+
+/**
+ * Asks GitHub once whether the person has finished the device sign-in.
+ */
+export async function pollDeviceToken(clientId: string, deviceCode: string): Promise<DevicePoll> {
+  const res = await fetch("https://github.com/login/oauth/access_token", {
+    method: "POST",
+    headers: { Accept: "application/json", "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      client_id: clientId,
+      device_code: deviceCode,
+      grant_type: "urn:ietf:params:oauth:grant-type:device_code",
+    }),
+  });
+  const body = (await res.json()) as { access_token?: string; error?: string; error_description?: string; interval?: number };
+  if (body.access_token) return { status: "done", token: body.access_token };
+  if (body.error === "authorization_pending") return { status: "pending" };
+  if (body.error === "slow_down") return { status: "slow_down", interval: body.interval ?? 10 };
+  if (body.error === "expired_token") return { status: "failed", message: "The sign-in code expired. Start again." };
+  if (body.error === "access_denied") return { status: "failed", message: "Sign-in was cancelled on GitHub." };
+  return { status: "failed", message: body.error_description ?? `GitHub sign-in failed (${body.error ?? res.status}).` };
+}

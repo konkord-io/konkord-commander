@@ -1,8 +1,11 @@
 import paletteCss from "../ui/palette.css?inline";
 import "./options.css";
+import "./editor.css";
 import { createPalette, type PaletteHandle } from "../ui/palette";
 import { loadSettings, saveSettings, watchSettings, type Settings } from "../shared/settings";
 import type { ResultItem, SearchResponse } from "../shared/types";
+import { initAccounts } from "./accounts";
+import { initCommands } from "./commands";
 
 const SAMPLES: [string, string, string, number[], number[]][] = [
   ["GitHub – konkord-io/konkord-commander", "github.com/konkord-io/konkord-commander", "Bookmarks bar / Work", [0, 3], []],
@@ -113,6 +116,7 @@ async function main(): Promise<void> {
     applyPageTheme(next);
     preview?.applySettings(next);
   });
+  await Promise.all([initCommands(), initAccounts()]);
 }
 
 void main();

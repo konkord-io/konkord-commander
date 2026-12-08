@@ -1,7 +1,7 @@
-import type { ActionsResponse, RequestMessage, SearchResponse } from "../shared/types";
+import type { ActionsResponse, CommandsResponse, RequestMessage, SearchResponse } from "../shared/types";
 import { startDevReload } from "./dev-reload";
 import { watchBookmarks } from "./providers/bookmarks";
-import { getProvider, resolveQuery } from "./providers/index";
+import { getProvider, listCommands, resolveQuery } from "./providers/index";
 
 const COMMAND = "toggle-palette";
 const RESULT_LIMIT = 50;
@@ -75,39 +75,43 @@ async function togglePalette(tab: chrome.tabs.Tab | undefined): Promise<void> {
 /**
  * Handles one message from the overlay or the fallback window: runs a search
  * through the provider the query routes to, opens a chosen result, lists or
- * runs a result's ⌘K actions, or opens the options page (content scripts
- * cannot do that themselves).
+ * runs a result's ⌘K actions, lists the configured "/" commands, or opens
+ * the options page (content scripts cannot do that themselves).
  */
 async function handleMessage(
   msg: RequestMessage,
   sender: chrome.runtime.MessageSender,
-): Promise<SearchResponse | ActionsResponse | { ok: true }> {
+): Promise<SearchResponse | ActionsResponse | CommandsResponse | { ok: true }> {
   if (msg.type === "openOptions") {
     await chrome.runtime.openOptionsPage();
     return { ok: true };
   }
+  if (msg.type === "commands") {
+    return { commands: await listCommands() };
+  }
   if (msg.type === "actions") {
-    const provider = getProvider(msg.item.providerId);
+    const provider = await getProvider(msg.item.providerId);
     return { actions: (await provider?.actions?.(msg.item)) ?? [] };
   }
   if (msg.type === "runAction") {
-    const provider = getProvider(msg.item.providerId);
+    const provider = await getProvider(msg.item.providerId);
     if (!provider?.runAction) throw new Error("This result has no actions");
-    await provider.runAction(msg.item, msg.actionId, msg.value);
+    await provider.runAction(msg.item, msg.actionId, msg.value, msg.ctx ?? { tabId: sender.tab?.id });
     return { ok: true };
   }
   if (msg.type === "search") {
-    const { provider, rest } = resolveQuery(msg.query);
+    const { provider, rest } = await resolveQuery(msg.query);
     const items = await provider.search(rest, RESULT_LIMIT);
     return {
       seq: msg.seq,
       providerId: provider.id,
       providerLabel: provider.label,
       placeholder: provider.placeholder,
+      emptyText: provider.emptyText,
       items,
     };
   }
-  const provider = getProvider(msg.item.providerId);
+  const provider = await getProvider(msg.item.providerId);
   if (provider) {
     await provider.open(msg.item, msg.mode, msg.ctx ?? { tabId: sender.tab?.id });
   }
