@@ -19,6 +19,15 @@ If you press the shortcut while the cursor is in the address bar or DevTools, th
 
 Search is fzf-style: every space-separated term must match the title, URL or folder path as a subsequence. Title hits rank highest; word starts, camelCase humps and consecutive characters score extra. Before you type, Konkord Commander lists the 10 bookmarks you most recently opened through it, topped up with recently added bookmarks. Bookmarklets (`javascript:` URLs) are left out, because MV3 extensions cannot run them.
 
+## Settings
+
+Open the settings with **⚙ Settings** in the palette footer, or right-click the toolbar icon and choose **Options**. They sync with your Chrome profile and apply immediately, even to an open palette.
+
+- **Theme:** System, Light or Dark.
+- **Accent colour:** blue, purple, pink, orange, green or graphite.
+- **Density:** comfortable or compact rows.
+- **Show URL** and **Show bookmark folder:** hide either one in the results. Hidden fields are still searched.
+
 ## Build and load
 
 ```sh

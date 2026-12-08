@@ -8,12 +8,13 @@ export default defineConfig({
   build: {
     outDir: process.env.KONKORD_OUT_DIR ?? "dist",
     emptyOutDir: true,
-    target: "chrome120",
+    target: "chrome123",
     modulePreload: false,
     rollupOptions: {
       input: {
         background: resolve(import.meta.dirname, "src/background/index.ts"),
         palette: resolve(import.meta.dirname, "palette.html"),
+        options: resolve(import.meta.dirname, "options.html"),
       },
       output: {
         entryFileNames: "[name].js",

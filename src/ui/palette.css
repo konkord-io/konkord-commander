@@ -4,18 +4,28 @@
 
 .bp-root {
   --bp-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "Segoe UI", system-ui, sans-serif;
-  --bp-bg: rgba(246, 246, 246, 0.82);
-  --bp-bg-solid: #f2f2f4;
-  --bp-border: rgba(0, 0, 0, 0.14);
-  --bp-divider: rgba(0, 0, 0, 0.09);
-  --bp-text: #1d1d1f;
-  --bp-text-2: rgba(29, 29, 31, 0.58);
-  --bp-text-3: rgba(29, 29, 31, 0.42);
-  --bp-accent: #0a64d8;
-  --bp-accent-text: #0a64d8;
+  --bp-bg: light-dark(rgba(246, 246, 246, 0.82), rgba(40, 40, 42, 0.8));
+  --bp-bg-solid: light-dark(#f2f2f4, #262628);
+  --bp-border: light-dark(rgba(0, 0, 0, 0.14), rgba(255, 255, 255, 0.14));
+  --bp-divider: light-dark(rgba(0, 0, 0, 0.09), rgba(255, 255, 255, 0.09));
+  --bp-text: light-dark(#1d1d1f, #f5f5f7);
+  --bp-text-2: light-dark(rgba(29, 29, 31, 0.58), rgba(245, 245, 247, 0.6));
+  --bp-text-3: light-dark(rgba(29, 29, 31, 0.42), rgba(245, 245, 247, 0.42));
+  --bp-kbd-bg: light-dark(rgba(0, 0, 0, 0.06), rgba(255, 255, 255, 0.1));
+  --bp-ring: light-dark(rgba(0, 0, 0, 0.12), rgba(255, 255, 255, 0.12));
+  --bp-shadow-far: light-dark(rgba(0, 0, 0, 0.28), rgba(0, 0, 0, 0.55));
+  --bp-shadow-near: light-dark(rgba(0, 0, 0, 0.12), rgba(0, 0, 0, 0.3));
+  --bp-shadow: 0 0 0 0.5px var(--bp-ring), 0 22px 70px var(--bp-shadow-far), 0 6px 18px var(--bp-shadow-near);
   --bp-on-accent: #ffffff;
-  --bp-kbd-bg: rgba(0, 0, 0, 0.06);
-  --bp-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.12), 0 22px 70px rgba(0, 0, 0, 0.28), 0 6px 18px rgba(0, 0, 0, 0.12);
+  --bp-accent: #0a64d8;
+  --bp-accent-text: light-dark(#0a64d8, #4c9bff);
+
+  --bp-row-h: 44px;
+  --bp-row-h-single: 34px;
+  --bp-input-size: 22px;
+  --bp-search-pad: 14px 16px;
+  --bp-title-size: 13.5px;
+  --bp-sub-size: 11.5px;
 
   box-sizing: border-box;
   font-family: var(--bp-font);
@@ -26,20 +36,46 @@
   color-scheme: light dark;
 }
 
-@media (prefers-color-scheme: dark) {
-  .bp-root {
-    --bp-bg: rgba(40, 40, 42, 0.8);
-    --bp-bg-solid: #262628;
-    --bp-border: rgba(255, 255, 255, 0.14);
-    --bp-divider: rgba(255, 255, 255, 0.09);
-    --bp-text: #f5f5f7;
-    --bp-text-2: rgba(245, 245, 247, 0.6);
-    --bp-text-3: rgba(245, 245, 247, 0.42);
-    --bp-accent: #0a64d8;
-    --bp-accent-text: #4c9bff;
-    --bp-kbd-bg: rgba(255, 255, 255, 0.1);
-    --bp-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.12), 0 22px 70px rgba(0, 0, 0, 0.55), 0 6px 18px rgba(0, 0, 0, 0.3);
-  }
+.bp-root[data-theme="light"] {
+  color-scheme: light;
+}
+
+.bp-root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+.bp-root[data-accent="purple"] {
+  --bp-accent: #8a3ea0;
+  --bp-accent-text: light-dark(#8a3ea0, #c38be0);
+}
+
+.bp-root[data-accent="pink"] {
+  --bp-accent: #c93f78;
+  --bp-accent-text: light-dark(#c93f78, #ff7ab0);
+}
+
+.bp-root[data-accent="orange"] {
+  --bp-accent: #c8620e;
+  --bp-accent-text: light-dark(#c8620e, #ff9f45);
+}
+
+.bp-root[data-accent="green"] {
+  --bp-accent: #3d8b2f;
+  --bp-accent-text: light-dark(#3d8b2f, #6fd55a);
+}
+
+.bp-root[data-accent="graphite"] {
+  --bp-accent: #6e6e73;
+  --bp-accent-text: light-dark(#6e6e73, #a1a1a6);
+}
+
+.bp-root[data-density="compact"] {
+  --bp-row-h: 36px;
+  --bp-row-h-single: 28px;
+  --bp-input-size: 18px;
+  --bp-search-pad: 10px 14px;
+  --bp-title-size: 13px;
+  --bp-sub-size: 11px;
 }
 
 .bp-root *,
@@ -59,7 +95,8 @@
   animation: bp-fade 120ms ease-out;
 }
 
-.bp-overlay .bp-panel {
+.bp-overlay .bp-panel,
+.bp-preview .bp-panel {
   width: min(680px, calc(100vw - 32px));
   max-height: min(560px, 76vh);
   border-radius: 14px;
@@ -68,7 +105,14 @@
   box-shadow: var(--bp-shadow);
   -webkit-backdrop-filter: blur(40px) saturate(180%);
   backdrop-filter: blur(40px) saturate(180%);
+}
+
+.bp-overlay .bp-panel {
   animation: bp-pop 140ms cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+
+.bp-preview .bp-panel {
+  width: 100%;
 }
 
 .bp-window {
@@ -94,14 +138,14 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 14px 16px;
+  padding: var(--bp-search-pad);
   border-bottom: 0.5px solid var(--bp-divider);
   flex: none;
 }
 
 .bp-search-icon {
-  width: 22px;
-  height: 22px;
+  width: calc(var(--bp-input-size) * 1);
+  height: calc(var(--bp-input-size) * 1);
   flex: none;
   fill: none;
   stroke: var(--bp-text-2);
@@ -114,11 +158,11 @@
   flex: 1;
   min-width: 0;
   font-family: var(--bp-font);
-  font-size: 22px;
+  font-size: var(--bp-input-size);
   font-weight: 300;
   letter-spacing: -0.01em;
   color: var(--bp-text);
-  caret-color: var(--bp-accent);
+  caret-color: var(--bp-accent-text);
 }
 
 .bp-input::placeholder {
@@ -165,11 +209,20 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  height: 44px;
+  height: var(--bp-row-h);
   padding: 0 10px;
   border-radius: 7px;
   cursor: default;
   user-select: none;
+}
+
+.bp-root[data-show-url="false"] .bp-row {
+  height: var(--bp-row-h-single);
+}
+
+.bp-root[data-show-url="false"] .bp-sub,
+.bp-root[data-show-folder="false"] .bp-detail {
+  display: none;
 }
 
 .bp-row[aria-selected="true"] {
@@ -182,6 +235,11 @@
   height: 18px;
   flex: none;
   border-radius: 3px;
+}
+
+.bp-root[data-density="compact"] .bp-icon {
+  width: 16px;
+  height: 16px;
 }
 
 .bp-text {
@@ -201,19 +259,19 @@
 }
 
 .bp-title {
-  font-size: 13.5px;
+  font-size: var(--bp-title-size);
   font-weight: 450;
 }
 
 .bp-sub {
-  font-size: 11.5px;
+  font-size: var(--bp-sub-size);
   color: var(--bp-text-2);
 }
 
 .bp-detail {
   flex: 0 1 auto;
   max-width: 34%;
-  font-size: 11.5px;
+  font-size: var(--bp-sub-size);
   color: var(--bp-text-3);
 }
 
@@ -237,6 +295,7 @@
 
 .bp-footer {
   display: flex;
+  align-items: center;
   gap: 16px;
   padding: 7px 14px;
   border-top: 0.5px solid var(--bp-divider);
@@ -256,6 +315,22 @@
   font-size: 10.5px;
   padding: 1px 5px;
   border-radius: 4px;
+  background: var(--bp-kbd-bg);
+  color: var(--bp-text-2);
+}
+
+.bp-settings {
+  all: unset;
+  margin-left: auto;
+  padding: 2px 6px;
+  border-radius: 5px;
+  font-family: var(--bp-font);
+  font-size: 11px;
+  color: var(--bp-text-3);
+  cursor: pointer;
+}
+
+.bp-settings:hover {
   background: var(--bp-kbd-bg);
   color: var(--bp-text-2);
 }

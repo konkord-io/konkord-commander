@@ -3,11 +3,15 @@
   "name": "Konkord Commander",
   "version": "0.1.0",
   "description": "Finder-style command palette for fuzzy bookmark search.",
-  "minimum_chrome_version": "120",
+  "minimum_chrome_version": "123",
   "permissions": ["bookmarks", "scripting", "activeTab", "favicon", "storage"],
   "background": {
     "service_worker": "background.js",
     "type": "module"
+  },
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
   },
   "action": {
     "default_title": "Search bookmarks"

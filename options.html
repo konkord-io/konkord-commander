@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Konkord Commander Settings</title>
+  </head>
+  <body>
+    <main class="opt-page">
+      <header class="opt-header">
+        <h1>Konkord Commander</h1>
+        <p class="opt-sub">Settings sync with your Chrome profile.</p>
+      </header>
+
+      <section class="opt-group" aria-labelledby="appearance-h">
+        <h2 id="appearance-h">Appearance</h2>
+        <div class="opt-card">
+          <div class="opt-row">
+            <span class="opt-label" id="theme-l">Theme</span>
+            <div class="opt-segmented" role="radiogroup" aria-labelledby="theme-l" data-setting="theme">
+              <label><input type="radio" name="theme" value="system" />System</label>
+              <label><input type="radio" name="theme" value="light" />Light</label>
+              <label><input type="radio" name="theme" value="dark" />Dark</label>
+            </div>
+          </div>
+          <div class="opt-row">
+            <span class="opt-label" id="accent-l">Accent colour</span>
+            <div class="opt-swatches" role="radiogroup" aria-labelledby="accent-l" data-setting="accent">
+              <label title="Blue"><input type="radio" name="accent" value="blue" aria-label="Blue" /><span class="opt-swatch" data-accent="blue"></span></label>
+              <label title="Purple"><input type="radio" name="accent" value="purple" aria-label="Purple" /><span class="opt-swatch" data-accent="purple"></span></label>
+              <label title="Pink"><input type="radio" name="accent" value="pink" aria-label="Pink" /><span class="opt-swatch" data-accent="pink"></span></label>
+              <label title="Orange"><input type="radio" name="accent" value="orange" aria-label="Orange" /><span class="opt-swatch" data-accent="orange"></span></label>
+              <label title="Green"><input type="radio" name="accent" value="green" aria-label="Green" /><span class="opt-swatch" data-accent="green"></span></label>
+              <label title="Graphite"><input type="radio" name="accent" value="graphite" aria-label="Graphite" /><span class="opt-swatch" data-accent="graphite"></span></label>
+            </div>
+          </div>
+          <div class="opt-row">
+            <span class="opt-label" id="density-l">Density</span>
+            <div class="opt-segmented" role="radiogroup" aria-labelledby="density-l" data-setting="density">
+              <label><input type="radio" name="density" value="comfortable" />Comfortable</label>
+              <label><input type="radio" name="density" value="compact" />Compact</label>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="opt-group" aria-labelledby="results-h">
+        <h2 id="results-h">Results</h2>
+        <div class="opt-card">
+          <label class="opt-row">
+            <span class="opt-text">
+              <span class="opt-label">Show URL</span>
+              <span class="opt-note">Hidden URLs are still searched.</span>
+            </span>
+            <input type="checkbox" role="switch" class="opt-switch" data-setting="showUrl" />
+          </label>
+          <label class="opt-row">
+            <span class="opt-text">
+              <span class="opt-label">Show bookmark folder</span>
+              <span class="opt-note">Hidden folders are still searched.</span>
+            </span>
+            <input type="checkbox" role="switch" class="opt-switch" data-setting="showFolder" />
+          </label>
+        </div>
+      </section>
+
+      <section class="opt-group" aria-labelledby="preview-h">
+        <h2 id="preview-h">Preview</h2>
+        <div class="opt-preview" id="preview"></div>
+      </section>
+    </main>
+    <script type="module" src="/src/options/main.ts"></script>
+  </body>
+</html>

@@ -6,7 +6,7 @@ export default defineConfig({
   build: {
     outDir: process.env.KONKORD_OUT_DIR ?? "dist",
     emptyOutDir: false,
-    target: "chrome120",
+    target: "chrome123",
     lib: {
       entry: resolve(import.meta.dirname, "src/content/index.ts"),
       formats: ["iife"],

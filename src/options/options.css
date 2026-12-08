@@ -1,0 +1,203 @@
+:root {
+  color-scheme: light dark;
+  --opt-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "Segoe UI", system-ui, sans-serif;
+  --opt-bg: light-dark(#f2f2f7, #1c1c1e);
+  --opt-card: light-dark(#ffffff, #2c2c2e);
+  --opt-divider: light-dark(rgba(0, 0, 0, 0.08), rgba(255, 255, 255, 0.08));
+  --opt-text: light-dark(#1d1d1f, #f5f5f7);
+  --opt-text-2: light-dark(rgba(29, 29, 31, 0.6), rgba(245, 245, 247, 0.6));
+  --opt-seg-bg: light-dark(rgba(0, 0, 0, 0.06), rgba(255, 255, 255, 0.08));
+  --opt-seg-on: light-dark(#ffffff, #636366);
+  --opt-focus: #0a64d8;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--opt-bg);
+  color: var(--opt-text);
+  font-family: var(--opt-font);
+  font-size: 13px;
+  -webkit-font-smoothing: antialiased;
+}
+
+.opt-page {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 40px 24px 64px;
+}
+
+.opt-header h1 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.opt-sub {
+  margin: 4px 0 0;
+  color: var(--opt-text-2);
+}
+
+.opt-group {
+  margin-top: 28px;
+}
+
+.opt-group h2 {
+  margin: 0 0 8px 12px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--opt-text-2);
+}
+
+.opt-card {
+  background: var(--opt-card);
+  border-radius: 10px;
+  box-shadow: 0 0 0 0.5px var(--opt-divider);
+}
+
+.opt-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 48px;
+  padding: 10px 14px;
+}
+
+.opt-row + .opt-row {
+  border-top: 0.5px solid var(--opt-divider);
+}
+
+label.opt-row {
+  cursor: pointer;
+}
+
+.opt-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.opt-label {
+  font-size: 13px;
+}
+
+.opt-note {
+  font-size: 11.5px;
+  color: var(--opt-text-2);
+}
+
+.opt-segmented {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 7px;
+  background: var(--opt-seg-bg);
+}
+
+.opt-segmented label {
+  position: relative;
+  padding: 4px 12px;
+  border-radius: 5px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.opt-segmented input,
+.opt-swatches input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.opt-segmented label:has(input:checked) {
+  background: var(--opt-seg-on);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15), 0 0 0 0.5px rgba(0, 0, 0, 0.06);
+}
+
+.opt-segmented label:has(input:focus-visible),
+.opt-swatches label:has(input:focus-visible) .opt-swatch {
+  outline: 2px solid var(--opt-focus);
+  outline-offset: 2px;
+}
+
+.opt-swatches {
+  display: inline-flex;
+  gap: 10px;
+}
+
+.opt-swatches label {
+  position: relative;
+  cursor: pointer;
+}
+
+.opt-swatch {
+  display: block;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.2);
+}
+
+.opt-swatches label:has(input:checked) .opt-swatch {
+  box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.2), 0 0 0 2px var(--opt-card), 0 0 0 4px currentColor;
+}
+
+.opt-swatch[data-accent="blue"] { background: #0a64d8; color: #0a64d8; }
+.opt-swatch[data-accent="purple"] { background: #8a3ea0; color: #8a3ea0; }
+.opt-swatch[data-accent="pink"] { background: #c93f78; color: #c93f78; }
+.opt-swatch[data-accent="orange"] { background: #c8620e; color: #c8620e; }
+.opt-swatch[data-accent="green"] { background: #3d8b2f; color: #3d8b2f; }
+.opt-swatch[data-accent="graphite"] { background: #6e6e73; color: #6e6e73; }
+
+.opt-switch {
+  appearance: none;
+  flex: none;
+  position: relative;
+  width: 38px;
+  height: 22px;
+  margin: 0;
+  border-radius: 11px;
+  background: var(--opt-seg-bg);
+  box-shadow: inset 0 0 0 0.5px var(--opt-divider);
+  cursor: pointer;
+  transition: background 150ms;
+}
+
+.opt-switch::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+  transition: transform 150ms;
+}
+
+.opt-switch:checked {
+  background: #34c759;
+}
+
+.opt-switch:checked::after {
+  transform: translateX(16px);
+}
+
+.opt-switch:focus-visible {
+  outline: 2px solid var(--opt-focus);
+  outline-offset: 2px;
+}
+
+.opt-preview {
+  display: block;
+  padding: 24px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #6d8fd6, #b38bd8 50%, #e7a0a5);
+}

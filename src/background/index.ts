@@ -74,12 +74,17 @@ async function togglePalette(tab: chrome.tabs.Tab | undefined): Promise<void> {
 
 /**
  * Handles one message from the overlay or the fallback window: runs a search
- * through the provider the query routes to, or opens a chosen result.
+ * through the provider the query routes to, opens a chosen result, or opens
+ * the options page (content scripts cannot do that themselves).
  */
 async function handleMessage(
   msg: RequestMessage,
   sender: chrome.runtime.MessageSender,
 ): Promise<SearchResponse | { ok: true }> {
+  if (msg.type === "openOptions") {
+    await chrome.runtime.openOptionsPage();
+    return { ok: true };
+  }
   if (msg.type === "search") {
     const { provider, rest } = resolveQuery(msg.query);
     const items = await provider.search(rest, RESULT_LIMIT);

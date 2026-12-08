@@ -36,4 +36,5 @@ export interface SearchResponse {
 
 export type RequestMessage =
   | { type: "search"; query: string; seq: number }
-  | { type: "open"; item: ResultItem; mode: OpenMode; ctx?: OpenContext };
+  | { type: "open"; item: ResultItem; mode: OpenMode; ctx?: OpenContext }
+  | { type: "openOptions" };

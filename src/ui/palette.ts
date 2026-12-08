@@ -1,14 +1,18 @@
+import { applySettingsTo, type Settings } from "../shared/settings";
 import type { OpenMode, ResultItem, SearchResponse } from "../shared/types";
 
 export interface PaletteHost {
-  variant: "overlay" | "window";
+  variant: "overlay" | "window" | "preview";
+  settings: Settings;
   search(query: string, seq: number): Promise<SearchResponse>;
   open(item: ResultItem, mode: OpenMode): Promise<void>;
   onClose(): void;
+  openSettings?(): void;
 }
 
 export interface PaletteHandle {
   destroy(): void;
+  applySettings(settings: Settings): void;
 }
 
 const IS_MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
@@ -110,9 +114,10 @@ function renderRow(item: ResultItem, index: number): HTMLLIElement {
 
 /**
  * Builds the keyboard hint footer, using Mac symbols or Ctrl names per
- * platform.
+ * platform, with a settings button at the right when the host can open the
+ * options page.
  */
-function renderFooter(): HTMLElement {
+function renderFooter(onSettings?: () => void): HTMLElement {
   const footer = el("div", "bp-footer");
   const mod = IS_MAC ? "⌘" : "Ctrl+";
   const hints: [string, string][] = [
@@ -125,6 +130,14 @@ function renderFooter(): HTMLElement {
     const hint = el("span", "bp-hint");
     hint.append(el("kbd", "bp-kbd", key), document.createTextNode(label));
     footer.append(hint);
+  }
+  if (onSettings) {
+    const button = el("button", "bp-settings", "⚙ Settings");
+    button.type = "button";
+    button.title = "Open Konkord Commander settings";
+    button.addEventListener("mousedown", (e) => e.preventDefault());
+    button.addEventListener("click", onSettings);
+    footer.append(button);
   }
   return footer;
 }
@@ -143,12 +156,15 @@ function modeFromEvent(e: KeyboardEvent | MouseEvent): OpenMode {
 
 /**
  * Mounts the Finder-style palette into a container (a shadow root for the
- * overlay, or a page element for the fallback window), wires keyboard and
- * mouse handling, and runs a search on every keystroke, dropping responses
- * that arrive out of order.
+ * overlay, or a page element for the fallback window and the options-page
+ * preview), wires keyboard and mouse handling, and runs a search on every
+ * keystroke, dropping responses that arrive out of order. The preview
+ * variant never takes focus, opens results or closes.
  */
 export function createPalette(container: HTMLElement | ShadowRoot, host: PaletteHost): PaletteHandle {
+  const live = host.variant !== "preview";
   const root = el("div", `bp-root bp-${host.variant}`);
+  applySettingsTo(root, host.settings);
   const panel = el("div", "bp-panel");
   panel.setAttribute("role", "dialog");
   panel.setAttribute("aria-label", "Bookmark search");
@@ -171,7 +187,13 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   const empty = el("div", "bp-empty", "No matches");
   empty.hidden = true;
 
-  panel.append(bar, list, empty, renderFooter());
+  const onSettings = host.openSettings
+    ? () => {
+        host.openSettings?.();
+        if (live) close();
+      }
+    : undefined;
+  panel.append(bar, list, empty, renderFooter(onSettings));
   root.append(panel);
   container.append(root);
 
@@ -187,7 +209,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
    * DevTools: Chrome never lets a page pull focus out of its own UI.
    */
   function syncFocusHint(): void {
-    const away = !document.hasFocus();
+    const away = live && !document.hasFocus();
     root.classList.toggle("bp-away", away);
     input.placeholder = away ? FOCUS_HINT : placeholder;
   }
@@ -253,7 +275,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
    */
   async function openItem(index: number, mode: OpenMode): Promise<void> {
     const item = items[index];
-    if (!item || closed) return;
+    if (!item || closed || !live) return;
     root.hidden = true;
     try {
       await host.open(item, mode);
@@ -289,7 +311,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     } else if (e.key === "Enter") {
       e.preventDefault();
       void openItem(selected, modeFromEvent(e));
-    } else if (e.key === "Escape") {
+    } else if (e.key === "Escape" && live) {
       e.preventDefault();
       close();
     }
@@ -318,13 +340,17 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     });
   }
 
-  bar.addEventListener("click", () => input.focus({ preventScroll: true }));
-  window.addEventListener("focus", onWindowFocus);
-  window.addEventListener("blur", syncFocusHint);
-
-  input.focus();
+  if (live) {
+    bar.addEventListener("click", () => input.focus({ preventScroll: true }));
+    window.addEventListener("focus", onWindowFocus);
+    window.addEventListener("blur", syncFocusHint);
+    input.focus();
+  }
   syncFocusHint();
   void runSearch();
 
-  return { destroy: close };
+  return {
+    destroy: close,
+    applySettings: (settings) => applySettingsTo(root, settings),
+  };
 }

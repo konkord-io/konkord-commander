@@ -1,0 +1,118 @@
+import paletteCss from "../ui/palette.css?inline";
+import "./options.css";
+import { createPalette, type PaletteHandle } from "../ui/palette";
+import { loadSettings, saveSettings, watchSettings, type Settings } from "../shared/settings";
+import type { ResultItem, SearchResponse } from "../shared/types";
+
+const SAMPLES: [string, string, string, number[], number[]][] = [
+  ["GitHub – konkord-io/konkord-commander", "github.com/konkord-io/konkord-commander", "Bookmarks bar / Work", [0, 3], []],
+  ["Grafana Dashboards", "grafana.example.com/dashboards", "Bookmarks bar / Work", [], []],
+  ["Hacker News", "news.ycombinator.com", "Bookmarks bar", [], []],
+];
+
+/**
+ * Builds the fixed sample rows shown in the preview palette, with favicons
+ * served by Chrome.
+ */
+function sampleItems(): ResultItem[] {
+  return SAMPLES.map(([title, subtitle, detail, titleMatches, subtitleMatches], i) => ({
+    id: `sample-${i}`,
+    providerId: "preview",
+    title,
+    subtitle,
+    detail,
+    iconUrl: chrome.runtime.getURL(`/_favicon/?pageUrl=${encodeURIComponent(`https://${subtitle}`)}&size=32`),
+    titleMatches,
+    subtitleMatches,
+    detailMatches: [],
+  }));
+}
+
+/**
+ * Sets the options page's own light/dark appearance to match the theme
+ * setting, so the page previews the choice too.
+ */
+function applyPageTheme(settings: Settings): void {
+  document.documentElement.style.colorScheme =
+    settings.theme === "system" ? "light dark" : settings.theme;
+}
+
+/**
+ * Checks the radio buttons and switches that match the given settings.
+ */
+function syncControls(settings: Settings): void {
+  for (const group of document.querySelectorAll<HTMLElement>("[role=radiogroup][data-setting]")) {
+    const key = group.dataset.setting as keyof Settings;
+    for (const input of group.querySelectorAll<HTMLInputElement>("input[type=radio]")) {
+      input.checked = input.value === settings[key];
+    }
+  }
+  for (const input of document.querySelectorAll<HTMLInputElement>("input[type=checkbox][data-setting]")) {
+    input.checked = Boolean(settings[input.dataset.setting as keyof Settings]);
+  }
+}
+
+/**
+ * Saves a setting as soon as a control changes; the storage change event
+ * then updates the preview and any open palette.
+ */
+function wireControls(): void {
+  for (const group of document.querySelectorAll<HTMLElement>("[role=radiogroup][data-setting]")) {
+    const key = group.dataset.setting as keyof Settings;
+    group.addEventListener("change", (e) => {
+      const input = e.target as HTMLInputElement;
+      void saveSettings({ [key]: input.value } as Partial<Settings>);
+    });
+  }
+  for (const input of document.querySelectorAll<HTMLInputElement>("input[type=checkbox][data-setting]")) {
+    const key = input.dataset.setting as keyof Settings;
+    input.addEventListener("change", () => void saveSettings({ [key]: input.checked } as Partial<Settings>));
+  }
+}
+
+/**
+ * Mounts a non-interactive palette in a shadow root so it renders exactly
+ * like the in-page overlay, using the sample rows.
+ */
+function mountPreview(container: HTMLElement, settings: Settings): PaletteHandle {
+  const shadow = container.attachShadow({ mode: "open" });
+  const style = document.createElement("style");
+  style.textContent = paletteCss;
+  shadow.append(style);
+  const items = sampleItems();
+  return createPalette(shadow, {
+    variant: "preview",
+    settings,
+    search: async (_query, seq): Promise<SearchResponse> => ({
+      seq,
+      providerId: "preview",
+      providerLabel: "Bookmarks",
+      placeholder: "Search bookmarks",
+      items,
+    }),
+    open: async () => {},
+    onClose: () => {},
+    openSettings: () => {},
+  });
+}
+
+/**
+ * Starts the options page: loads the settings, reflects them in the
+ * controls, the page theme and the preview, and keeps all three in step
+ * with later changes, including ones synced from another computer.
+ */
+async function main(): Promise<void> {
+  const settings = await loadSettings();
+  syncControls(settings);
+  applyPageTheme(settings);
+  wireControls();
+  const previewEl = document.getElementById("preview");
+  const preview = previewEl ? mountPreview(previewEl, settings) : null;
+  watchSettings((next) => {
+    syncControls(next);
+    applyPageTheme(next);
+    preview?.applySettings(next);
+  });
+}
+
+void main();
