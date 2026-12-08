@@ -2,7 +2,7 @@ import css from "../ui/palette.css?inline";
 import { createPalette } from "../ui/palette";
 import type { RequestMessage, SearchResponse } from "../shared/types";
 
-const TOGGLE_KEY = "__bookmarkPaletteClose";
+const TOGGLE_KEY = "__booztClose";
 const ISOLATED_EVENTS = ["keydown", "keyup", "keypress", "input", "beforeinput", "paste", "copy", "cut"];
 
 type PaletteGlobal = typeof globalThis & { [TOGGLE_KEY]?: () => void };

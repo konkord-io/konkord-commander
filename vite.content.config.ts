@@ -10,7 +10,7 @@ export default defineConfig({
     lib: {
       entry: resolve(import.meta.dirname, "src/content/index.ts"),
       formats: ["iife"],
-      name: "BookmarkPaletteContent",
+      name: "BooztContent",
       fileName: () => "content.js",
     },
   },

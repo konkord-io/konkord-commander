@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "Bookmark Palette",
+  "name": "Boozt",
   "version": "0.1.0",
   "description": "Finder-style command palette for fuzzy bookmark search.",
   "minimum_chrome_version": "120",
@@ -18,7 +18,7 @@
         "default": "Ctrl+Shift+Space",
         "mac": "Command+Shift+Space"
       },
-      "description": "Open the bookmark palette"
+      "description": "Open Boozt"
     }
   },
   "web_accessible_resources": [

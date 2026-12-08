@@ -1,4 +1,4 @@
-# Bookmark Palette
+# Boozt
 
 A Chrome extension that opens a Finder/Spotlight-style command palette for fuzzy bookmark search.
 
