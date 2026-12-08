@@ -1,8 +1,9 @@
 import { matchFields, splitTerms } from "../../shared/fuzzy";
 import type { Provider, ResultItem } from "../../shared/types";
 import { openUrl } from "../open";
+import { loadRecent, recordOpen, type RecentOpen } from "./recent";
 
-interface BookmarkEntry {
+export interface BookmarkEntry {
   id: string;
   title: string;
   url: string;
@@ -15,6 +16,7 @@ const PROVIDER_ID = "bookmarks";
 const TITLE_WEIGHT = 1;
 const URL_WEIGHT = 0.6;
 const PATH_WEIGHT = 0.45;
+const RECENT_LIMIT = 10;
 
 let cache: Promise<BookmarkEntry[]> | null = null;
 
@@ -110,6 +112,31 @@ function toItem(entry: BookmarkEntry, positions: number[][] = [[], [], []]): Res
   };
 }
 
+/**
+ * Builds the empty-query list: bookmarks opened through Boozt, newest first,
+ * then the most recently added bookmarks to fill up to the limit. Skips
+ * bookmarks that no longer exist, duplicates, and the page currently open.
+ */
+export function pickRecent(
+  entries: BookmarkEntry[],
+  recent: RecentOpen[],
+  currentUrl: string | undefined,
+  limit: number,
+): BookmarkEntry[] {
+  const current = currentUrl ? toDisplayUrl(currentUrl) : undefined;
+  const byId = new Map(entries.map((e) => [e.id, e]));
+  const seen = new Set<string>();
+  const out: BookmarkEntry[] = [];
+  const take = (entry: BookmarkEntry | undefined): void => {
+    if (!entry || out.length >= limit || seen.has(entry.id) || entry.displayUrl === current) return;
+    seen.add(entry.id);
+    out.push(entry);
+  };
+  for (const r of recent) take(byId.get(r.id));
+  for (const e of [...entries].sort((a, b) => b.dateAdded - a.dateAdded)) take(e);
+  return out;
+}
+
 export const bookmarksProvider: Provider = {
   id: PROVIDER_ID,
   label: "Bookmarks",
@@ -117,17 +144,16 @@ export const bookmarksProvider: Provider = {
 
   /**
    * Fuzzy-searches title, URL and folder path. Every query term must match
-   * one of them; title hits weigh most. An empty query lists the most
-   * recently added bookmarks.
+   * one of them; title hits weigh most. An empty query lists the ten
+   * bookmarks most recently opened through Boozt, topped up with recently
+   * added ones, leaving out the page currently open.
    */
-  async search(query, limit) {
+  async search(query, limit, ctx) {
     const entries = await getEntries();
     const terms = splitTerms(query);
     if (terms.length === 0) {
-      return [...entries]
-        .sort((a, b) => b.dateAdded - a.dateAdded)
-        .slice(0, limit)
-        .map((e) => toItem(e));
+      const recent = await loadRecent();
+      return pickRecent(entries, recent, ctx.currentUrl, Math.min(limit, RECENT_LIMIT)).map((e) => toItem(e));
     }
     const scored: { entry: BookmarkEntry; score: number; positions: number[][] }[] = [];
     for (const entry of entries) {
@@ -144,11 +170,13 @@ export const bookmarksProvider: Provider = {
 
   /**
    * Opens a bookmark by looking its URL up by id in the cache instead of
-   * trusting a URL sent from the page, then hands off to the shared opener.
+   * trusting a URL sent from the page, records it as recently opened, then
+   * hands off to the shared opener.
    */
   async open(item, mode, ctx) {
     const entry = (await getEntries()).find((e) => e.id === item.id);
     if (!entry) return;
+    await recordOpen(entry.id);
     await openUrl(entry.url, mode, ctx);
   },
 };

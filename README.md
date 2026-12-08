@@ -17,7 +17,7 @@ Clicking the toolbar icon opens the palette too. Change the shortcut at `chrome:
 
 If you press the shortcut while the cursor is in the address bar or DevTools, the search field shows **Click here to search**. Chrome never lets a page take focus away from its own UI. As soon as the page gets focus back, by a click or the keyboard, the cursor jumps into the search field.
 
-Search is fzf-style: every space-separated term must match the title, URL or folder path as a subsequence. Title hits rank highest; word starts, camelCase humps and consecutive characters score extra. An empty query lists the most recently added bookmarks. Bookmarklets (`javascript:` URLs) are left out, because MV3 extensions cannot run them.
+Search is fzf-style: every space-separated term must match the title, URL or folder path as a subsequence. Title hits rank highest; word starts, camelCase humps and consecutive characters score extra. Before you type, Boozt lists the 10 bookmarks you most recently opened through it, topped up with recently added bookmarks. The page you are on is left out, so ↵ jumps back to the previous one. Bookmarklets (`javascript:` URLs) are left out, because MV3 extensions cannot run them.
 
 ## Build and load
 

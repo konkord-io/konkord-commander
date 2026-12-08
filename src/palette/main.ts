@@ -26,7 +26,7 @@ function main(): void {
 
   createPalette(app, {
     variant: "window",
-    search: (query, seq) => send<SearchResponse>({ type: "search", query, seq }),
+    search: (query, seq) => send<SearchResponse>({ type: "search", query, seq, ctx: { tabId } }),
     open: async (item, mode) => {
       await send({ type: "open", item, mode, ctx: { tabId } });
       window.close();

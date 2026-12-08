@@ -1,4 +1,4 @@
-import type { RequestMessage, SearchResponse } from "../shared/types";
+import type { OpenContext, RequestMessage, SearchResponse } from "../shared/types";
 import { watchBookmarks } from "./providers/bookmarks";
 import { getProvider, resolveQuery } from "./providers/index";
 
@@ -72,6 +72,22 @@ async function togglePalette(tab: chrome.tabs.Tab | undefined): Promise<void> {
 }
 
 /**
+ * Works out the URL of the page the palette was opened over: the overlay's
+ * own frame URL, or for the fallback window the URL of the tab it acts on.
+ */
+async function currentPageUrl(
+  ctx: OpenContext | undefined,
+  sender: chrome.runtime.MessageSender,
+): Promise<string | undefined> {
+  if (ctx?.tabId == null) return sender.tab?.url ?? sender.url;
+  try {
+    return (await chrome.tabs.get(ctx.tabId)).url;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
  * Handles one message from the overlay or the fallback window: runs a search
  * through the provider the query routes to, or opens a chosen result.
  */
@@ -81,7 +97,8 @@ async function handleMessage(
 ): Promise<SearchResponse | { ok: true }> {
   if (msg.type === "search") {
     const { provider, rest } = resolveQuery(msg.query);
-    const items = await provider.search(rest, RESULT_LIMIT);
+    const currentUrl = await currentPageUrl(msg.ctx, sender);
+    const items = await provider.search(rest, RESULT_LIMIT, { currentUrl });
     return {
       seq: msg.seq,
       providerId: provider.id,
