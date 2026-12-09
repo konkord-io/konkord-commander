@@ -1,18 +1,24 @@
 import { loadCommandTokens, type OwnerTokens } from "../../shared/tokens";
 import { refreshMs, type CommandConfig } from "../../shared/commands";
 import { matchFields, splitTerms } from "../../shared/fuzzy";
-import type { RepoSummary } from "../../shared/github-api";
+import type { OwnerType, RepoSummary } from "../../shared/github-api";
 import type { ActionDef, OpenMode, Provider, ResultItem } from "../../shared/types";
 import { faviconUrl } from "../favicon";
 import { openUrl } from "../open";
 import { loadRecent, recordOpen, REPO_RECENTS, type RecentOpen } from "../providers/recent";
-import { clearRepoCache, getCachedRepos, getRepos } from "./repos";
+import { ownerPages, type OwnerPage } from "./pages";
+import { clearRepoCache, getCachedOwnerType, getCachedRepos, getOwnerType, getRepos } from "./repos";
 
 const RECENT_LIMIT = 10;
 const NAME_WEIGHT = 1;
 const DESCRIPTION_WEIGHT = 0.35;
 const ARCHIVED_PENALTY = 12;
 const OPEN_PATHS: Record<string, string> = { issues: "/issues", pulls: "/pulls", actions: "/actions" };
+const OWNER_ID_PREFIX = "owner:";
+const PAGE_ACTION_PREFIX = "page:";
+const OWNERS_GROUP = "Orgs and users";
+const RECENT_GROUP = "Recently opened";
+const IS_MAC_HINT = "⌘";
 
 export interface RankedRepo {
   repo: RepoSummary;
@@ -87,6 +93,34 @@ function toItem(providerId: string, repo: RepoSummary, positions: number[][] = [
 }
 
 /**
+ * Builds the row for one org or user of a command, shown above the recent
+ * repos when nothing is typed. ↵ opens its main page; ⌘K lists its other
+ * pages.
+ */
+function ownerItem(providerId: string, owner: string, type: OwnerType | null): ResultItem {
+  return {
+    id: `${OWNER_ID_PREFIX}${owner}`,
+    providerId,
+    title: owner,
+    subtitle: type === "Organization" ? "Organization" : type === "User" ? "User" : "GitHub",
+    detail: `${IS_MAC_HINT}K for more pages`,
+    iconUrl: faviconUrl(`https://github.com/${owner}`),
+    titleMatches: [],
+    subtitleMatches: [],
+    detailMatches: [],
+    plainFields: true,
+    group: OWNERS_GROUP,
+  };
+}
+
+/**
+ * Returns the owner name of an owner row, or null for a repo row.
+ */
+function ownerOf(item: ResultItem): string | null {
+  return item.id.startsWith(OWNER_ID_PREFIX) ? item.id.slice(OWNER_ID_PREFIX.length) : null;
+}
+
+/**
  * Creates the provider behind a GitHub command such as /gha: it searches
  * the repos of every org and user the command lists, each with the token
  * saved for it in this command, and offers repo actions in the ⌘K menu.
@@ -107,6 +141,21 @@ export function createGithubProvider(cmd: CommandConfig): Provider {
       );
     }
     return getRepos({ id: cmd.id, ...token }, owner, maxAge);
+  }
+
+  /**
+   * Lists an org or user's top-level pages. Whether it is an org comes from
+   * the repo cache or, if not known yet, from GitHub with the owner's token;
+   * the account Settings page is added when that token belongs to the
+   * owner.
+   */
+  async function pagesFor(owner: string): Promise<OwnerPage[]> {
+    const token = (await loadCommandTokens(cmd.id))[owner.toLowerCase()];
+    if (!token) {
+      throw new Error(`/${cmd.prefix} has no GitHub token for “${owner}” on this computer. Add one in ⚙ Settings → Commands.`);
+    }
+    const type = await getOwnerType({ id: cmd.id, ...token }, owner);
+    return ownerPages(owner, type, token.login.toLowerCase() === owner.toLowerCase());
   }
 
   /**
@@ -131,36 +180,60 @@ export function createGithubProvider(cmd: CommandConfig): Provider {
     emptyText: "Type to search. Repos you open from here will be listed here.",
 
     /**
-     * Fuzzy-searches the command's repos; with nothing typed, lists the ones
-     * recently opened through Konkord Commander.
+     * Fuzzy-searches the command's repos. With nothing typed, lists the
+     * command's orgs and users first, then the repos recently opened
+     * through Konkord Commander, each under its own header. That list uses
+     * only local data, and warms the repo cache in the background.
      */
     async search(query, limit) {
       const terms = splitTerms(query);
       if (terms.length === 0) {
-        const [recent, cached] = await Promise.all([
+        const [recent, cached, types] = await Promise.all([
           loadRecent(REPO_RECENTS),
           Promise.all(owners.map((o) => getCachedRepos(cmd.id, o))),
+          Promise.all(owners.map((o) => getCachedOwnerType(cmd.id, o))),
         ]);
         void repos().catch(() => {});
         const known = cached.flatMap((list) => list ?? []);
-        return pickRecentRepos(owners, known, recent, Math.min(limit, RECENT_LIMIT)).map((r) => toItem(cmd.id, r));
+        const ownerRows = owners.map((o, i) => ownerItem(cmd.id, o, types[i]));
+        const recentRows = pickRecentRepos(owners, known, recent, Math.min(limit, RECENT_LIMIT)).map((r) => ({
+          ...toItem(cmd.id, r),
+          group: RECENT_GROUP,
+        }));
+        return [...ownerRows, ...recentRows];
       }
       const all = await repos();
       return rankRepos(all, terms, limit).map((r) => toItem(cmd.id, r.repo, r.positions));
     },
 
     /**
-     * Opens the repo's page on GitHub and remembers it as recently opened.
+     * Opens an org or user's main page, or a repo's page on GitHub and
+     * remembers the repo as recently opened.
      */
     async open(item, mode, ctx) {
+      const owner = ownerOf(item);
+      if (owner) {
+        await openUrl(`https://github.com/${encodeURIComponent(owner)}`, mode, ctx);
+        return;
+      }
       await recordOpen(item.id, REPO_RECENTS);
       await openUrl(`https://github.com/${item.id}`, mode, ctx);
     },
 
     /**
-     * Lists the repo actions for the ⌘K menu.
+     * Lists the ⌘K actions: an owner's pages for an org or user row, or the
+     * repo actions for a repo row.
      */
     async actions(item): Promise<ActionDef[]> {
+      const owner = ownerOf(item);
+      if (owner) {
+        const pages = await pagesFor(owner);
+        return [
+          ...pages.map((p): ActionDef => ({ id: `${PAGE_ACTION_PREFIX}${p.id}`, label: `Open ${p.label}`, kind: "open" })),
+          { id: "copyUrl", label: "Copy URL", kind: "copy", text: `https://github.com/${owner}` },
+          { id: "refresh", label: `Refresh repo list for /${cmd.prefix}`, kind: "run", busyLabel: "Refreshing repo lists from GitHub…" },
+        ];
+      }
       const name = item.id;
       return [
         { id: "issues", label: "Open issues", kind: "open" },
@@ -184,6 +257,13 @@ export function createGithubProvider(cmd: CommandConfig): Provider {
       if (actionId === "refresh") {
         await clearRepoCache(cmd.id);
         await repos();
+        return;
+      }
+      const owner = ownerOf(item);
+      if (owner && actionId.startsWith(PAGE_ACTION_PREFIX)) {
+        const page = (await pagesFor(owner)).find((p) => `${PAGE_ACTION_PREFIX}${p.id}` === actionId);
+        if (!page) throw new Error(`Unknown page ${actionId}`);
+        await openUrl(page.url, (value as OpenMode | undefined) ?? "current", ctx);
         return;
       }
       const path = OPEN_PATHS[actionId];

@@ -195,6 +195,19 @@
   background: var(--bp-kbd-bg);
 }
 
+.bp-group {
+  padding: 10px 10px 4px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--bp-text-3);
+  list-style: none;
+  user-select: none;
+}
+
+.bp-group:first-child {
+  padding-top: 4px;
+}
+
 .bp-results {
   list-style: none;
   margin: 0;

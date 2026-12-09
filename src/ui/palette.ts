@@ -386,22 +386,35 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     const count = rowCount();
     if (count === 0) return;
     selected = (index + count) % count;
-    for (const row of list.children) row.removeAttribute("aria-selected");
-    const row = list.children[selected] as HTMLElement | undefined;
+    const rows = list.querySelectorAll<HTMLElement>(".bp-row");
+    for (const row of rows) row.removeAttribute("aria-selected");
+    const row = rows[selected];
     if (row) {
       row.setAttribute("aria-selected", "true");
+      const header = row.previousElementSibling;
+      if (header?.classList.contains("bp-group")) header.scrollIntoView({ block: "nearest" });
       row.scrollIntoView({ block: "nearest" });
       input.setAttribute("aria-activedescendant", row.id);
     }
   }
 
   /**
-   * Draws the search results, keeping the selection on the bookmark that
-   * was just edited when there is one.
+   * Draws the search results, with a small header above each group of
+   * results that share a group name, and keeps the selection on the result
+   * that was just edited when there is one. Headers are not selectable.
    */
   function renderResults(): void {
     list.textContent = "";
-    items.forEach((item, i) => list.append(renderRow(item, i)));
+    let group: string | undefined;
+    items.forEach((item, i) => {
+      if (item.group && item.group !== group) {
+        const header = el("li", "bp-group", item.group);
+        header.setAttribute("role", "presentation");
+        list.append(header);
+      }
+      group = item.group;
+      list.append(renderRow(item, i));
+    });
     list.hidden = items.length === 0;
     const why = emptyText && isEmptyQuery(input.value) ? emptyText : "No matches";
     setStatus(items.length === 0 ? why : "");

@@ -13,6 +13,7 @@ export interface ResultItem {
   subtitleMatches: number[];
   detailMatches: number[];
   plainFields?: boolean;
+  group?: string;
 }
 
 export interface OpenContext {

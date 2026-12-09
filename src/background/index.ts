@@ -100,6 +100,20 @@ async function closeOverlaysExcept(activeTabId: number): Promise<void> {
 }
 
 /**
+ * Makes chrome.storage.local, which holds the GitHub tokens, readable only
+ * by the extension's own pages and service worker. Chrome's default also
+ * lets content scripts read it, and those run inside web pages; the
+ * overlay never needs it, since it asks the background for everything.
+ */
+async function lockLocalStorage(): Promise<void> {
+  try {
+    await chrome.storage.local.setAccessLevel({ accessLevel: "TRUSTED_CONTEXTS" });
+  } catch (err) {
+    console.warn("[konkord] could not restrict local storage", err);
+  }
+}
+
+/**
  * Handles one message from the overlay or the fallback window: runs a search
  * through the provider the query routes to, opens a chosen result, lists or
  * runs a result's ⌘K actions, lists the configured "/" commands, or opens
@@ -145,6 +159,7 @@ async function handleMessage(
   return { ok: true };
 }
 
+void lockLocalStorage();
 watchBookmarks();
 if (__KONKORD_RELOAD_PORT__ != null) startDevReload(__KONKORD_RELOAD_PORT__);
 

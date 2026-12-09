@@ -11,6 +11,8 @@ export interface Viewer {
   scopes: string[];
 }
 
+export type OwnerType = "Organization" | "User";
+
 export interface RepoSummary {
   fullName: string;
   description: string | null;
@@ -190,15 +192,27 @@ export function reposPath(owner: string, ownerType: string, viewerLogin: string)
 }
 
 /**
- * Downloads the full repo list of one org or user, keeping only the fields
- * the palette needs.
+ * Asks GitHub whether a name belongs to an organization or a user.
  */
-export async function fetchOwnerRepos(token: string, owner: string, viewerLogin: string): Promise<RepoSummary[]> {
+export async function fetchOwnerType(token: string, owner: string): Promise<OwnerType> {
   const res = await ghFetch(token, `/users/${encodeURIComponent(owner)}`, `“${owner}”`);
   const { type } = (await res.json()) as { type: string };
+  return type === "Organization" ? "Organization" : "User";
+}
+
+/**
+ * Downloads the full repo list of one org or user, keeping only the fields
+ * the palette needs, together with whether the owner is an org or a user.
+ */
+export async function fetchOwnerRepos(
+  token: string,
+  owner: string,
+  viewerLogin: string,
+): Promise<{ ownerType: OwnerType; repos: RepoSummary[] }> {
+  const ownerType = await fetchOwnerType(token, owner);
   type Raw = { full_name: string; description: string | null; private: boolean; archived: boolean; fork: boolean; pushed_at: string | null };
-  const raw = await fetchAll<Raw>(token, reposPath(owner, type, viewerLogin), `the repos of “${owner}”`);
-  return raw.map((r) => ({
+  const raw = await fetchAll<Raw>(token, reposPath(owner, ownerType, viewerLogin), `the repos of “${owner}”`);
+  const repos = raw.map((r) => ({
     fullName: r.full_name,
     description: r.description,
     private: r.private,
@@ -206,6 +220,7 @@ export async function fetchOwnerRepos(token: string, owner: string, viewerLogin:
     fork: r.fork,
     pushedAt: r.pushed_at,
   }));
+  return { ownerType, repos };
 }
 
 /**
