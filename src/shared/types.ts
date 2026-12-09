@@ -54,6 +54,7 @@ export interface SearchResponse {
   placeholder: string;
   emptyText?: string;
   enterLabel?: string;
+  message?: string;
   items: ResultItem[];
 }
 

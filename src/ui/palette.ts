@@ -333,6 +333,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   let reselectId: string | null = null;
   let commands: CommandInfo[] = [];
   let emptyText: string | undefined;
+  let message: string | undefined;
   let loadingTimer: ReturnType<typeof setTimeout> | undefined;
 
   /**
@@ -416,6 +417,8 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
    * Draws the search results, with a small header above each group of
    * results that share a group name, and keeps the selection on the result
    * that was just edited when there is one. Headers are not selectable.
+   * With no results it shows the source's message (such as "Unknown
+   * command /ddk") or why the list is empty.
    */
   function renderResults(): void {
     list.textContent = "";
@@ -430,7 +433,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
       list.append(renderRow(item, i));
     });
     list.hidden = items.length === 0;
-    const why = emptyText && isEmptyQuery(input.value) ? emptyText : "No matches";
+    const why = message ?? (emptyText && isEmptyQuery(input.value) ? emptyText : "No matches");
     setStatus(items.length === 0 ? why : "");
     const keep = reselectId ? items.findIndex((i) => i.id === reselectId) : -1;
     reselectId = null;
@@ -446,6 +449,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     providerLabel = response.providerLabel;
     placeholder = response.placeholder;
     emptyText = response.emptyText;
+    message = response.message;
     const hintsChanged = enterLabel !== response.enterLabel;
     enterLabel = response.enterLabel;
     if (view.kind !== "results") return;

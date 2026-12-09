@@ -23,8 +23,9 @@ describe("parseQuery", () => {
     expect(parseQuery("/gh", providers, bookmarks)).toEqual({ provider: github, rest: "" });
   });
 
-  it("falls back for unknown prefixes", () => {
-    expect(parseQuery("/nope x", providers, bookmarks)).toEqual({ provider: bookmarks, rest: "/nope x" });
+  it("reports unknown prefixes", () => {
+    expect(parseQuery("/nope x", providers, bookmarks)).toEqual({ provider: bookmarks, rest: "/nope x", unknownPrefix: "nope" });
+    expect(parseQuery("/nope", providers, bookmarks)).toEqual({ provider: bookmarks, rest: "/nope", unknownPrefix: "nope" });
   });
 
   it("does not treat a longer word as the prefix", () => {

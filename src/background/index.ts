@@ -152,7 +152,17 @@ async function handleMessage(
     return { ok: true };
   }
   if (msg.type === "search") {
-    const { provider, rest } = await resolveQuery(msg.query);
+    const { provider, rest, unknownPrefix } = await resolveQuery(msg.query);
+    if (unknownPrefix) {
+      return {
+        seq: msg.seq,
+        providerId: provider.id,
+        providerLabel: "Unknown command",
+        placeholder: provider.placeholder,
+        message: `Unknown command /${unknownPrefix}. Type / to see the commands.`,
+        items: [],
+      };
+    }
     const items = await provider.search(rest, RESULT_LIMIT, msg.ctx ?? { tabId: sender.tab?.id });
     return {
       seq: msg.seq,
