@@ -111,9 +111,19 @@ function renderHighlighted(container: HTMLElement, text: string, positions: numb
 }
 
 /**
+ * Keeps each folder name of a path such as "Projects / Styx platform" on
+ * one line by joining its words with non-breaking spaces, so a long path
+ * only wraps between folders. The length stays the same, so highlight
+ * positions still match.
+ */
+function keepFolderNamesWhole(text: string): string {
+  return text.split(" / ").map((part) => part.replace(/ /g, " ")).join(" / ");
+}
+
+/**
  * Drops the leading part a result allows to be dropped (such as
  * "Bookmarks bar / ") from the info on the right of each drawn row whose
- * info does not fit in its space, moving the highlights along with it.
+ * info does not fit on one line, moving the highlights along with it.
  * Must run after the rows are in the document, since it measures them.
  */
 function trimLongDetails(list: HTMLElement, items: ResultItem[]): void {
@@ -122,9 +132,10 @@ function trimLongDetails(list: HTMLElement, items: ResultItem[]): void {
     const item = items[index];
     const cut = item?.detailTrim;
     if (!item?.detail || !cut || detail.offsetParent === null) continue;
-    if (detail.scrollHeight <= detail.clientHeight + 1 && detail.scrollWidth <= detail.clientWidth + 1) continue;
+    const lineHeight = parseFloat(getComputedStyle(detail).lineHeight) || 15;
+    if (detail.scrollHeight < lineHeight * 1.5 && detail.scrollWidth <= detail.clientWidth + 1) continue;
     const matches = item.detailMatches.filter((p) => p >= cut).map((p) => p - cut);
-    renderHighlighted(detail, item.detail.slice(cut), matches);
+    renderHighlighted(detail, keepFolderNamesWhole(item.detail.slice(cut)), matches);
   }
 }
 
@@ -160,7 +171,7 @@ function renderRow(item: ResultItem, index: number): HTMLLIElement {
   li.append(icon, text);
   if (item.detail) {
     const detail = el("div", "bp-detail");
-    renderHighlighted(detail, item.detail, item.detailMatches);
+    renderHighlighted(detail, keepFolderNamesWhole(item.detail), item.detailMatches);
     detail.title = item.detail;
     li.append(detail);
   }
