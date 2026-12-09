@@ -11,7 +11,7 @@ describe("normalizeSettings", () => {
   });
 
   it("keeps valid values", () => {
-    const s = { theme: "dark", accent: "green", density: "compact", width: "wide", showUrl: false, showFolder: false, openMode: "current", blurPage: false, dimPage: 30 };
+    const s = { theme: "dark", accent: "green", density: "compact", width: "wide", showUrl: false, showFolder: false, openMode: "current", blurPage: false, dimPage: 30, transparency: 40 };
     expect(normalizeSettings(s)).toEqual(s);
   });
 
@@ -20,6 +20,11 @@ describe("normalizeSettings", () => {
     expect(normalizeSettings({ dimPage: -5 }).dimPage).toBe(0);
     expect(normalizeSettings({ dimPage: 42.6 }).dimPage).toBe(43);
     expect(normalizeSettings({ dimPage: "dark" }).dimPage).toBe(60);
+  });
+
+  it("keeps Transparency within 0–60%, 15% by default", () => {
+    expect(normalizeSettings({ transparency: 95 }).transparency).toBe(60);
+    expect(normalizeSettings({}).transparency).toBe(15);
   });
 
   it("replaces invalid or missing fields with defaults", () => {

@@ -69,6 +69,7 @@ Open the settings with **⚙ Settings** in the palette footer, or right-click th
 - **Accent colour:** Konkord (the default: the logo's coral, with warm brown dark mode and cream light mode), blue, purple, pink, orange, green or graphite.
 - **Density:** comfortable or compact rows.
 - **Blur page** and **Dim page:** blur the page behind the palette (on by default) and choose how dark it gets (60% by default; light mode dims three quarters as much).
+- **Transparency:** how much of the page shows through the palette, from 0% (solid) to 60%; 15% by default.
 - **Width:** small, normal or wide palette. Long folder paths on the right wrap onto two lines and drop the leading "Bookmarks bar" when they still do not fit.
 - **Open with ↵:** same tab, new tab (the default) or new window. `⌘↵` and `⇧↵` follow it, and the palette footer shows what each key does.
 - **Show details** and **Show info:** hide the line under each title (URL or description) or the info on the right (folder, window, time, Private …) in every list. Hidden text is still searched.

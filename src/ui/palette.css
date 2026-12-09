@@ -4,7 +4,7 @@
 
 .bp-root {
   --bp-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "Segoe UI", system-ui, sans-serif;
-  --bp-bg: light-dark(rgba(246, 246, 246, 0.82), rgba(30, 30, 32, 0.86));
+  --bp-bg: light-dark(rgba(246, 246, 246, var(--bp-panel-alpha, 0.85)), rgba(30, 30, 32, var(--bp-panel-alpha, 0.85)));
   --bp-bg-solid: light-dark(#f2f2f4, #1c1c1e);
   --bp-border: light-dark(rgba(0, 0, 0, 0.14), rgba(255, 255, 255, 0.14));
   --bp-divider: light-dark(rgba(0, 0, 0, 0.09), rgba(255, 255, 255, 0.09));
@@ -48,7 +48,7 @@
 .bp-root[data-accent="konkord"] {
   --bp-accent: #cc5a36;
   --bp-accent-text: light-dark(#b4502d, #fcb98f);
-  --bp-bg: light-dark(rgba(251, 244, 239, 0.86), rgba(52, 32, 33, 0.9));
+  --bp-bg: light-dark(rgba(251, 244, 239, var(--bp-panel-alpha, 0.85)), rgba(52, 32, 33, var(--bp-panel-alpha, 0.85)));
   --bp-bg-solid: light-dark(#fbf4ef, #342021);
   --bp-border: light-dark(rgba(52, 32, 33, 0.14), rgba(252, 185, 143, 0.16));
   --bp-divider: light-dark(rgba(52, 32, 33, 0.1), rgba(252, 185, 143, 0.11));

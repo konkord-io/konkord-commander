@@ -23,9 +23,11 @@ export interface Settings {
   openMode: OpenMode;
   blurPage: boolean;
   dimPage: number;
+  transparency: number;
 }
 
 export const DIM_MAX = 90;
+export const TRANSPARENCY_MAX = 60;
 
 export const DEFAULT_SETTINGS: Settings = {
   theme: "system",
@@ -37,15 +39,16 @@ export const DEFAULT_SETTINGS: Settings = {
   openMode: "newTab",
   blurPage: true,
   dimPage: 60,
+  transparency: 15,
 };
 
 /**
- * Keeps the Dim page value a whole percentage from 0 to DIM_MAX, falling
- * back to the default for anything else.
+ * Keeps a slider setting a whole percentage from 0 to max, falling back to
+ * the given default for anything that is not a number.
  */
-function dimPercent(value: unknown): number {
-  if (typeof value !== "number" || !Number.isFinite(value)) return DEFAULT_SETTINGS.dimPage;
-  return Math.min(DIM_MAX, Math.max(0, Math.round(value)));
+function percent(value: unknown, max: number, fallback: number): number {
+  if (typeof value !== "number" || !Number.isFinite(value)) return fallback;
+  return Math.min(max, Math.max(0, Math.round(value)));
 }
 
 export interface OpenModifiers {
@@ -96,7 +99,8 @@ export function normalizeSettings(raw: unknown): Settings {
     showFolder: typeof r.showFolder === "boolean" ? r.showFolder : DEFAULT_SETTINGS.showFolder,
     openMode: oneOf(r.openMode, OPEN_MODES, DEFAULT_SETTINGS.openMode),
     blurPage: typeof r.blurPage === "boolean" ? r.blurPage : DEFAULT_SETTINGS.blurPage,
-    dimPage: dimPercent(r.dimPage),
+    dimPage: percent(r.dimPage, DIM_MAX, DEFAULT_SETTINGS.dimPage),
+    transparency: percent(r.transparency, TRANSPARENCY_MAX, DEFAULT_SETTINGS.transparency),
   };
 }
 
@@ -142,4 +146,5 @@ export function applySettingsTo(el: HTMLElement, settings: Settings): void {
   el.dataset.showFolder = String(settings.showFolder);
   el.dataset.blurPage = String(settings.blurPage);
   el.style.setProperty("--bp-dim", String(settings.dimPage / 100));
+  el.style.setProperty("--bp-panel-alpha", String(1 - settings.transparency / 100));
 }
