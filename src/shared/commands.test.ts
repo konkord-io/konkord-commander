@@ -30,7 +30,7 @@ describe("validateCommand", () => {
   });
 
   it("rejects bad prefixes and duplicates", () => {
-    expect(validateCommand(gh("1", "Gh A"), [])).toMatch(/prefix/);
+    expect(validateCommand(gh("1", "Gh A"), [])).toMatch(/keyword/);
     expect(validateCommand(gh("2", "gha"), [gh("1", "gha")])).toMatch(/already used/);
   });
 
