@@ -76,8 +76,7 @@ kbd,
   flex: none;
 }
 
-.opt-button,
-.opt-chip {
+.opt-button {
   height: 26px;
   padding: 0 12px;
   border: 0.5px solid var(--opt-divider);
@@ -88,8 +87,7 @@ kbd,
   cursor: pointer;
 }
 
-.opt-button:focus-visible,
-.opt-chip:focus-visible {
+.opt-button:focus-visible {
   outline: 2px solid var(--opt-focus);
   outline-offset: 2px;
 }
@@ -126,27 +124,27 @@ kbd,
   color: light-dark(#d70015, #ff6961);
 }
 
-.opt-chips {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
+.opt-reachable {
+  padding: 6px 2px 0;
 }
 
-.opt-add-label {
-  margin-right: 2px;
-  font-size: 13px;
-}
-
-.opt-chip {
-  height: 24px;
-  padding: 0 10px;
-  border-radius: 12px;
-}
-
-.opt-chip-other {
-  border-style: dashed;
+.opt-link {
+  padding: 0;
+  border: 0;
   background: none;
+  color: var(--opt-focus);
+  font: inherit;
+  cursor: pointer;
+}
+
+.opt-link:hover {
+  text-decoration: underline;
+}
+
+.opt-link:focus-visible {
+  outline: 2px solid var(--opt-focus);
+  outline-offset: 1px;
+  border-radius: 2px;
 }
 
 .opt-tree {

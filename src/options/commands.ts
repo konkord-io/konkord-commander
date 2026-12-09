@@ -190,7 +190,7 @@ async function checkRow(row: OrgRow): Promise<boolean> {
 
 /**
  * Gives a row a new token, shares it with rows that have none, and
- * refreshes the rows and the org suggestions.
+ * refreshes the rows.
  */
 function applyToken(row: OrgRow, token: GithubToken): void {
   row.token = token;
@@ -204,7 +204,6 @@ function applyToken(row: OrgRow, token: GithubToken): void {
     }
   }
   renderRows();
-  void renderSuggestions();
 }
 
 /**
@@ -220,9 +219,10 @@ function renderRow(row: OrgRow): HTMLElement {
   name.spellcheck = false;
   name.autocomplete = "off";
   name.setAttribute("aria-label", "GitHub org or user");
+  const hint = row.owner || !row.token ? null : renderReachable(row, row.token, name);
   name.addEventListener("input", () => {
     row.owner = name.value.trim();
-    void renderSuggestions();
+    if (hint) hint.hidden = row.owner !== "";
   });
   const status = el("span", "opt-note opt-org-token", row.token ? `Token for @${row.token.login}` : "No token");
   if (!row.token) status.classList.add("opt-bad");
@@ -236,9 +236,9 @@ function renderRow(row: OrgRow): HTMLElement {
   line.append(button("Remove", () => {
     rows = rows.filter((r) => r !== row);
     renderRows();
-    void renderSuggestions();
   }, "opt-button opt-danger"));
   box.append(line);
+  if (hint) box.append(hint);
   if (row.editing) {
     const edit = el("div", "opt-org-edit");
     const input = el("input", "opt-input opt-wide");
@@ -294,55 +294,54 @@ function addRow(owner = "", token?: GithubToken | null): void {
   const reuse = token !== undefined ? token : ([...rows].reverse().find((r) => r.token)?.token ?? null);
   rows.push(newRow(owner, reuse));
   renderRows();
-  void renderSuggestions();
   if (!owner) byId("cmd-orgs").querySelector<HTMLInputElement>(".opt-org:last-child .opt-org-name")?.focus();
 }
 
 /**
- * Draws the add-row under the org rows: "Add", one chip per account a
- * token can reach that is not in the command yet (adds it with that
- * token), and "Other…" for typing any org or user name.
+ * Asks GitHub once per token which accounts it can reach: the token's own
+ * user and the orgs that user belongs to. A failed answer is forgotten so
+ * the next try asks again.
  */
-function renderAddRow(found: { name: string; token: GithubToken }[], errors: string[]): void {
-  const box = byId("cmd-owner-suggestions");
-  box.textContent = "";
-  box.append(el("span", "opt-label opt-add-label", "Add"));
-  for (const { name, token } of found) {
-    if (rows.some((r) => r.owner.toLowerCase() === name.toLowerCase())) continue;
-    const chip = button(name, () => addRow(name, token), "opt-chip");
-    chip.title = `Add ${name} with the token for @${token.login}`;
-    box.append(chip);
+function reachableAccounts(token: GithubToken): Promise<string[]> {
+  let pending = suggestionCache.get(token.token);
+  if (!pending) {
+    pending = listViewerOrgs(token.token).then((orgs) => [token.login, ...orgs]);
+    pending.catch(() => suggestionCache.delete(token.token));
+    suggestionCache.set(token.token, pending);
   }
-  box.append(button("Other…", () => addRow(), "opt-chip opt-chip-other"));
-  for (const message of errors) box.append(el("span", "opt-note opt-bad", message));
+  return pending;
 }
 
 /**
- * Finds the accounts each token in the editor can reach (the token's own
- * user and its orgs) and offers the ones not in the command yet in the
- * add-row. The row is drawn at once and filled in when GitHub answers.
+ * Builds the line under a new, still empty org row that lists the
+ * accounts its token can reach and are not in the command yet. Clicking
+ * a name fills it into the row's name field. The line fills in when
+ * GitHub answers and hides once a name is typed.
  */
-async function renderSuggestions(): Promise<void> {
-  if (!byId("cmd-owner-suggestions").hasChildNodes()) renderAddRow([], []);
-  const tokens = [...new Map(rows.filter((r) => r.token).map((r) => [r.token!.token, r.token!])).values()];
-  const found: { name: string; token: GithubToken }[] = [];
-  const errors: string[] = [];
-  for (const token of tokens) {
-    let pending = suggestionCache.get(token.token);
-    if (!pending) {
-      pending = listViewerOrgs(token.token).then((orgs) => [token.login, ...orgs]);
-      suggestionCache.set(token.token, pending);
-    }
-    try {
-      for (const name of await pending) {
-        if (!found.some((f) => f.name.toLowerCase() === name.toLowerCase())) found.push({ name, token });
-      }
-    } catch (err) {
-      suggestionCache.delete(token.token);
-      errors.push((err as Error).message);
-    }
-  }
-  renderAddRow(found, errors);
+function renderReachable(row: OrgRow, token: GithubToken, name: HTMLInputElement): HTMLElement {
+  const hint = el("div", "opt-note opt-reachable", "Looking up what this token can reach…");
+  reachableAccounts(token).then(
+    (accounts) => {
+      const free = accounts.filter((a) => !rows.some((r) => r !== row && r.owner.toLowerCase() === a.toLowerCase()));
+      hint.textContent = free.length ? `Available with the token for @${token.login}: ` : "";
+      free.forEach((account, i) => {
+        if (i > 0) hint.append(", ");
+        hint.append(
+          button(account, () => {
+            name.value = account;
+            row.owner = account;
+            hint.hidden = true;
+            name.focus();
+          }, "opt-link"),
+        );
+      });
+    },
+    (err: unknown) => {
+      hint.textContent = (err as Error).message;
+      hint.classList.add("opt-bad");
+    },
+  );
+  return hint;
 }
 
 /**
@@ -444,11 +443,10 @@ async function openEditor(cmd: CommandConfig | null): Promise<void> {
   for (const radio of form.querySelectorAll<HTMLInputElement>("input[name=type]")) radio.checked = radio.value === draft.type;
   byId("cmd-type").hidden = !!cmd;
   form.querySelector("details.opt-help")?.removeAttribute("open");
-  byId("cmd-title").textContent =!cmd ? "New command" : cmd.type === "github" ? "GitHub command" : "Bookmark command";
+  byId("cmd-title").textContent = !cmd ? "New command" : cmd.type === "github" ? "GitHub command" : "Bookmark command";
   shortcut = draft.shortcut;
   stopRecording();
   renderRows();
-  void renderSuggestions();
   void renderFolders(draft.bookmarks?.folderIds ?? []);
   showTypeFields(draft.type);
   byId("cmd-delete").hidden = !cmd;
@@ -628,6 +626,7 @@ export async function initCommands(): Promise<void> {
   form.addEventListener("submit", (e) => void submit(e));
   byId("cmd-type").addEventListener("change", (e) => showTypeFields((e.target as HTMLInputElement).value as CommandType));
   byId("cmd-device-cancel").addEventListener("click", cancelDeviceFlow);
+  byId("cmd-add-org").addEventListener("click", () => addRow());
   byId("cmd-cancel").addEventListener("click", closeEditor);
   byId("cmd-delete").addEventListener("click", () => void remove());
   const record = byId<HTMLButtonElement>("cmd-shortcut");
