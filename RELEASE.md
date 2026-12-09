@@ -69,7 +69,7 @@ If a permission is added, update the Privacy tab and the table below first. If r
 
 ## Privacy answers
 
-**Single purpose**: A keyboard-driven command palette to search and open your bookmarks, open tabs, history and GitHub repositories.
+**Single purpose**: Konkord Commander is a keyboard-driven command palette for Chrome. Press a shortcut to search and open your bookmarks, open tabs, browsing history, GitHub repositories and your own services from one search field, and act on the results (open, copy, edit, close) without leaving the keyboard.
 
 | Permission | Justification |
 | --- | --- |
