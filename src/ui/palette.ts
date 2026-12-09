@@ -387,17 +387,30 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   let message: string | undefined;
   let card: InfoCard | undefined;
   let loadingTimer: ReturnType<typeof setTimeout> | undefined;
+  let hintsForActionRow = false;
+
+  /**
+   * Tells whether the selected result is an action row, such as "Create
+   * new bookmark", which ↵ opens as a form and which has no ⌘K menu.
+   */
+  function onActionRow(): boolean {
+    return view.kind === "results" && !!items[selected]?.actionId;
+  }
 
   /**
    * Shows the key hints for the current view in the footer. Results show
    * the open-mode keys, unless the source has its own ↵ action (such as
-   * /tabs switching to a tab), which then is the only ↵ hint.
+   * /tabs switching to a tab), which then is the only ↵ hint. An action
+   * row shows only ↵ and esc, since it opens a form and has no actions.
    */
   function setHints(kind: View["kind"], confirmHint = "Confirm"): void {
     hintsBox.textContent = "";
-    const results: [string, string][] = enterLabel
-      ? [["↵", enterLabel], [`${MOD_LABEL}K`, "Actions"], ["esc", "Close"]]
-      : resultHints(settings.openMode);
+    hintsForActionRow = onActionRow();
+    const results: [string, string][] = hintsForActionRow
+      ? [["↵", "Open"], ["esc", "Close"]]
+      : enterLabel
+        ? [["↵", enterLabel], [`${MOD_LABEL}K`, "Actions"], ["esc", "Close"]]
+        : resultHints(settings.openMode);
     const keys = kind === "results" ? results : kind === "confirm" ? [["↵", confirmHint], ...HINTS.confirm.slice(1)] : HINTS[kind];
     for (const [key, label] of keys) {
       const hint = el("span", "bp-hint");
@@ -464,6 +477,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
       row.scrollIntoView({ block: "nearest" });
       input.setAttribute("aria-activedescendant", row.id);
     }
+    if (view.kind === "results" && onActionRow() !== hintsForActionRow) setHints("results");
   }
 
   /**
@@ -921,7 +935,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
       completeCommand(jump);
     } else if (isActionsChord(e) && live) {
       e.preventDefault();
-      if (view.kind === "results" && items[selected]) void showActions(items[selected]);
+      if (view.kind === "results" && items[selected] && !onActionRow()) void showActions(items[selected]);
       else if (view.kind === "actions") showResults(view.item.id);
     } else if (e.key === "ArrowDown" || (ctrlOnly && e.key === "n")) {
       e.preventDefault();
