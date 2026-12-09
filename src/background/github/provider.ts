@@ -88,7 +88,6 @@ function toItem(providerId: string, repo: RepoSummary, positions: number[][] = [
     titleMatches: positions[0],
     subtitleMatches: repo.description ? positions[1] : [],
     detailMatches: [],
-    plainFields: true,
   };
 }
 
@@ -108,7 +107,6 @@ function ownerItem(providerId: string, owner: string, type: OwnerType | null): R
     titleMatches: [],
     subtitleMatches: [],
     detailMatches: [],
-    plainFields: true,
     group: OWNERS_GROUP,
   };
 }

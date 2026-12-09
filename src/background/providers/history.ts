@@ -72,7 +72,6 @@ function toItem(entry: chrome.history.HistoryItem, detail: string, group: string
     titleMatches: entry.title ? positions[0] : [],
     subtitleMatches: positions[1],
     detailMatches: [],
-    plainFields: true,
     group,
   };
 }

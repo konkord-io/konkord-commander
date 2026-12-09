@@ -58,7 +58,7 @@ Open the settings with **⚙ Settings** in the palette footer, or right-click th
 - **Accent colour:** blue, purple, pink, orange, green or graphite.
 - **Density:** comfortable or compact rows.
 - **Open with ↵:** same tab, new tab (the default) or new window. `⌘↵` and `⇧↵` follow it, and the palette footer shows what each key does.
-- **Show URL** and **Show bookmark folder:** hide either one in the results. Hidden fields are still searched.
+- **Show details** and **Show info:** hide the line under each title (URL or description) or the info on the right (folder, window, time, Private …) in every list. Hidden text is still searched.
 
 ## Build and load
 

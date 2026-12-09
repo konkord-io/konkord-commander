@@ -12,7 +12,6 @@ export interface ResultItem {
   titleMatches: number[];
   subtitleMatches: number[];
   detailMatches: number[];
-  plainFields?: boolean;
   group?: string;
 }
 

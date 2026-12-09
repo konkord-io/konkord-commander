@@ -93,7 +93,6 @@ function toItem(tab: chrome.tabs.Tab, detail: string, group: string | undefined,
     titleMatches: positions[0],
     subtitleMatches: positions[1],
     detailMatches: [],
-    plainFields: true,
     group,
   };
 }

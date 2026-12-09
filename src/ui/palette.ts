@@ -138,13 +138,12 @@ function baseRow(index: number, className = "bp-row"): HTMLLIElement {
 }
 
 /**
- * Builds one result row: favicon, highlighted title, highlighted URL and the
- * folder path on the right. Rows whose second line and right column are
- * plain text, such as a repo's description and flags, are marked so the
- * Show URL and Show folder settings leave them visible.
+ * Builds one result row: favicon, highlighted title, the details line
+ * under it (URL or description) and the info on the right (folder, window,
+ * time, flags). The Show details and Show info settings hide the last two.
  */
 function renderRow(item: ResultItem, index: number): HTMLLIElement {
-  const li = baseRow(index, item.plainFields ? "bp-row bp-plain" : "bp-row");
+  const li = baseRow(index, "bp-row");
   const icon = el("img", "bp-icon");
   icon.alt = "";
   icon.decoding = "async";
