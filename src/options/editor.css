@@ -287,3 +287,13 @@ kbd,
   outline: 2px solid var(--opt-focus);
   outline-offset: 1px;
 }
+
+.opt-segmented[hidden],
+.opt-value[hidden] {
+  display: none;
+}
+
+.opt-value {
+  color: var(--opt-text-2, inherit);
+  font-size: 13px;
+}

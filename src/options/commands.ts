@@ -406,7 +406,8 @@ function showTypeFields(type: CommandType): void {
 
 /**
  * Opens the editor for an existing command, or for a new one when given
- * null, with one row per org holding the token saved for it.
+ * null, with one row per org holding the token saved for it. The type can
+ * only be chosen for a new command; an existing one shows it as text.
  */
 async function openEditor(cmd: CommandConfig | null): Promise<void> {
   editing = cmd;
@@ -420,6 +421,10 @@ async function openEditor(cmd: CommandConfig | null): Promise<void> {
   byId<HTMLInputElement>("cmd-prefix").value = draft.prefix;
   byId<HTMLInputElement>("cmd-label").value = draft.label;
   for (const radio of form.querySelectorAll<HTMLInputElement>("input[name=type]")) radio.checked = radio.value === draft.type;
+  byId("cmd-type").hidden = !!cmd;
+  const fixedType = byId("cmd-type-fixed");
+  fixedType.hidden = !cmd;
+  fixedType.textContent = draft.type === "github" ? "GitHub repos" : "Bookmark folders";
   shortcut = draft.shortcut;
   stopRecording();
   renderRows();
@@ -507,7 +512,7 @@ function closeEditor(): void {
  */
 function readDraft(): CommandConfig {
   const form = byId<HTMLFormElement>("command-editor");
-  const type = (form.querySelector<HTMLInputElement>("input[name=type]:checked")?.value ?? "github") as CommandType;
+  const type = editing?.type ?? ((form.querySelector<HTMLInputElement>("input[name=type]:checked")?.value ?? "github") as CommandType);
   const cmd: CommandConfig = {
     id: editing?.id ?? newCommandId(),
     prefix: byId<HTMLInputElement>("cmd-prefix").value.trim().replace(/^\//, "").toLowerCase(),
