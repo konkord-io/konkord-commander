@@ -581,11 +581,27 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
 
   /**
    * Starts an action from the menu: prompts and confirmations get their own
-   * view, and Copy runs straight away, flashes "Copied" and closes.
+   * view, Copy runs straight away, flashes "Copied" and closes, Open hands
+   * off and closes, and Run does its work while showing its busy label,
+   * then returns to the results with the same query.
    */
   async function chooseAction(action: ActionDef, mode: OpenMode = "current"): Promise<void> {
     if (view.kind !== "actions") return;
     const { item, actions } = view;
+    if (action.kind === "run") {
+      if (!host.runAction || busy) return;
+      busy = true;
+      setStatus(action.busyLabel ?? "Working…");
+      try {
+        await host.runAction(item, action.id);
+        if (!closed) showResults(item.id);
+      } catch (err) {
+        setStatus((err as Error).message, true);
+      } finally {
+        busy = false;
+      }
+      return;
+    }
     if (action.kind === "open") {
       if (!host.runAction || !live) return;
       root.hidden = true;

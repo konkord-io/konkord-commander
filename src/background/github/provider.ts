@@ -6,7 +6,7 @@ import type { ActionDef, OpenMode, Provider, ResultItem } from "../../shared/typ
 import { faviconUrl } from "../favicon";
 import { openUrl } from "../open";
 import { loadRecent, recordOpen, REPO_RECENTS, type RecentOpen } from "../providers/recent";
-import { getCachedRepos, getRepos } from "./repos";
+import { clearRepoCache, getCachedRepos, getRepos } from "./repos";
 
 const RECENT_LIMIT = 10;
 const NAME_WEIGHT = 1;
@@ -170,14 +170,22 @@ export function createGithubProvider(cmd: CommandConfig): Provider {
         { id: "cloneHttps", label: "Copy clone URL (HTTPS)", kind: "copy", text: `https://github.com/${name}.git` },
         { id: "copyUrl", label: "Copy repo URL", kind: "copy", text: `https://github.com/${name}` },
         { id: "copyName", label: "Copy repo name", kind: "copy", text: name },
+        { id: "refresh", label: `Refresh repo list for /${cmd.prefix}`, kind: "run", busyLabel: "Refreshing repo lists from GitHub…" },
       ];
     },
 
     /**
      * Opens one of the repo's tabs (issues, pull requests, Actions), in the
-     * tab, new tab or new window the modifier keys asked for.
+     * tab, new tab or new window the modifier keys asked for, or refreshes
+     * the command's repo lists by dropping its cache and downloading them
+     * again for every org.
      */
     async runAction(item, actionId, value, ctx) {
+      if (actionId === "refresh") {
+        await clearRepoCache(cmd.id);
+        await repos();
+        return;
+      }
       const path = OPEN_PATHS[actionId];
       if (!path) throw new Error(`Unknown action ${actionId}`);
       await recordOpen(item.id, REPO_RECENTS);

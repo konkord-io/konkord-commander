@@ -19,7 +19,7 @@ export interface OpenContext {
   tabId?: number;
 }
 
-export type ActionKind = "prompt" | "confirm" | "copy" | "open";
+export type ActionKind = "prompt" | "confirm" | "copy" | "open" | "run";
 
 export interface ActionDef {
   id: string;
@@ -30,6 +30,7 @@ export interface ActionDef {
   confirmLabel?: string;
   text?: string;
   danger?: boolean;
+  busyLabel?: string;
 }
 
 export interface Provider {
