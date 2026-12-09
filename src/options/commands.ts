@@ -7,6 +7,7 @@ import {
   saveCommands,
   shortcutProblem,
   sourceHostPattern,
+  sourceUrlProblem,
   validateCommand,
   watchCommands,
   type CommandConfig,
@@ -37,7 +38,7 @@ import { formatShortcut, shortcutFromEvent } from "../shared/shortcut";
 import { el } from "../shared/dom";
 import { button, byId } from "./dom";
 import { SOURCE_TOKEN_OWNER, sourceFetch } from "../background/custom/provider";
-import { parseDiscovery } from "../background/custom/protocol";
+import { parseDiscovery, parseSearch } from "../background/custom/protocol";
 
 interface OrgRow {
   owner: string;
@@ -476,6 +477,9 @@ async function openEditor(cmd: CommandConfig | null): Promise<void> {
   byId("cmd-title").textContent = !cmd ? "New command" : TYPE_TITLES[cmd.type];
   byId<HTMLInputElement>("cmd-source-url").value = draft.custom?.url ?? "";
   byId<HTMLInputElement>("cmd-source-token").value = saved[SOURCE_TOKEN_OWNER]?.token ?? "";
+  const result = byId("cmd-source-result");
+  result.textContent = "Check that the source answers before saving.";
+  result.classList.remove("opt-good", "opt-bad");
   shortcut = draft.shortcut;
   stopRecording();
   renderRows();
@@ -624,6 +628,50 @@ async function checkSource(cmd: CommandConfig): Promise<string | null> {
 }
 
 /**
+ * Says how many of something there are, with the right singular or plural
+ * word.
+ */
+function count(n: number, word: string): string {
+  return `${n} ${word}${n === 1 ? "" : "s"}`;
+}
+
+/**
+ * Tries the custom source in the editor without saving: asks Chrome for
+ * access to its site (first, while the click still counts as the user's),
+ * fetches its discovery response with the token, runs one empty search,
+ * and says what came back, or what went wrong, in red.
+ */
+async function testSource(): Promise<void> {
+  const result = byId("cmd-source-result");
+  /**
+   * Shows the test's outcome under the token.
+   */
+  const show = (text: string, ok: boolean): void => {
+    result.textContent = text;
+    result.classList.toggle("opt-good", ok);
+    result.classList.toggle("opt-bad", !ok);
+  };
+  const url = byId<HTMLInputElement>("cmd-source-url").value.trim();
+  const problem = sourceUrlProblem(url);
+  if (problem) return show(problem, false);
+  const granted = await chrome.permissions.request({ origins: [sourceHostPattern(url)] }).catch(() => false);
+  if (!granted) return show(`Konkord Commander needs access to ${new URL(url).host} to reach the source.`, false);
+  const token = byId<HTMLInputElement>("cmd-source-token").value.trim();
+  show("Testing…", true);
+  try {
+    const discovery = parseDiscovery(await sourceFetch(url, token, "The source"), url);
+    const search = new URL(discovery.searchUrl);
+    search.searchParams.set("q", "");
+    search.searchParams.set("limit", "50");
+    const found = parseSearch(await sourceFetch(search.href, token, "The search"), url, 50);
+    const name = discovery.name ? `“${discovery.name}”` : "The source";
+    show(`Works: ${name} · ${count(discovery.actions.length, "general action")} · an empty search returned ${count(found.items.length, "result")}.`, true);
+  } catch (err) {
+    show((err as Error).message, false);
+  }
+}
+
+/**
  * Validates and saves the command in the editor, together with the token
  * of each of its orgs, and drops its cached repo lists so they are fetched
  * again with those tokens.
@@ -687,6 +735,7 @@ export async function initCommands(): Promise<void> {
   byId("cmd-folders").addEventListener("change", syncFolderTree);
   byId("cmd-device-cancel").addEventListener("click", cancelDeviceFlow);
   byId("cmd-add-org").addEventListener("click", () => addRow());
+  byId("cmd-source-test").addEventListener("click", () => void testSource());
   byId("cmd-cancel").addEventListener("click", closeEditor);
   byId("cmd-delete").addEventListener("click", () => void remove());
   const record = byId<HTMLButtonElement>("cmd-shortcut");

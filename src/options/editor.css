@@ -124,6 +124,16 @@ kbd,
   color: light-dark(#d70015, #ff6961);
 }
 
+.opt-good {
+  color: light-dark(#1f8a3b, #5fd17a);
+}
+
+.opt-source-result {
+  flex: 1;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
 .opt-reachable {
   padding: 6px 2px 0;
 }
