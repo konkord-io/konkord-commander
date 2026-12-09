@@ -241,8 +241,8 @@ export function createGithubProvider(cmd: CommandConfig): Provider {
     },
 
     /**
-     * Lists the ⌘K actions: an owner's pages for an org or user row, or the
-     * repo actions for a repo row.
+     * Lists the ⌘K actions: an owner's pages and the repo list refresh for
+     * an org or user row, or the repo actions for a repo row.
      */
     async actions(item): Promise<ActionDef[]> {
       const owner = ownerOf(item);
@@ -263,7 +263,6 @@ export function createGithubProvider(cmd: CommandConfig): Provider {
         { id: "cloneHttps", label: "Copy clone URL (HTTPS)", kind: "copy", text: repoUrl(name, ".git") },
         { id: "copyUrl", label: "Copy repo URL", kind: "copy", text: repoUrl(name) },
         { id: "copyName", label: "Copy repo name", kind: "copy", text: name },
-        refreshAction,
       ];
     },
 
