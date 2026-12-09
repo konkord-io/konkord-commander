@@ -162,3 +162,41 @@ export function matchFields(terms: string[], fields: FuzzyField[]): FieldsMatch 
     positions: positions.map((set) => [...set].sort((a, b) => a - b)),
   };
 }
+
+export const TITLE_WEIGHT = 1;
+export const URL_WEIGHT = 0.6;
+
+export interface Ranked<T> {
+  item: T;
+  positions: number[][];
+  score: number;
+}
+
+export interface RankOptions<T> {
+  limit?: number;
+  tieBreak?: (a: T, b: T) => number;
+  adjust?: (item: T, score: number) => number;
+}
+
+/**
+ * Ranks items by how well every term matches their weighted fields: drops
+ * items where a term matches nothing, sorts best first, and returns each
+ * item with its score and the match positions per field for highlighting.
+ * "adjust" can change an item's score (such as pushing archived repos down),
+ * "tieBreak" orders items with equal scores (negative puts the first
+ * argument first), and "limit" keeps only the top results.
+ */
+export function rankByFields<T>(
+  items: T[],
+  terms: string[],
+  fields: (item: T) => FuzzyField[],
+  opts: RankOptions<T> = {},
+): Ranked<T>[] {
+  const ranked: Ranked<T>[] = [];
+  for (const item of items) {
+    const m = matchFields(terms, fields(item));
+    if (m) ranked.push({ item, positions: m.positions, score: opts.adjust ? opts.adjust(item, m.score) : m.score });
+  }
+  ranked.sort((a, b) => b.score - a.score || (opts.tieBreak ? opts.tieBreak(a.item, b.item) : 0));
+  return opts.limit == null ? ranked : ranked.slice(0, opts.limit);
+}

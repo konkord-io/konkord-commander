@@ -1,5 +1,5 @@
 import type { CommandInfo } from "../shared/commands";
-import { matchFields } from "../shared/fuzzy";
+import { rankByFields, splitTerms } from "../shared/fuzzy";
 import { el } from "../shared/dom";
 import { IS_MAC, MOD_LABEL } from "../shared/platform";
 import { formatShortcut, shortcutFromEvent } from "../shared/shortcut";
@@ -487,18 +487,14 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
    */
   function showCommands(): void {
     const term = input.value.slice(1);
-    const rows = commands
-      .map((cmd) => ({
-        cmd,
-        m: term ? matchFields([term], [{ text: cmd.prefix, weight: 1 }, { text: cmd.label, weight: 0.6 }]) : { score: 0, positions: [[], []] },
-      }))
-      .filter((r) => r.m);
-    if (term) rows.sort((a, b) => (b.m?.score ?? 0) - (a.m?.score ?? 0));
-    view = { kind: "commands", shown: rows.map((r) => r.cmd) };
+    const rows = term
+      ? rankByFields(commands, [term], (cmd) => [{ text: cmd.prefix, weight: 1 }, { text: cmd.label, weight: 0.6 }])
+      : commands.map((item) => ({ item, positions: [[], []] }));
+    view = { kind: "commands", shown: rows.map((r) => r.item) };
     scope.textContent = "Commands";
     setHints("commands");
     list.textContent = "";
-    rows.forEach((r, i) => list.append(renderCommandRow(r.cmd, i, r.m?.positions[1] ?? [])));
+    rows.forEach((r, i) => list.append(renderCommandRow(r.item, i, r.positions[1] ?? [])));
     list.hidden = rows.length === 0;
     if (commands.length === 0) setStatus("No commands yet. Add them in ⚙ Settings.");
     else setStatus(rows.length === 0 ? "No matching commands" : "");
@@ -568,13 +564,13 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
    */
   function renderActions(): void {
     if (view.kind !== "actions") return;
-    const terms = input.value.trim().split(/\s+/).filter(Boolean);
-    const rows = view.actions
-      .map((action) => ({ action, m: terms.length ? matchFields(terms, [{ text: action.label, weight: 1 }]) : { score: 0, positions: [[]] } }))
-      .filter((r) => r.m);
-    view.shown = rows.map((r) => r.action);
+    const terms = splitTerms(input.value);
+    const rows = terms.length
+      ? rankByFields(view.actions, terms, (action) => [{ text: action.label, weight: 1 }])
+      : view.actions.map((item) => ({ item, positions: [[]] }));
+    view.shown = rows.map((r) => r.item);
     list.textContent = "";
-    rows.forEach((r, i) => list.append(renderActionRow(r.action.label, i, r.m?.positions[0] ?? [], r.action.danger)));
+    rows.forEach((r, i) => list.append(renderActionRow(r.item.label, i, r.positions[0] ?? [], r.item.danger)));
     list.hidden = rows.length === 0;
     setStatus(rows.length === 0 ? "No matching actions" : "");
     select(0);

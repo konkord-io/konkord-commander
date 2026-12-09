@@ -1,17 +1,15 @@
 import { BUILTIN_PREFIXES } from "../../shared/commands";
-import { matchFields, splitTerms } from "../../shared/fuzzy";
+import { rankByFields, splitTerms, TITLE_WEIGHT, URL_WEIGHT } from "../../shared/fuzzy";
 import type { ActionDef, OpenContext, Provider, ResultItem } from "../../shared/types";
-import { faviconUrl } from "../../shared/favicon";
 import { getActiveNormalTab, getTab } from "../open";
+import { bookmarkAction, bookmarkUrl, copyUrlAction, unknownAction, urlRow } from "./rows";
 
 const TABS_PROVIDER_ID = "builtin:tabs";
 const TABS_PREFIX = BUILTIN_PREFIXES[0];
 
-const TITLE_WEIGHT = 1;
-const URL_WEIGHT = 0.5;
-
 interface TabWindow {
   id: number;
+  name: string;
   label: string;
   current: boolean;
 }
@@ -57,7 +55,7 @@ export function labelWindows(tabs: chrome.tabs.Tab[], currentId: number | undefi
     const count = counts.get(id) ?? 0;
     const current = id === currentId;
     const name = current ? "This window" : `Window ${++n}`;
-    out.set(id, { id, current, label: `${name} · ${count} ${count === 1 ? "tab" : "tabs"}` });
+    out.set(id, { id, current, name, label: `${name} · ${count} ${count === 1 ? "tab" : "tabs"}` });
   }
   return out;
 }
@@ -79,20 +77,11 @@ function tabFlags(tab: chrome.tabs.Tab, currentTabId: number | undefined): strin
 /**
  * Converts a tab into a palette row, with match positions for title and URL.
  */
-function toItem(tab: chrome.tabs.Tab, detail: string, group: string | undefined, positions: number[][] = [[], []]): ResultItem {
-  const url = tab.url || tab.pendingUrl || "";
-  return {
-    id: String(tab.id),
-    providerId: TABS_PROVIDER_ID,
-    title: tab.title || url,
-    subtitle: url,
-    detail,
-    iconUrl: url ? faviconUrl(url) : undefined,
-    titleMatches: positions[0],
-    subtitleMatches: positions[1],
-    detailMatches: [],
-    group,
-  };
+function toItem(tab: chrome.tabs.Tab, detail: string, group: string | undefined, positions?: number[][]): ResultItem {
+  return urlRow(
+    { id: String(tab.id), providerId: TABS_PROVIDER_ID, title: tab.title ?? "", url: tab.url || tab.pendingUrl || "", detail, group },
+    positions,
+  );
 }
 
 /**
@@ -119,18 +108,18 @@ async function search(query: string, limit: number, ctx: OpenContext): Promise<R
       })
       .map((t) => toItem(t, tabFlags(t, currentTab), windows.get(t.windowId)?.label));
   }
-  const ranked: { tab: chrome.tabs.Tab; positions: number[][]; score: number }[] = [];
-  for (const tab of tabs) {
-    const m = matchFields(terms, [
-      { text: tab.title ?? "", weight: TITLE_WEIGHT },
-      { text: tab.url || tab.pendingUrl || "", weight: URL_WEIGHT },
-    ]);
-    if (m) ranked.push({ tab, positions: m.positions, score: m.score });
-  }
-  ranked.sort((a, b) => b.score - a.score || byLastUsed(a.tab, b.tab));
-  return ranked.slice(0, limit).map(({ tab, positions }) => {
+  const ranked = rankByFields(
+    tabs,
+    terms,
+    (t) => [
+      { text: t.title ?? "", weight: TITLE_WEIGHT },
+      { text: t.url || t.pendingUrl || "", weight: URL_WEIGHT },
+    ],
+    { limit, tieBreak: byLastUsed },
+  );
+  return ranked.map(({ item: tab, positions }) => {
     const where = windows.get(tab.windowId);
-    const detail = [where && !where.current ? where.label.split(" · ")[0] : "", tabFlags(tab, currentTab)].filter(Boolean).join(" · ");
+    const detail = [where && !where.current ? where.name : "", tabFlags(tab, currentTab)].filter(Boolean).join(" · ");
     return toItem(tab, detail, undefined, positions);
   });
 }
@@ -181,8 +170,8 @@ export const tabsProvider: Provider = {
         confirmHint: "Close tabs",
         danger: true,
       },
-      { id: "copyUrl", label: "Copy URL", kind: "copy", text: tab.url ?? "" },
-      { id: "bookmark", label: "Bookmark tab", kind: "run", busyLabel: "Bookmarking…" },
+      copyUrlAction(tab.url ?? ""),
+      bookmarkAction("Bookmark tab"),
     ];
     if (tab.windowId !== current) actions.push({ id: "move", label: "Move to this window", kind: "run", busyLabel: "Moving…" });
     return actions;
@@ -203,14 +192,14 @@ export const tabsProvider: Provider = {
       const ids = others.map((t) => t.id).filter((id): id is number => id != null && id !== tabId);
       if (ids.length) await chrome.tabs.remove(ids);
     } else if (actionId === "bookmark") {
-      await chrome.bookmarks.create({ title: tab.title || tab.url, url: tab.url });
+      await bookmarkUrl(tab.title, tab.url);
     } else if (actionId === "move") {
       const windowId = await currentWindowId(ctx);
       if (windowId == null) throw new Error("No browser window to move the tab to.");
       await chrome.tabs.move(tabId, { windowId, index: -1 });
       await focusTab(tabId);
     } else {
-      throw new Error(`Unknown action ${actionId}`);
+      throw unknownAction(actionId);
     }
   },
 };

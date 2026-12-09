@@ -1,12 +1,13 @@
 import { loadCommandTokens, type GithubCredential, type OwnerTokens } from "../../shared/tokens";
 import { refreshMs, type CommandConfig } from "../../shared/commands";
-import { matchFields, splitTerms } from "../../shared/fuzzy";
+import { rankByFields, splitTerms } from "../../shared/fuzzy";
 import type { OwnerType, RepoSummary } from "../../shared/github-api";
 import { MOD_LABEL } from "../../shared/platform";
 import type { ActionDef, Provider, ResultItem } from "../../shared/types";
 import { faviconUrl } from "../../shared/favicon";
 import { openUrl } from "../open";
 import { loadRecent, recordOpen, REPO_RECENTS, type RecentOpen } from "../providers/recent";
+import { copyUrlAction, resultItem, unknownAction } from "../providers/rows";
 import { ownerPages, ownerUrl, repoUrl, type OwnerPage } from "./pages";
 import { clearRepoCache, getCachedOwnerType, getCachedRepos, getOwnerType, getRepos } from "./repos";
 
@@ -30,16 +31,19 @@ interface RankedRepo {
  * archived repos down and breaking ties by the most recent push.
  */
 export function rankRepos(repos: RepoSummary[], terms: string[], limit: number): RankedRepo[] {
-  const scored: (RankedRepo & { score: number })[] = [];
-  for (const repo of repos) {
-    const m = matchFields(terms, [
+  return rankByFields(
+    repos,
+    terms,
+    (repo) => [
       { text: repo.fullName, weight: NAME_WEIGHT },
       { text: repo.description ?? "", weight: DESCRIPTION_WEIGHT },
-    ]);
-    if (m) scored.push({ repo, positions: m.positions, score: m.score - (repo.archived ? ARCHIVED_PENALTY : 0) });
-  }
-  scored.sort((a, b) => b.score - a.score || (b.repo.pushedAt ?? "").localeCompare(a.repo.pushedAt ?? ""));
-  return scored.slice(0, limit);
+    ],
+    {
+      limit,
+      adjust: (repo, score) => score - (repo.archived ? ARCHIVED_PENALTY : 0),
+      tieBreak: (a, b) => (b.pushedAt ?? "").localeCompare(a.pushedAt ?? ""),
+    },
+  ).map(({ item, positions }) => ({ repo: item, positions }));
 }
 
 /**
@@ -77,18 +81,18 @@ function flags(repo: RepoSummary): string {
 /**
  * Converts a repo and its match positions into a palette row.
  */
-function toItem(providerId: string, repo: RepoSummary, positions: number[][] = [[], []]): ResultItem {
-  return {
-    id: repo.fullName,
-    providerId,
-    title: repo.fullName,
-    subtitle: repo.description || (repo.partial ? "Recently opened" : "No description"),
-    detail: flags(repo),
-    iconUrl: faviconUrl(repoUrl(repo.fullName)),
-    titleMatches: positions[0],
-    subtitleMatches: repo.description ? positions[1] : [],
-    detailMatches: [],
-  };
+function toItem(providerId: string, repo: RepoSummary, positions?: number[][]): ResultItem {
+  return resultItem(
+    {
+      id: repo.fullName,
+      providerId,
+      title: repo.fullName,
+      subtitle: repo.description || (repo.partial ? "Recently opened" : "No description"),
+      detail: flags(repo),
+      iconUrl: faviconUrl(repoUrl(repo.fullName)),
+    },
+    positions,
+  );
 }
 
 /**
@@ -97,18 +101,15 @@ function toItem(providerId: string, repo: RepoSummary, positions: number[][] = [
  * pages.
  */
 function ownerItem(providerId: string, owner: string, type: OwnerType | null): ResultItem {
-  return {
+  return resultItem({
     id: `${OWNER_ID_PREFIX}${owner}`,
     providerId,
     title: owner,
     subtitle: type === "Organization" ? "Organization" : type === "User" ? "User" : "GitHub",
     detail: `${MOD_LABEL}K for more pages`,
     iconUrl: faviconUrl(ownerUrl(owner)),
-    titleMatches: [],
-    subtitleMatches: [],
-    detailMatches: [],
     group: OWNERS_GROUP,
-  };
+  });
 }
 
 /**
@@ -249,7 +250,7 @@ export function createGithubProvider(cmd: CommandConfig): Provider {
         const pages = await pagesFor(owner);
         return [
           ...pages.map((p): ActionDef => ({ id: `${PAGE_ACTION_PREFIX}${p.id}`, label: `Open ${p.label}`, kind: "open" })),
-          { id: "copyUrl", label: "Copy URL", kind: "copy", text: ownerUrl(owner) },
+          copyUrlAction(ownerUrl(owner)),
           refreshAction,
         ];
       }
@@ -281,12 +282,12 @@ export function createGithubProvider(cmd: CommandConfig): Provider {
       const owner = ownerOf(item);
       if (owner && actionId.startsWith(PAGE_ACTION_PREFIX)) {
         const page = (await pagesFor(owner)).find((p) => `${PAGE_ACTION_PREFIX}${p.id}` === actionId);
-        if (!page) throw new Error(`Unknown page ${actionId}`);
+        if (!page) throw unknownAction(actionId);
         await openUrl(page.url, mode ?? "current", ctx);
         return;
       }
       const path = OPEN_PATHS[actionId];
-      if (!path) throw new Error(`Unknown action ${actionId}`);
+      if (!path) throw unknownAction(actionId);
       await recordOpen(item.id, REPO_RECENTS);
       await openUrl(repoUrl(item.id, path), mode ?? "current", ctx);
     },

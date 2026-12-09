@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fuzzyMatch, matchFields, splitTerms } from "./fuzzy";
+import { fuzzyMatch, matchFields, rankByFields, splitTerms } from "./fuzzy";
 
 /**
  * Ranks a list of candidate strings for a query, best first, dropping
@@ -65,5 +65,44 @@ describe("matchFields", () => {
 describe("splitTerms", () => {
   it("splits on whitespace and drops empties", () => {
     expect(splitTerms("  foo   bar ")).toEqual(["foo", "bar"]);
+  });
+});
+
+describe("rankByFields", () => {
+  const items = [
+    { name: "acme-api", note: "" },
+    { name: "acme", note: "" },
+    { name: "octocat", note: "acme helper" },
+    { name: "unrelated", note: "" },
+  ];
+  const fields = (i: { name: string; note: string }) => [
+    { text: i.name, weight: 1 },
+    { text: i.note, weight: 0.5 },
+  ];
+
+  it("orders by score, best first, and drops non-matches", () => {
+    const out = rankByFields(items, ["acme"], fields).map((r) => r.item.name);
+    expect(out).toEqual(["acme", "acme-api", "octocat"]);
+  });
+
+  it("returns match positions per field", () => {
+    const [top] = rankByFields(items, ["acme"], fields);
+    expect(top.positions[0]).toEqual([0, 1, 2, 3]);
+    expect(top.positions[1]).toEqual([]);
+  });
+
+  it("keeps only the top results with a limit", () => {
+    expect(rankByFields(items, ["acme"], fields, { limit: 2 }).map((r) => r.item.name)).toEqual(["acme", "acme-api"]);
+  });
+
+  it("breaks equal scores with tieBreak", () => {
+    const same = [{ name: "dup", note: "b" }, { name: "dup", note: "a" }];
+    const out = rankByFields(same, ["dup"], fields, { tieBreak: (a, b) => a.note.localeCompare(b.note) });
+    expect(out.map((r) => r.item.note)).toEqual(["a", "b"]);
+  });
+
+  it("lets adjust change the score", () => {
+    const out = rankByFields(items, ["acme"], fields, { adjust: (i, score) => (i.name === "acme" ? score - 1000 : score) });
+    expect(out.map((r) => r.item.name)).toEqual(["acme-api", "octocat", "acme"]);
   });
 });

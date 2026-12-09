@@ -1,8 +1,8 @@
 import { BUILTIN_PREFIXES } from "../../shared/commands";
-import { matchFields, splitTerms } from "../../shared/fuzzy";
+import { rankByFields, splitTerms, TITLE_WEIGHT, URL_WEIGHT } from "../../shared/fuzzy";
 import type { ActionDef, Provider, ResultItem } from "../../shared/types";
-import { faviconUrl } from "../../shared/favicon";
 import { openUrl } from "../open";
+import { bookmarkAction, bookmarkUrl, copyUrlAction, unknownAction, urlRow } from "./rows";
 
 const HISTORY_PROVIDER_ID = "builtin:history";
 const HISTORY_PREFIX = BUILTIN_PREFIXES[1];
@@ -11,8 +11,6 @@ const RECENT_DAYS = 30;
 const POOL_SIZE = 5000;
 const POOL_TTL_MS = 60_000;
 const DAY_MS = 86_400_000;
-const TITLE_WEIGHT = 1;
-const URL_WEIGHT = 0.5;
 
 let pool: { at: number; items: Promise<chrome.history.HistoryItem[]> } | null = null;
 
@@ -61,20 +59,9 @@ function timeOfDay(time: number): string {
 /**
  * Converts a history entry into a palette row, keyed by its URL.
  */
-function toItem(entry: chrome.history.HistoryItem, detail: string, group: string | undefined, positions: number[][] = [[], []]): ResultItem {
+function toItem(entry: chrome.history.HistoryItem, detail: string, group: string | undefined, positions?: number[][]): ResultItem {
   const url = entry.url ?? "";
-  return {
-    id: url,
-    providerId: HISTORY_PROVIDER_ID,
-    title: entry.title || url,
-    subtitle: url,
-    detail,
-    iconUrl: url ? faviconUrl(url) : undefined,
-    titleMatches: entry.title ? positions[0] : [],
-    subtitleMatches: positions[1],
-    detailMatches: [],
-    group,
-  };
+  return urlRow({ id: url, providerId: HISTORY_PROVIDER_ID, title: entry.title ?? "", url, detail, group }, positions);
 }
 
 /**
@@ -91,16 +78,16 @@ async function search(query: string, limit: number): Promise<ResultItem[]> {
       return toItem(p, timeOfDay(at), dayLabel(at));
     });
   }
-  const ranked: { page: chrome.history.HistoryItem; positions: number[][]; score: number }[] = [];
-  for (const page of pages) {
-    const m = matchFields(terms, [
-      { text: page.title ?? "", weight: TITLE_WEIGHT },
-      { text: page.url ?? "", weight: URL_WEIGHT },
-    ]);
-    if (m) ranked.push({ page, positions: m.positions, score: m.score });
-  }
-  ranked.sort((a, b) => b.score - a.score || (b.page.lastVisitTime ?? 0) - (a.page.lastVisitTime ?? 0));
-  return ranked.slice(0, limit).map(({ page, positions }) => toItem(page, dayLabel(page.lastVisitTime ?? 0), undefined, positions));
+  const ranked = rankByFields(
+    pages,
+    terms,
+    (p) => [
+      { text: p.title ?? "", weight: TITLE_WEIGHT },
+      { text: p.url ?? "", weight: URL_WEIGHT },
+    ],
+    { limit, tieBreak: (a, b) => (b.lastVisitTime ?? 0) - (a.lastVisitTime ?? 0) },
+  );
+  return ranked.map(({ item: page, positions }) => toItem(page, dayLabel(page.lastVisitTime ?? 0), undefined, positions));
 }
 
 /**
@@ -135,8 +122,8 @@ export const historyProvider: Provider = {
    */
   async actions(item): Promise<ActionDef[]> {
     return [
-      { id: "copyUrl", label: "Copy URL", kind: "copy", text: item.id },
-      { id: "bookmark", label: "Bookmark page", kind: "run", busyLabel: "Bookmarking…" },
+      copyUrlAction(item.id),
+      bookmarkAction("Bookmark page"),
       { id: "remove", label: "Remove from history", kind: "run", busyLabel: "Removing…", danger: true },
     ];
   },
@@ -147,12 +134,12 @@ export const historyProvider: Provider = {
    */
   async runAction(item, actionId) {
     if (actionId === "bookmark") {
-      await chrome.bookmarks.create({ title: item.title, url: item.id });
+      await bookmarkUrl(item.title, item.id);
     } else if (actionId === "remove") {
       await chrome.history.deleteUrl({ url: item.id });
       dropPool();
     } else {
-      throw new Error(`Unknown action ${actionId}`);
+      throw unknownAction(actionId);
     }
   },
 };

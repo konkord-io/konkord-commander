@@ -1,8 +1,9 @@
-import { matchFields, splitTerms } from "../../shared/fuzzy";
+import { rankByFields, splitTerms, TITLE_WEIGHT, URL_WEIGHT } from "../../shared/fuzzy";
 import type { Provider, ResultItem } from "../../shared/types";
 import { faviconUrl } from "../../shared/favicon";
 import { openUrl } from "../open";
 import { loadRecent, recordOpen, type RecentOpen } from "./recent";
+import { copyUrlAction, resultItem, unknownAction } from "./rows";
 
 export interface BookmarkEntry {
   id: string;
@@ -22,8 +23,6 @@ interface BookmarksProviderOptions {
 }
 
 const DEFAULT_PROVIDER_ID = "bookmarks";
-const TITLE_WEIGHT = 1;
-const URL_WEIGHT = 0.6;
 const PATH_WEIGHT = 0.45;
 const RECENT_LIMIT = 10;
 
@@ -132,18 +131,18 @@ export function watchBookmarks(): void {
  * Converts a bookmark plus its match positions into a palette row owned by
  * the given provider.
  */
-function toItem(providerId: string, entry: BookmarkEntry, positions: number[][] = [[], [], []]): ResultItem {
-  return {
-    id: entry.id,
-    providerId,
-    title: entry.title,
-    subtitle: entry.displayUrl,
-    detail: entry.path,
-    iconUrl: faviconUrl(entry.url),
-    titleMatches: positions[0],
-    subtitleMatches: positions[1],
-    detailMatches: positions[2],
-  };
+function toItem(providerId: string, entry: BookmarkEntry, positions?: number[][]): ResultItem {
+  return resultItem(
+    {
+      id: entry.id,
+      providerId,
+      title: entry.title,
+      subtitle: entry.displayUrl,
+      detail: entry.path,
+      iconUrl: faviconUrl(entry.url),
+    },
+    positions,
+  );
 }
 
 /**
@@ -202,17 +201,17 @@ export function createBookmarksProvider(options: BookmarksProviderOptions): Prov
         const recent = await loadRecent();
         return pickRecent(entries, recent, Math.min(limit, RECENT_LIMIT)).map((e) => toItem(options.id, e));
       }
-      const scored: { entry: BookmarkEntry; score: number; positions: number[][] }[] = [];
-      for (const entry of entries) {
-        const m = matchFields(terms, [
-          { text: entry.title, weight: TITLE_WEIGHT },
-          { text: entry.displayUrl, weight: URL_WEIGHT },
-          { text: entry.path, weight: PATH_WEIGHT },
-        ]);
-        if (m) scored.push({ entry, score: m.score, positions: m.positions });
-      }
-      scored.sort((a, b) => b.score - a.score || b.entry.dateAdded - a.entry.dateAdded);
-      return scored.slice(0, limit).map((s) => toItem(options.id, s.entry, s.positions));
+      const ranked = rankByFields(
+        entries,
+        terms,
+        (e) => [
+          { text: e.title, weight: TITLE_WEIGHT },
+          { text: e.displayUrl, weight: URL_WEIGHT },
+          { text: e.path, weight: PATH_WEIGHT },
+        ],
+        { limit, tieBreak: (a, b) => b.dateAdded - a.dateAdded },
+      );
+      return ranked.map((r) => toItem(options.id, r.item, r.positions));
     },
 
     /**
@@ -237,7 +236,7 @@ export function createBookmarksProvider(options: BookmarksProviderOptions): Prov
       return [
         { id: "rename", label: "Rename", kind: "prompt", initialValue: entry.title, placeholder: "Bookmark name" },
         { id: "editUrl", label: "Edit URL", kind: "prompt", initialValue: entry.url, placeholder: "https://…" },
-        { id: "copyUrl", label: "Copy URL", kind: "copy", text: entry.url },
+        copyUrlAction(entry.url),
         { id: "delete", label: "Delete", kind: "confirm", confirmLabel: `Delete “${entry.title}”`, confirmHint: "Delete", removesItem: true, danger: true },
       ];
     },
@@ -256,7 +255,7 @@ export function createBookmarksProvider(options: BookmarksProviderOptions): Prov
       } else if (actionId === "delete") {
         await chrome.bookmarks.remove(item.id);
       } else {
-        throw new Error(`Unknown action ${actionId}`);
+        throw unknownAction(actionId);
       }
       invalidate();
     },
