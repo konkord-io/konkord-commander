@@ -11,7 +11,7 @@ export const LICENSE_URL = `${REPO_URL}/blob/main/LICENSE`;
 const COPYRIGHT = "Copyright © 2026 Konkord Commander contributors";
 
 const LINKS: { id: string; title: string; subtitle: string; url: string }[] = [
-  { id: "repo", title: "GitHub repository", subtitle: REPO_URL.replace(/^https:\/\//, ""), url: REPO_URL },
+  { id: "repo", title: "GitHub repository", subtitle: REPO_URL, url: REPO_URL },
   { id: "license", title: "MIT License", subtitle: "Free to use, change and share", url: LICENSE_URL },
 ];
 

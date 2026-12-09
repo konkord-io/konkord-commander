@@ -11,7 +11,6 @@ export interface BookmarkEntry {
   id: string;
   title: string;
   url: string;
-  displayUrl: string;
   path: string;
   folderIds: string[];
   folderTitles: string[];
@@ -60,8 +59,9 @@ export function normalizeUrl(input: string): string {
 }
 
 /**
- * Strips the scheme and a leading "www." so URLs read cleanly in the result
- * row and match what people type ("github.com/..." rather than "https://").
+ * Shortens a URL to a readable name ("github.com/acme" rather than
+ * "https://www.github.com/acme/") for bookmarks that have no title; result
+ * rows still show the full URL.
  */
 export function toDisplayUrl(url: string): string {
   return url.replace(/^[a-z][a-z0-9+.-]*:\/\//i, "").replace(/^www\./i, "").replace(/\/$/, "");
@@ -91,7 +91,6 @@ function flatten(
         id: node.id,
         title: node.title || toDisplayUrl(node.url),
         url: node.url,
-        displayUrl: toDisplayUrl(node.url),
         path: path.join(" / "),
         folderIds,
         folderTitles,
@@ -185,7 +184,7 @@ function toItem(providerId: string, entry: BookmarkEntry, positions?: number[][]
       id: entry.id,
       providerId,
       title: entry.title,
-      subtitle: entry.displayUrl,
+      subtitle: entry.url,
       detail: entry.path,
       iconUrl: faviconUrl(entry.url),
       favoriteKey: canBeFavorite(entry.url) ? urlFavoriteKey(entry.url) : undefined,
@@ -322,7 +321,7 @@ export function createBookmarksProvider(options: BookmarksProviderOptions): Prov
         terms,
         (e) => [
           { text: e.title, weight: TITLE_WEIGHT },
-          { text: e.displayUrl, weight: URL_WEIGHT },
+          { text: e.url, weight: URL_WEIGHT },
           { text: e.path, weight: PATH_WEIGHT },
         ],
         { limit, tieBreak: (a, b) => b.dateAdded - a.dateAdded },

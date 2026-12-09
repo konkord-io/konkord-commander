@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { folderHeading, groupInOrder, inScope, normalizeUrl, pickRecent, toDisplayUrl, type BookmarkEntry } from "./bookmarks";
+import { folderHeading, groupInOrder, inScope, normalizeUrl, pickRecent, type BookmarkEntry } from "./bookmarks";
 import { pushRecent } from "./recent";
 
 /**
@@ -7,7 +7,7 @@ import { pushRecent } from "./recent";
  */
 function bm(name: string, dateAdded: number): BookmarkEntry {
   const url = `https://${name}.test/`;
-  return { id: name, title: name, url, displayUrl: toDisplayUrl(url), path: "Bar", folderIds: ["1"], folderTitles: ["Bar"], dateAdded };
+  return { id: name, title: name, url, path: "Bar", folderIds: ["1"], folderTitles: ["Bar"], dateAdded };
 }
 
 describe("inScope", () => {
