@@ -136,9 +136,10 @@ async function renderFolders(selected: string[]): Promise<void> {
   const box = byId("cmd-folders");
   box.textContent = "";
   /**
-   * Adds a checkbox row for each titled folder, indented by its depth.
+   * Adds a checkbox row for each titled folder, indented by its depth and
+   * remembering the folders above it.
    */
-  const walk = (nodes: chrome.bookmarks.BookmarkTreeNode[], depth: number): void => {
+  const walk = (nodes: chrome.bookmarks.BookmarkTreeNode[], depth: number, ancestors: string[]): void => {
     for (const n of nodes) {
       if (n.url) continue;
       if (n.title) {
@@ -148,13 +149,35 @@ async function renderFolders(selected: string[]): Promise<void> {
         check.type = "checkbox";
         check.value = n.id;
         check.checked = selected.includes(n.id);
+        check.dataset.ancestors = ancestors.join(",");
         label.append(check, document.createTextNode(n.title));
         box.append(label);
       }
-      if (n.children) walk(n.children, n.title ? depth + 1 : depth);
+      if (n.children) walk(n.children, n.title ? depth + 1 : depth, [...ancestors, n.id]);
     }
   };
-  walk(tree, 0);
+  walk(tree, 0, []);
+  syncFolderTree();
+}
+
+/**
+ * Shows the folders inside a checked folder as checked, dimmed and locked,
+ * since a chosen folder always includes its subfolders. Unlocking a folder
+ * when its parent is unchecked leaves it unchecked.
+ */
+function syncFolderTree(): void {
+  const chosen = new Set<string>();
+  for (const check of byId("cmd-folders").querySelectorAll<HTMLInputElement>("input[type=checkbox]")) {
+    const inherited = (check.dataset.ancestors ?? "").split(",").some((id) => chosen.has(id));
+    if (inherited) {
+      check.checked = true;
+    } else if (check.disabled) {
+      check.checked = false;
+    }
+    check.disabled = inherited;
+    check.closest(".opt-tree-row")?.classList.toggle("is-inherited", inherited);
+    if (check.checked && !inherited) chosen.add(check.value);
+  }
 }
 
 /**
@@ -438,6 +461,8 @@ async function openEditor(cmd: CommandConfig | null): Promise<void> {
   const refresh = draft.github?.refresh ?? DEFAULT_REFRESH;
   for (const radio of form.querySelectorAll<HTMLInputElement>("input[name=refresh]")) radio.checked = radio.value === refresh;
   byId<HTMLInputElement>("cmd-archived").checked = draft.github?.includeArchived === true;
+  const layout = draft.bookmarks?.grouped ? "grouped" : "flat";
+  for (const radio of form.querySelectorAll<HTMLInputElement>("input[name=bmLayout]")) radio.checked = radio.value === layout;
   byId<HTMLInputElement>("cmd-prefix").value = draft.prefix;
   byId<HTMLInputElement>("cmd-label").value = draft.label;
   for (const radio of form.querySelectorAll<HTMLInputElement>("input[name=type]")) radio.checked = radio.value === draft.type;
@@ -541,8 +566,11 @@ function readDraft(): CommandConfig {
       includeArchived: byId<HTMLInputElement>("cmd-archived").checked,
     };
   } else {
-    const checked = byId("cmd-folders").querySelectorAll<HTMLInputElement>("input:checked");
-    cmd.bookmarks = { folderIds: [...checked].map((c) => c.value) };
+    const checked = byId("cmd-folders").querySelectorAll<HTMLInputElement>("input:checked:not(:disabled)");
+    cmd.bookmarks = {
+      folderIds: [...checked].map((c) => c.value),
+      grouped: form.querySelector<HTMLInputElement>("input[name=bmLayout]:checked")?.value === "grouped",
+    };
   }
   return cmd;
 }
@@ -625,6 +653,7 @@ export async function initCommands(): Promise<void> {
   const form = byId<HTMLFormElement>("command-editor");
   form.addEventListener("submit", (e) => void submit(e));
   byId("cmd-type").addEventListener("change", (e) => showTypeFields((e.target as HTMLInputElement).value as CommandType));
+  byId("cmd-folders").addEventListener("change", syncFolderTree);
   byId("cmd-device-cancel").addEventListener("click", cancelDeviceFlow);
   byId("cmd-add-org").addEventListener("click", () => addRow());
   byId("cmd-cancel").addEventListener("click", closeEditor);

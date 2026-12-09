@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { inScope, normalizeUrl, pickRecent, toDisplayUrl, type BookmarkEntry } from "./bookmarks";
+import { folderHeading, groupInOrder, inScope, normalizeUrl, pickRecent, toDisplayUrl, type BookmarkEntry } from "./bookmarks";
 import { pushRecent } from "./recent";
 
 /**
@@ -7,7 +7,7 @@ import { pushRecent } from "./recent";
  */
 function bm(name: string, dateAdded: number): BookmarkEntry {
   const url = `https://${name}.test/`;
-  return { id: name, title: name, url, displayUrl: toDisplayUrl(url), path: "Bar", folderIds: ["1"], dateAdded };
+  return { id: name, title: name, url, displayUrl: toDisplayUrl(url), path: "Bar", folderIds: ["1"], folderTitles: ["Bar"], dateAdded };
 }
 
 describe("inScope", () => {
@@ -80,5 +80,33 @@ describe("pushRecent", () => {
       { id: "c", openedAt: 3 },
     ]);
     expect(pushRecent(list, "z", 9, 2).map((r) => r.id)).toEqual(["z", "a"]);
+  });
+});
+
+describe("folderHeading", () => {
+  /**
+   * Builds a bookmark inside the given folders, outermost first.
+   */
+  const at = (folderIds: string[], folderTitles: string[]) => ({ ...bm("x", 1), folderIds, folderTitles });
+
+  it("names the path below the chosen folder", () => {
+    const prod = at(["0", "1", "proj", "styx", "prod"], ["", "Bar", "Projects", "Styx platform", "Prod"]);
+    expect(folderHeading(prod, ["proj"])).toBe("Styx platform › Prod");
+  });
+
+  it("uses the chosen folder's name for bookmarks directly in it", () => {
+    expect(folderHeading(at(["0", "1", "proj"], ["", "Bar", "Projects"]), ["proj"])).toBe("Projects");
+  });
+
+  it("groups under the outermost chosen folder when nested folders are both chosen", () => {
+    const prod = at(["0", "proj", "styx", "prod"], ["", "Projects", "Styx platform", "Prod"]);
+    expect(folderHeading(prod, ["prod", "proj"])).toBe("Styx platform › Prod");
+  });
+});
+
+describe("groupInOrder", () => {
+  it("keeps groups in order of their first item and items in order within a group", () => {
+    const items = ["a1", "b1", "a2", "c1", "b2"];
+    expect(groupInOrder(items, (s) => s[0])).toEqual(["a1", "a2", "b1", "b2", "c1"]);
   });
 });

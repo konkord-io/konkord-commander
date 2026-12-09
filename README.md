@@ -28,7 +28,7 @@ Search is fzf-style: every space-separated term must match the title, URL or fol
 Commands search one source each. You set them up yourself in **Settings → Commands**:
 
 - **GitHub repos**, such as `/gha` for `acme` and `acme-labs`, `/ghk` for `konkord-io`, or `/ghl` for your own user. One command can cover several orgs and users, each searched with its own GitHub token.
-- **Bookmark folders**, such as `/w` for your Work folder. Subfolders are included.
+- **Bookmark folders**, such as `/w` for your Work folder. Subfolders are included. Results can be a flat list or grouped under a heading per folder.
 
 Two commands are built in and are not listed in Settings:
 

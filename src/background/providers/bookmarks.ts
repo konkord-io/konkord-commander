@@ -12,6 +12,7 @@ export interface BookmarkEntry {
   displayUrl: string;
   path: string;
   folderIds: string[];
+  folderTitles: string[];
   dateAdded: number;
 }
 
@@ -20,11 +21,13 @@ interface BookmarksProviderOptions {
   label: string;
   prefix?: string;
   folderIds?: string[];
+  grouped?: boolean;
 }
 
 const DEFAULT_PROVIDER_ID = "bookmarks";
 const PATH_WEIGHT = 0.45;
 const RECENT_LIMIT = 10;
+const BROWSE_LIMIT = 300;
 
 let cache: Promise<BookmarkEntry[]> | null = null;
 
@@ -59,14 +62,16 @@ export function toDisplayUrl(url: string): string {
 /**
  * Walks the bookmark tree depth-first and flattens it into searchable
  * entries, each carrying its folder path ("Bookmarks Bar / Work") and the
- * ids of every folder above it, which folder-scoped commands filter on.
- * Skips bookmarklets, because MV3 extensions cannot run javascript: URLs.
+ * ids and titles of every folder above it, outermost first, which
+ * folder-scoped commands filter and group on. Skips bookmarklets, because
+ * MV3 extensions cannot run javascript: URLs.
  */
 function flatten(
   nodes: chrome.bookmarks.BookmarkTreeNode[],
   path: string[],
   folderIds: string[],
   out: BookmarkEntry[],
+  folderTitles: string[] = [],
 ): void {
   for (const node of nodes) {
     if (node.url) {
@@ -78,12 +83,41 @@ function flatten(
         displayUrl: toDisplayUrl(node.url),
         path: path.join(" / "),
         folderIds,
+        folderTitles,
         dateAdded: node.dateAdded ?? 0,
       });
     } else if (node.children) {
-      flatten(node.children, node.title ? [...path, node.title] : path, [...folderIds, node.id], out);
+      flatten(node.children, node.title ? [...path, node.title] : path, [...folderIds, node.id], out, [...folderTitles, node.title]);
     }
   }
+}
+
+/**
+ * Names the folder group a bookmark belongs to in a folder-scoped command:
+ * its folder path below the outermost chosen folder ("Styx platform ›
+ * Prod"), or the chosen folder's own name for bookmarks directly in it.
+ */
+export function folderHeading(entry: BookmarkEntry, scope: string[]): string {
+  const top = entry.folderIds.findIndex((id) => scope.includes(id));
+  const start = top < 0 ? 0 : top;
+  const below = entry.folderTitles.slice(start + 1).filter(Boolean);
+  return below.length ? below.join(" › ") : entry.folderTitles[start] || entry.path;
+}
+
+/**
+ * Puts items with the same key next to each other without otherwise
+ * changing their order: groups come in the order of their first item, so
+ * the group holding the best match comes first.
+ */
+export function groupInOrder<T>(items: T[], key: (item: T) => string): T[] {
+  const groups = new Map<string, T[]>();
+  for (const item of items) {
+    const k = key(item);
+    const list = groups.get(k);
+    if (list) list.push(item);
+    else groups.set(k, [item]);
+  }
+  return [...groups.values()].flat();
 }
 
 /**
@@ -129,10 +163,10 @@ export function watchBookmarks(): void {
 
 /**
  * Converts a bookmark plus its match positions into a palette row owned by
- * the given provider.
+ * the given provider, under the given group header when there is one.
  */
-function toItem(providerId: string, entry: BookmarkEntry, positions?: number[][]): ResultItem {
-  return resultItem(
+function toItem(providerId: string, entry: BookmarkEntry, positions?: number[][], group?: string): ResultItem {
+  const item = resultItem(
     {
       id: entry.id,
       providerId,
@@ -143,6 +177,8 @@ function toItem(providerId: string, entry: BookmarkEntry, positions?: number[][]
     },
     positions,
   );
+  if (group) item.group = group;
+  return item;
 }
 
 /**
@@ -192,12 +228,19 @@ export function createBookmarksProvider(options: BookmarksProviderOptions): Prov
      * Fuzzy-searches title, URL and folder path. Every query term must
      * match one of them; title hits weigh most. An empty query lists the
      * ten bookmarks most recently opened through Konkord Commander, topped
-     * up with recently added ones.
+     * up with recently added ones. A grouped command instead lists all its
+     * bookmarks in folder order under folder headers, and keeps matches
+     * under their folder headers, the group with the best match first.
      */
     async search(query, limit) {
       const entries = await scoped();
       const terms = splitTerms(query);
+      const grouped = options.grouped && scope.length > 0;
       if (terms.length === 0) {
+        if (grouped) {
+          const all = groupInOrder(entries.slice(0, BROWSE_LIMIT), (e) => folderHeading(e, scope));
+          return all.map((e) => toItem(options.id, e, undefined, folderHeading(e, scope)));
+        }
         const recent = await loadRecent();
         return pickRecent(entries, recent, Math.min(limit, RECENT_LIMIT)).map((e) => toItem(options.id, e));
       }
@@ -211,6 +254,11 @@ export function createBookmarksProvider(options: BookmarksProviderOptions): Prov
         ],
         { limit, tieBreak: (a, b) => b.dateAdded - a.dateAdded },
       );
+      if (grouped) {
+        return groupInOrder(ranked, (r) => folderHeading(r.item, scope)).map((r) =>
+          toItem(options.id, r.item, r.positions, folderHeading(r.item, scope)),
+        );
+      }
       return ranked.map((r) => toItem(options.id, r.item, r.positions));
     },
 

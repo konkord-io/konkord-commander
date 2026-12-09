@@ -149,8 +149,25 @@ kbd,
 
 .opt-tree {
   max-height: 260px;
-  overflow: auto;
-  padding: 4px 0;
+  overflow-y: auto;
+  padding: 6px 10px;
+  border: 1px solid light-dark(rgba(0, 0, 0, 0.1), rgba(255, 255, 255, 0.08));
+  border-radius: 8px;
+  background: light-dark(#f2f2f7, #1c1c1e);
+}
+
+.opt-tree::-webkit-scrollbar {
+  width: 10px;
+}
+
+.opt-tree::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 5px;
+  background: light-dark(rgba(0, 0, 0, 0.3), rgba(255, 255, 255, 0.3)) padding-box;
+}
+
+.opt-tree::-webkit-scrollbar-track {
+  background: transparent;
 }
 
 .opt-tree-row {
@@ -159,6 +176,11 @@ kbd,
   gap: 8px;
   height: 26px;
   cursor: pointer;
+}
+
+.opt-tree-row.is-inherited {
+  opacity: 0.45;
+  cursor: default;
 }
 
 .opt-device-code {
