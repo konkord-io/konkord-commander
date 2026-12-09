@@ -15,6 +15,7 @@
   --bp-ring: light-dark(rgba(0, 0, 0, 0.12), rgba(255, 255, 255, 0.12));
   --bp-shadow-far: light-dark(rgba(0, 0, 0, 0.28), rgba(0, 0, 0, 0.55));
   --bp-shadow-near: light-dark(rgba(0, 0, 0, 0.12), rgba(0, 0, 0, 0.3));
+  --bp-scrim: light-dark(rgba(0, 0, 0, 0.28), rgba(0, 0, 0, 0.45));
   --bp-shadow: 0 0 0 0.5px var(--bp-ring), 0 22px 70px var(--bp-shadow-far), 0 6px 18px var(--bp-shadow-near);
   --bp-on-accent: #ffffff;
   --bp-accent: #0a64d8;
@@ -91,7 +92,7 @@
   justify-content: center;
   align-items: flex-start;
   padding-top: 16vh;
-  background: rgba(0, 0, 0, 0.06);
+  background: var(--bp-scrim);
   animation: bp-fade 120ms ease-out;
 }
 
