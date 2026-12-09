@@ -55,7 +55,7 @@ Each org or user in a GitHub command has its own token, so orgs that need differ
 Open the settings with **⚙ Settings** in the palette footer, or right-click the toolbar icon and choose **Options**. They sync with your Chrome profile and apply immediately, even to an open palette.
 
 - **Theme:** System, Light or Dark.
-- **Accent colour:** blue, purple, pink, orange, green or graphite.
+- **Accent colour:** Konkord (the default: the logo's coral, with warm brown dark mode and cream light mode), blue, purple, pink, orange, green or graphite.
 - **Density:** comfortable or compact rows.
 - **Width:** small, normal or wide palette. Long folder paths on the right wrap onto two lines and drop the leading "Bookmarks bar" when they still do not fit.
 - **Open with ↵:** same tab, new tab (the default) or new window. `⌘↵` and `⇧↵` follow it, and the palette footer shows what each key does.

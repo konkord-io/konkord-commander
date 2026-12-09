@@ -4,6 +4,12 @@
   "version": "1.0.0",
   "description": "Finder-style command palette for fuzzy search in bookmarks, open tabs, history, GitHub repos and custom / commands.",
   "minimum_chrome_version": "123",
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
   "permissions": ["bookmarks", "scripting", "activeTab", "favicon", "storage", "tabs", "history"],
   "optional_host_permissions": ["https://github.com/*"],
   "background": {
@@ -15,7 +21,12 @@
     "open_in_tab": true
   },
   "action": {
-    "default_title": "Open Konkord Commander"
+    "default_title": "Open Konkord Commander",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png",
+      "48": "icons/icon-48.png"
+    }
   },
   "commands": {
     "toggle-palette": {

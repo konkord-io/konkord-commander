@@ -2,7 +2,7 @@ import { syncStore } from "./storage";
 import { OPEN_MODES, type OpenMode } from "./types";
 
 const THEMES = ["system", "light", "dark"] as const;
-const ACCENTS = ["blue", "purple", "pink", "orange", "green", "graphite"] as const;
+const ACCENTS = ["konkord", "blue", "purple", "pink", "orange", "green", "graphite"] as const;
 const DENSITIES = ["comfortable", "compact"] as const;
 const WIDTHS = ["small", "normal", "wide"] as const;
 
@@ -25,7 +25,7 @@ export interface Settings {
 
 export const DEFAULT_SETTINGS: Settings = {
   theme: "system",
-  accent: "blue",
+  accent: "konkord",
   density: "comfortable",
   width: "normal",
   showUrl: true,

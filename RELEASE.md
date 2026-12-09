@@ -12,21 +12,9 @@ How to publish Konkord Commander to the Chrome Web Store. Part 1 is done once; p
 
 ### Icons
 
-The store rejects an upload without a 128×128 icon, and `pnpm package` warns until there is one.
+Already done: the icons in `public/icons/` are made from the full-size logo in `branding/logo.png` and listed in `public/manifest.json`. The store rejects an upload without the 128×128 icon, and `pnpm package` warns if it goes missing.
 
-1. Add PNG icons at 16, 32, 48 and 128 px under `public/icons/`.
-2. Reference them in `public/manifest.json`:
-
-   ```json
-   "icons": {
-     "16": "icons/icon-16.png",
-     "32": "icons/icon-32.png",
-     "48": "icons/icon-48.png",
-     "128": "icons/icon-128.png"
-   },
-   ```
-
-   and the same set as `action.default_icon`.
+When the logo changes, replace `branding/logo.png` (square, transparent corners) and run `pnpm icons` (needs ImageMagick: `brew install imagemagick`). It writes 16, 32 and 48 px icons with the logo edge to edge for the toolbar, and the 128 px store icon with the logo at 96×96 and 16 px of transparent padding, as the Chrome Web Store asks. Use `branding/logo.png` for the store listing's images too.
 
 ### Store listing
 

@@ -45,6 +45,20 @@
   color-scheme: dark;
 }
 
+.bp-root[data-accent="konkord"] {
+  --bp-accent: #cc5a36;
+  --bp-accent-text: light-dark(#b4502d, #fcb98f);
+  --bp-bg: light-dark(rgba(251, 244, 239, 0.86), rgba(52, 32, 33, 0.9));
+  --bp-bg-solid: light-dark(#fbf4ef, #342021);
+  --bp-border: light-dark(rgba(52, 32, 33, 0.14), rgba(252, 185, 143, 0.16));
+  --bp-divider: light-dark(rgba(52, 32, 33, 0.1), rgba(252, 185, 143, 0.11));
+  --bp-text: light-dark(#2b1b1c, #fbefe8);
+  --bp-text-2: light-dark(rgba(52, 32, 33, 0.62), rgba(251, 239, 232, 0.62));
+  --bp-text-3: light-dark(rgba(52, 32, 33, 0.45), rgba(251, 239, 232, 0.44));
+  --bp-kbd-bg: light-dark(rgba(52, 32, 33, 0.07), rgba(252, 185, 143, 0.12));
+  --bp-ring: light-dark(rgba(52, 32, 33, 0.14), rgba(252, 185, 143, 0.16));
+}
+
 .bp-root[data-accent="purple"] {
   --bp-accent: #8a3ea0;
   --bp-accent-text: light-dark(#8a3ea0, #c38be0);
