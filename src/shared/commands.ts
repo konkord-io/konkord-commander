@@ -103,7 +103,9 @@ export function validateCommand(cmd: CommandConfig, others: CommandConfig[]): st
 
 /**
  * Turns whatever is stored into a list of well-formed commands, dropping
- * entries that are broken or whose prefix repeats an earlier one.
+ * entries that are broken or whose prefix repeats an earlier one. A saved
+ * shortcut that is no longer allowed (now reserved, or taken by an earlier
+ * command) is dropped on its own, so the command itself is kept.
  */
 export function normalizeCommands(raw: unknown): CommandConfig[] {
   if (!Array.isArray(raw)) return [];
@@ -118,7 +120,6 @@ export function normalizeCommands(raw: unknown): CommandConfig[] {
       label: typeof r.label === "string" ? r.label : r.prefix,
       type,
     };
-    if (isShortcut(r.shortcut)) cmd.shortcut = normalizeShortcut(r.shortcut);
     if (type === "github") {
       const g = (r.github ?? {}) as Record<string, unknown>;
       cmd.github = {
@@ -131,7 +132,12 @@ export function normalizeCommands(raw: unknown): CommandConfig[] {
         folderIds: Array.isArray(b.folderIds) ? b.folderIds.filter((f): f is string => typeof f === "string") : [],
       };
     }
-    if (validateCommand(cmd, out) === null) out.push(cmd);
+    if (validateCommand(cmd, out) !== null) continue;
+    if (isShortcut(r.shortcut)) {
+      const withShortcut = { ...cmd, shortcut: normalizeShortcut(r.shortcut) };
+      if (validateCommand(withShortcut, out) === null) cmd.shortcut = withShortcut.shortcut;
+    }
+    out.push(cmd);
   }
   return out;
 }

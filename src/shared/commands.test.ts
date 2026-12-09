@@ -59,4 +59,18 @@ describe("normalizeCommands", () => {
   it("returns an empty list for nothing stored", () => {
     expect(normalizeCommands(undefined)).toEqual([]);
   });
+
+  it("keeps a command whose saved shortcut is now reserved, without the shortcut", () => {
+    const [cmd] = normalizeCommands([{ ...gh("1", "ghl"), shortcut: "Shift+Meta+E" }]);
+    expect(cmd.prefix).toBe("ghl");
+    expect(cmd.shortcut).toBeUndefined();
+  });
+
+  it("keeps both commands when they share a shortcut, giving it to the first", () => {
+    const cmds = normalizeCommands([{ ...gh("1", "gha"), shortcut: "Meta+1" }, { ...gh("2", "ghl"), shortcut: "Meta+1" }]);
+    expect(cmds.map((c) => [c.prefix, c.shortcut])).toEqual([
+      ["gha", "Meta+1"],
+      ["ghl", undefined],
+    ]);
+  });
 });
