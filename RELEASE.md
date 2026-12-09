@@ -9,6 +9,42 @@
 5. Submit the first version as **Unlisted**, install it from the store, check it, then make it **Public**.
 6. Copy the listing's address (it ends in the extension ID) into `STORE_URL` in `website/docusaurus.config.ts` and into the store link in `website/docs/index.md`, so **Add to Chrome** and the Install section point to it.
 
+## Automated uploads (once)
+
+Pushing a `v*` tag runs `.github/workflows/release.yml`: it tests and packages, waits for your approval, then uploads the zip and submits it for review; it goes live as soon as Google approves. GitHub signs in to Google without a stored key (Workload Identity Federation), and only from the `chrome-web-store` environment of this repository.
+
+1. In the Google Cloud project, create the service account and let this repository's `chrome-web-store` environment act as it:
+
+   ```sh
+   PROJECT_ID=<your project id>
+   gcloud config set project $PROJECT_ID
+   gcloud services enable iamcredentials.googleapis.com sts.googleapis.com chromewebstore.googleapis.com
+   gcloud iam service-accounts create cws-publisher --display-name="Chrome Web Store publisher"
+   gcloud iam workload-identity-pools create github --location=global --display-name="GitHub Actions"
+   gcloud iam workload-identity-pools providers create-oidc konkord-commander \
+     --location=global --workload-identity-pool=github \
+     --issuer-uri=https://token.actions.githubusercontent.com \
+     --attribute-mapping="google.subject=assertion.sub,attribute.repository=assertion.repository,attribute.environment=assertion.environment" \
+     --attribute-condition="assertion.repository=='konkord-io/konkord-commander' && assertion.environment=='chrome-web-store'"
+   PROJECT_NUMBER=$(gcloud projects describe $PROJECT_ID --format='value(projectNumber)')
+   gcloud iam service-accounts add-iam-policy-binding cws-publisher@$PROJECT_ID.iam.gserviceaccount.com \
+     --role=roles/iam.workloadIdentityUser \
+     --member="principalSet://iam.googleapis.com/projects/$PROJECT_NUMBER/locations/global/workloadIdentityPools/github/attribute.repository/konkord-io/konkord-commander"
+   ```
+
+2. Developer dashboard → **Account**: add `cws-publisher@<project id>.iam.gserviceaccount.com` as the publisher's service account (one per publisher).
+3. GitHub → repository **Settings → Environments → New environment** `chrome-web-store`: tick **Required reviewers** and add yourself; under **Deployment branches and tags** allow only tags matching `v*`.
+4. In that environment, add these **variables** (not secrets; none of them grants access on its own):
+
+   | Variable | Value |
+   | --- | --- |
+   | `GCP_WORKLOAD_IDENTITY_PROVIDER` | `projects/<project number>/locations/global/workloadIdentityPools/github/providers/konkord-commander` |
+   | `GCP_SERVICE_ACCOUNT` | `cws-publisher@<project id>.iam.gserviceaccount.com` |
+   | `CWS_PUBLISHER_ID` | Dashboard → **Publisher → Settings** |
+   | `CWS_EXTENSION_ID` | The 32-letter ID on the item's **Package** tab |
+
+The API cannot create the store item, so this only works once the first version is in the store (step 5 above).
+
 ## Every release
 
 ```sh
@@ -19,15 +55,17 @@ pnpm package            # → release/konkord-commander-<version>.zip
 ```
 
 1. In a test Chrome profile, **Load unpacked** `release/build` and try the palette, `/tabs`, `/history`, a GitHub command and the settings page.
-2. Commit and tag:
+2. Commit and tag; the tag must be `v` plus the manifest version:
 
    ```sh
    git commit -am "Release 1.0.1" && git tag v1.0.1 && git push origin main v1.0.1
    ```
 
-3. Dashboard → item → **Package** → **Upload new package** → **Submit for review**.
+3. GitHub → **Actions → Release** → the run → **Review deployments** → approve `chrome-web-store`. The run uploads the zip and submits it for review; the version goes live when Google approves it.
 
-If a permission is added, update the Privacy tab and the table below first. If rejected, fix what the email names, raise the version, package and resubmit.
+Without the automation, upload `release/konkord-commander-<version>.zip` in the dashboard instead: item → **Package** → **Upload new package** → **Submit for review**.
+
+If a permission is added, update the Privacy tab and the table below first. If rejected, fix what the email names, raise the version, and release again with a new tag.
 
 ## Privacy answers
 
