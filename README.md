@@ -68,7 +68,7 @@ Open the settings with **⚙ Settings** in the palette footer, or right-click th
 - **Open with ↵:** same tab, new tab (the default) or new window. `⌘↵` and `⇧↵` follow it, and the palette footer shows what each key does.
 - **Show details** and **Show info:** hide the line under each title (URL or description) or the info on the right (folder, window, time, Private …) in every list. Hidden text is still searched.
 
-The **Backup** tab saves your settings, commands and favorites to a `.json` file, or loads them from one, for example on another computer. When you have GitHub tokens, **Export…** asks whether to put them in the file; they are stored there as plain text. **Import…** says what the file holds and replaces your settings, commands and favorites after you confirm. Tokens in the file replace yours; without them, the tokens you already have are kept for commands that are in the file.
+The **Backup/Restore** tab saves your settings, commands and favorites to a `.json` file, or loads them from one, for example on another computer. When you have GitHub tokens, **Export…** asks whether to put them in the file; they are stored there as plain text. **Import…** says what the file holds and replaces your settings, commands and favorites after you confirm. Tokens in the file replace yours; without them, the tokens you already have are kept for commands that are in the file.
 
 ## Build and load
 
