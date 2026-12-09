@@ -2,6 +2,7 @@ import { BUILTIN_PREFIXES, loadCommands, watchCommands, type CommandConfig, type
 import { parseQuery, type ParsedQuery } from "../../shared/query";
 import type { Provider } from "../../shared/types";
 import { createGithubProvider } from "../github/provider";
+import { createCustomSourceProvider } from "../custom/provider";
 import { bookmarksProvider, createBookmarksProvider } from "./bookmarks";
 import { CHROME_COMMANDS } from "../chrome-commands";
 import { aboutProvider } from "./about";
@@ -37,6 +38,9 @@ let commandInfos: CommandInfo[] = [];
 function toProvider(cmd: CommandConfig): Provider {
   if (cmd.type === "github") {
     return createGithubProvider(cmd);
+  }
+  if (cmd.type === "custom") {
+    return createCustomSourceProvider(cmd);
   }
   return createBookmarksProvider({
     id: cmd.id,

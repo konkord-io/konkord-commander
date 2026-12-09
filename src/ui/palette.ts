@@ -17,7 +17,7 @@ export interface PaletteHost {
   onClose(): void;
   openSettings?(): void;
   actions?(item: ResultItem): Promise<ActionDef[]>;
-  runAction?(item: ResultItem, actionId: string, value?: string, mode?: OpenMode): Promise<void>;
+  runAction?(item: ResultItem, actionId: string, value?: string, mode?: OpenMode): Promise<string | void>;
   commands?(): Promise<CommandInfo[]>;
 }
 
@@ -31,8 +31,8 @@ type View =
   | { kind: "results" }
   | { kind: "commands"; shown: CommandInfo[] }
   | { kind: "actions"; item: ResultItem; actions: ActionDef[]; shown: ActionDef[] }
-  | { kind: "prompt"; item: ResultItem; action: ActionDef; actions: ActionDef[] }
-  | { kind: "confirm"; item: ResultItem; action: ActionDef; actions: ActionDef[] }
+  | { kind: "prompt"; item: ResultItem; action: ActionDef; actions?: ActionDef[] }
+  | { kind: "confirm"; item: ResultItem; action: ActionDef; actions?: ActionDef[] }
   | { kind: "form"; item: ResultItem; action: ActionDef; actions?: ActionDef[]; form: BookmarkFormHandle };
 
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -41,7 +41,7 @@ const COPIED_CLOSE_MS = 600;
 const LOADING_DELAY_MS = 180;
 const SLOW_LOADING_MS = 2500;
 const SLOW_LOADING_TEXT = "Still loading… The first search downloads the full repo list, which takes a moment for large orgs.";
-const TYPE_LABELS: Record<CommandInfo["type"], string> = { bookmarks: "Bookmarks", github: "GitHub", tabs: "Built-in", history: "Built-in", about: "Built-in" };
+const TYPE_LABELS: Record<CommandInfo["type"], string> = { bookmarks: "Bookmarks", github: "GitHub", custom: "Custom", tabs: "Built-in", history: "Built-in", about: "Built-in" };
 
 const HINTS: Record<View["kind"], [string, string][]> = {
   results: [],
@@ -407,6 +407,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   let card: InfoCard | undefined;
   let loadingTimer: ReturnType<typeof setTimeout> | undefined;
   let hintsForActionRow = false;
+  let flashStatus: string | null = null;
 
   /**
    * Tells whether the selected result is an action row, such as "Create
@@ -484,7 +485,10 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
    */
   function select(index: number): void {
     const count = rowCount();
-    if (count === 0) return;
+    if (count === 0) {
+      if (view.kind === "results" && onActionRow() !== hintsForActionRow) setHints("results");
+      return;
+    }
     selected = (index + count) % count;
     const rows = list.querySelectorAll<HTMLElement>(".bp-row");
     for (const row of rows) row.removeAttribute("aria-selected");
@@ -523,7 +527,8 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     trimLongDetails(list, items);
     list.hidden = items.length === 0;
     const why = message ?? (emptyText && isEmptyQuery(input.value) ? emptyText : "No matches");
-    setStatus(items.length === 0 ? why : "");
+    setStatus(items.length === 0 ? why : (flashStatus ?? ""));
+    flashStatus = null;
     const keep = reselectId ? items.findIndex((i) => i.id === reselectId) : -1;
     reselectId = null;
     select(keep >= 0 ? keep : 0);
@@ -647,9 +652,12 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
 
   /**
    * Returns to the search results with the query that was there before the
-   * actions menu opened, and searches again so edits show up.
+   * actions menu opened, and searches again so edits show up. A flash
+   * message (such as what a custom source said about an action it ran)
+   * shows under the results once they are drawn.
    */
-  function showResults(reselect?: string): void {
+  function showResults(reselect?: string, flash?: string): void {
+    flashStatus = flash ?? null;
     clearForm();
     view = { kind: "results" };
     input.readOnly = false;
@@ -713,21 +721,21 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   }
 
   /**
-   * Starts an action from the menu: prompts and confirmations get their own
-   * view, Copy runs straight away, flashes "Copied" and closes, Open hands
-   * off and closes, and Run does its work while showing its busy label,
-   * then returns to the results with the same query.
+   * Starts an action for a result, from the ⌘K menu (actions is that menu,
+   * for going back to it) or from an action row in the results: prompts,
+   * confirmations and forms get their own view, Copy runs straight away,
+   * flashes "Copied" and closes, Open hands off and closes, and Run does its
+   * work while showing its busy label, then returns to the results with the
+   * same query and shows the message the provider returned, if any.
    */
-  async function chooseAction(action: ActionDef, mode: OpenMode = "current"): Promise<void> {
-    if (view.kind !== "actions") return;
-    const { item, actions } = view;
+  async function chooseAction(item: ResultItem, action: ActionDef, actions: ActionDef[] | undefined, mode: OpenMode = "current"): Promise<void> {
     if (action.kind === "run") {
       if (!host.runAction || busy) return;
       busy = true;
       setStatus(action.busyLabel ?? "Working…");
       try {
-        await host.runAction(item, action.id);
-        if (!closed) showResults(item.id);
+        const message = await host.runAction(item, action.id);
+        if (!closed) showResults(item.id, message || undefined);
       } catch (err) {
         setStatus((err as Error).message, true);
       } finally {
@@ -865,15 +873,16 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   /**
    * Opens what an action row in the results stands for, such as "Create
    * new bookmark": asks the provider for the row's actions and starts the
-   * one the row names, instead of opening a page.
+   * one the row names (a form, a confirmation, or an open, copy or run
+   * action), instead of opening a page.
    */
-  async function startRowAction(item: ResultItem): Promise<void> {
+  async function startRowAction(item: ResultItem, mode: OpenMode): Promise<void> {
     if (!host.actions || !live) return;
     savedQuery = input.value;
     try {
       const actions = await host.actions(item);
       const action = actions.find((a) => a.id === item.actionId);
-      if (!closed && action?.kind === "form") showForm(item, action);
+      if (!closed && action) await chooseAction(item, action, undefined, mode);
     } catch (err) {
       setStatus((err as Error).message, true);
     }
@@ -888,8 +897,8 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     const { item, action } = view;
     busy = true;
     try {
-      await host.runAction(item, action.id, view.kind === "prompt" ? input.value : undefined);
-      if (!closed) showResults(action.removesItem ? undefined : item.id);
+      const message = await host.runAction(item, action.id, view.kind === "prompt" ? input.value : undefined);
+      if (!closed) showResults(action.removesItem ? undefined : item.id, message || undefined);
     } catch (err) {
       setStatus((err as Error).message, true);
     } finally {
@@ -904,7 +913,8 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
    */
   function back(): void {
     if (view.kind === "prompt" || view.kind === "confirm") {
-      void showActions(view.item, view.actions);
+      if (view.actions) void showActions(view.item, view.actions);
+      else showResults(view.item.id);
     } else if (view.kind === "form") {
       input.focus({ preventScroll: true });
       if (view.actions) void showActions(view.item, view.actions);
@@ -924,10 +934,10 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
    * picks a "/" command, or chooses an action or confirms.
    */
   function activate(index: number, e: KeyboardEvent | MouseEvent): void {
-    if (view.kind === "results" && items[index]?.actionId) void startRowAction(items[index]);
+    if (view.kind === "results" && items[index]?.actionId) void startRowAction(items[index], modeFromEvent(e, settings.openMode));
     else if (view.kind === "results") void openItem(index, modeFromEvent(e, settings.openMode));
     else if (view.kind === "commands") completeCommand(view.shown[index]);
-    else if (view.kind === "actions" && view.shown[index]) void chooseAction(view.shown[index], modeFromEvent(e, settings.openMode));
+    else if (view.kind === "actions" && view.shown[index]) void chooseAction(view.item, view.shown[index], view.actions, modeFromEvent(e, settings.openMode));
     else if (view.kind === "confirm") void submitAction();
   }
 

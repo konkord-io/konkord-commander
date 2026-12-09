@@ -1,5 +1,5 @@
 import { loadFavorites, setFavorite, type Favorite } from "../shared/favorites";
-import type { ActionDef, OpenContext, Provider, ResultItem } from "../shared/types";
+import type { ActionDef, OpenContext, Provider, ResultItem, SearchResult } from "../shared/types";
 
 export const FAVORITES_GROUP = "Favorites";
 export const FAVORITE_ACTION_ID = "favorite";
@@ -39,15 +39,16 @@ function inMarkedOrder(rows: ResultItem[], favorites: Favorite[]): ResultItem[] 
 
 /**
  * Runs a search and arranges its results around the favorites (see
- * arrangeFavorites).
+ * arrangeFavorites), passing on the provider's message for an empty list.
  */
-export async function searchWithFavorites(provider: Provider, query: string, limit: number, ctx: OpenContext): Promise<ResultItem[]> {
+export async function searchWithFavorites(provider: Provider, query: string, limit: number, ctx: OpenContext): Promise<SearchResult> {
   const emptyQuery = query.trim() === "";
-  const [items, favorites] = await Promise.all([provider.search(query, limit, ctx), loadFavorites()]);
-  if (favorites.length === 0) return items;
+  const [found, favorites] = await Promise.all([provider.search(query, limit, ctx), loadFavorites()]);
+  const { items, message } = Array.isArray(found) ? { items: found, message: undefined } : found;
+  if (favorites.length === 0) return { items, message };
   const keys = new Set(favorites.map((f) => f.key));
   const favRows = emptyQuery && provider.favorites ? inMarkedOrder(await provider.favorites(favorites, limit, ctx), favorites).slice(0, limit) : [];
-  return arrangeFavorites(items, favRows, keys, emptyQuery);
+  return { items: arrangeFavorites(items, favRows, keys, emptyQuery), message };
 }
 
 /**

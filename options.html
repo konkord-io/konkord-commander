@@ -118,6 +118,7 @@
             <div class="opt-segmented" role="radiogroup" aria-label="Searches" id="cmd-type">
               <label><input type="radio" name="type" value="github" />GitHub repos</label>
               <label><input type="radio" name="type" value="bookmarks" />Bookmark folders</label>
+              <label><input type="radio" name="type" value="custom" />Custom source</label>
             </div>
           </div>
           <div class="opt-group-label">Command</div>
@@ -200,6 +201,23 @@
                 <label><input type="radio" name="bmLayout" value="flat" />Flat list</label>
                 <label><input type="radio" name="bmLayout" value="grouped" />Grouped by folder</label>
               </div>
+            </div>
+          </div>
+          <div data-type="custom">
+            <div class="opt-group-label">Custom source</div>
+            <div class="opt-row">
+              <span class="opt-text">
+                <label class="opt-label" for="cmd-source-url">Address</label>
+                <span class="opt-note">A Konkord Commander compatible endpoint. Saving asks Chrome for access to its site.</span>
+              </span>
+              <input id="cmd-source-url" class="opt-input opt-wide" type="url" autocomplete="off" spellcheck="false" placeholder="https://ops.acme.test/konkord" />
+            </div>
+            <div class="opt-row">
+              <span class="opt-text">
+                <label class="opt-label" for="cmd-source-token">Token</label>
+                <span class="opt-note">Sent as a Bearer token, only to the source's own site. Stays on this computer. Leave empty if none is needed.</span>
+              </span>
+              <input id="cmd-source-token" class="opt-input opt-wide" type="password" autocomplete="off" spellcheck="false" />
             </div>
           </div>
           <div class="opt-row opt-actions">

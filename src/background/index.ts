@@ -1,4 +1,4 @@
-import type { ActionsResponse, CommandsResponse, OpenContext, RequestMessage, SearchResponse } from "../shared/types";
+import type { ActionsResponse, CommandsResponse, OpenContext, RequestMessage, RunActionResponse, SearchResponse } from "../shared/types";
 import { CLOSE_OVERLAY, QUERY_KEY } from "../shared/messaging";
 import { readKey } from "../shared/storage";
 import { loadSettings, PALETTE_WIDTH_PX } from "../shared/settings";
@@ -137,7 +137,7 @@ async function lockLocalStorage(): Promise<void> {
 async function handleMessage(
   msg: RequestMessage,
   sender: chrome.runtime.MessageSender,
-): Promise<SearchResponse | ActionsResponse | CommandsResponse | { ok: true }> {
+): Promise<SearchResponse | ActionsResponse | CommandsResponse | RunActionResponse> {
   const ctx: OpenContext = ("ctx" in msg && msg.ctx) || { tabId: sender.tab?.id };
   if (msg.type === "openOptions") {
     await chrome.runtime.openOptionsPage();
@@ -161,8 +161,8 @@ async function handleMessage(
   if (msg.type === "runAction") {
     const provider = await getProvider(msg.item.providerId);
     if (!provider?.runAction) throw new Error("This result has no actions");
-    await provider.runAction(msg.item, msg.actionId, msg.value, msg.mode, ctx);
-    return { ok: true };
+    const message = await provider.runAction(msg.item, msg.actionId, msg.value, msg.mode, ctx);
+    return message ? { ok: true, message } : { ok: true };
   }
   if (msg.type === "search") {
     const { provider, rest, unknownPrefix } = await resolveQuery(msg.query);
@@ -176,7 +176,7 @@ async function handleMessage(
         items: [],
       };
     }
-    const items = await searchWithFavorites(provider, rest, RESULT_LIMIT, ctx);
+    const { items, message } = await searchWithFavorites(provider, rest, RESULT_LIMIT, ctx);
     return {
       seq: msg.seq,
       providerId: provider.id,
@@ -186,6 +186,7 @@ async function handleMessage(
       enterLabel: provider.enterLabel,
       card: provider.card,
       items,
+      ...(message ? { message } : {}),
     };
   }
   const provider = await getProvider(msg.item.providerId);

@@ -6,6 +6,7 @@ import {
   parseOwners,
   saveCommands,
   shortcutProblem,
+  sourceHostPattern,
   validateCommand,
   watchCommands,
   type CommandConfig,
@@ -35,6 +36,8 @@ import { IS_MAC } from "../shared/platform";
 import { formatShortcut, shortcutFromEvent } from "../shared/shortcut";
 import { el } from "../shared/dom";
 import { button, byId } from "./dom";
+import { SOURCE_TOKEN_OWNER, sourceFetch } from "../background/custom/provider";
+import { parseDiscovery } from "../background/custom/protocol";
 
 interface OrgRow {
   owner: string;
@@ -53,6 +56,7 @@ let deviceRun = 0;
 let shortcut: string | undefined;
 let recording = false;
 let folderNames = new Map<string, string>();
+const TYPE_TITLES: Record<CommandType, string> = { github: "GitHub command", bookmarks: "Bookmark command", custom: "Custom source command" };
 const suggestionCache = new Map<string, Promise<string[]>>();
 
 /**
@@ -74,6 +78,7 @@ function describe(cmd: CommandConfig): string {
     const note = missing.length ? ` · needs a token for ${missing.join(", ")}` : "";
     return `GitHub · ${cmd.github?.owners.join(", ") ?? ""}${note}`;
   }
+  if (cmd.type === "custom") return `Custom source · ${cmd.custom?.url ?? ""}`;
   const names = (cmd.bookmarks?.folderIds ?? []).map((id) => folderNames.get(id) ?? "Missing folder");
   return `Bookmarks · ${names.join(", ")}`;
 }
@@ -468,7 +473,9 @@ async function openEditor(cmd: CommandConfig | null): Promise<void> {
   for (const radio of form.querySelectorAll<HTMLInputElement>("input[name=type]")) radio.checked = radio.value === draft.type;
   byId("cmd-type").hidden = !!cmd;
   form.querySelector("details.opt-help")?.removeAttribute("open");
-  byId("cmd-title").textContent = !cmd ? "New command" : cmd.type === "github" ? "GitHub command" : "Bookmark command";
+  byId("cmd-title").textContent = !cmd ? "New command" : TYPE_TITLES[cmd.type];
+  byId<HTMLInputElement>("cmd-source-url").value = draft.custom?.url ?? "";
+  byId<HTMLInputElement>("cmd-source-token").value = saved[SOURCE_TOKEN_OWNER]?.token ?? "";
   shortcut = draft.shortcut;
   stopRecording();
   renderRows();
@@ -565,6 +572,8 @@ function readDraft(): CommandConfig {
       refresh,
       includeArchived: byId<HTMLInputElement>("cmd-archived").checked,
     };
+  } else if (type === "custom") {
+    cmd.custom = { url: byId<HTMLInputElement>("cmd-source-url").value.trim() };
   } else {
     const checked = byId("cmd-folders").querySelectorAll<HTMLInputElement>("input:checked:not(:disabled)");
     cmd.bookmarks = {
@@ -595,6 +604,26 @@ async function checkRows(): Promise<string | null> {
 }
 
 /**
+ * Checks a custom source before saving: asks Chrome for access to its site
+ * (first, while the click still counts as the user's), then fetches its
+ * discovery response with the token. Names the command after the source
+ * when no name was given. Returns a problem to show, or null.
+ */
+async function checkSource(cmd: CommandConfig): Promise<string | null> {
+  const url = cmd.custom?.url ?? "";
+  const granted = await chrome.permissions.request({ origins: [sourceHostPattern(url)] }).catch(() => false);
+  if (!granted) return `Konkord Commander needs access to ${new URL(url).host} to reach the source.`;
+  const token = byId<HTMLInputElement>("cmd-source-token").value.trim();
+  try {
+    const discovery = parseDiscovery(await sourceFetch(url, token, "The source"), url);
+    if (!byId<HTMLInputElement>("cmd-label").value.trim() && discovery.name) cmd.label = discovery.name;
+    return null;
+  } catch (err) {
+    return (err as Error).message;
+  }
+}
+
+/**
  * Validates and saves the command in the editor, together with the token
  * of each of its orgs, and drops its cached repo lists so they are fetched
  * again with those tokens.
@@ -604,7 +633,7 @@ async function submit(e: SubmitEvent): Promise<void> {
   const error = byId("cmd-error");
   const cmd = readDraft();
   if (!cmd.label) cmd.label = cmd.prefix;
-  const problem = validateCommand(cmd, commands) ?? (cmd.type === "github" ? await checkRows() : null);
+  const problem = validateCommand(cmd, commands) ?? (cmd.type === "github" ? await checkRows() : cmd.type === "custom" ? await checkSource(cmd) : null);
   if (problem) {
     error.textContent = problem;
     return;
@@ -614,9 +643,11 @@ async function submit(e: SubmitEvent): Promise<void> {
   if (cmd.type === "github") {
     for (const row of rows) if (row.owner.trim() && row.token) tokens[cleanOwner(row.owner)] = row.token;
   }
+  const sourceToken = byId<HTMLInputElement>("cmd-source-token").value.trim();
+  if (cmd.type === "custom" && sourceToken) tokens[SOURCE_TOKEN_OWNER] = { token: sourceToken, login: "", method: "token" };
   const next = editing ? commands.map((c) => (c.id === cmd.id ? cmd : c)) : [...commands, cmd];
   await saveCommands(next);
-  if (cmd.type === "github") {
+  if (Object.keys(tokens).length) {
     await saveCommandTokens(cmd.id, tokens);
   } else {
     await removeCommandTokens(cmd.id);

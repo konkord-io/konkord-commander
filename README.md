@@ -57,6 +57,10 @@ Each org or user in a GitHub command has its own token, so orgs that need differ
 - **Paste a token:** a classic token with the `repo` and `read:org` scopes, or a fine-grained token with read access to repository metadata. For orgs with SAML single sign-on, authorize the token for each org on GitHub. If you don't, the palette shows the link to do it.
 - **Sign in with GitHub:** uses GitHub's device flow and appears once `GITHUB_CLIENT_ID` in `src/shared/github-api.ts` is set to the client ID of an OAuth App that has **Enable Device Flow** turned on. The first sign-in asks for access to `github.com`, because the sign-in endpoints don't allow cross-origin calls. The REST API does, so tokens need no extra permission.
 
+### Custom sources
+
+A **Custom source** command searches your own service through a small JSON protocol. Give it the service's address and, if it needs one, a token (sent as a Bearer token, only to that site, and kept on this computer). Saving asks Chrome for access to the site and checks that the source answers. The source can add general actions on top (open a page, copy text, or call the source), group its results, and give each result its own `⌘K` actions. See [docs/custom-source.md](docs/custom-source.md) for the protocol, and run `node examples/custom-source/server.mjs` for a working example.
+
 ## Settings
 
 Open the settings with **⚙ Settings** in the palette footer, or right-click the toolbar icon and choose **Options**. They sync with your Chrome profile and apply immediately, even to an open palette.

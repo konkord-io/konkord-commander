@@ -1,7 +1,7 @@
 import { syncStore } from "./storage";
 import { isShortcut, normalizeShortcut, reservedReason } from "./shortcut";
 
-const COMMAND_TYPES = ["bookmarks", "github"] as const;
+const COMMAND_TYPES = ["bookmarks", "github", "custom"] as const;
 export type CommandType = (typeof COMMAND_TYPES)[number];
 
 export interface BookmarksCommandOptions {
@@ -33,6 +33,36 @@ export function refreshMs(interval: RefreshInterval | undefined): number {
   return REFRESH_MS[interval ?? DEFAULT_REFRESH];
 }
 
+export interface CustomCommandOptions {
+  url: string;
+}
+
+/**
+ * Checks a custom source's address: an https URL, or http only on this
+ * computer (localhost) for trying out a source while building
+ * it. Returns a problem to show, or null.
+ */
+export function sourceUrlProblem(url: string): string | null {
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return "Enter the source's full address, such as https://ops.acme.test/konkord.";
+  }
+  const local = parsed.hostname === "localhost";
+  if (parsed.protocol === "https:" || (parsed.protocol === "http:" && local)) return null;
+  return "The source must use https (http is allowed only for localhost).";
+}
+
+/**
+ * Gives the site-access pattern Chrome asks permission for to reach a
+ * custom source, such as https://ops.acme.test/* (any port).
+ */
+export function sourceHostPattern(url: string): string {
+  const parsed = new URL(url);
+  return `${parsed.protocol}//${parsed.hostname}/*`;
+}
+
 export interface CommandConfig {
   id: string;
   prefix: string;
@@ -40,6 +70,7 @@ export interface CommandConfig {
   type: CommandType;
   bookmarks?: BookmarksCommandOptions;
   github?: GithubCommandOptions;
+  custom?: CustomCommandOptions;
   shortcut?: string;
 }
 
@@ -122,6 +153,7 @@ export function validateCommand(cmd: CommandConfig, others: CommandConfig[]): st
   if (cmd.type === "bookmarks" && !cmd.bookmarks?.folderIds.length) {
     return "Choose at least one bookmark folder.";
   }
+  if (cmd.type === "custom") return sourceUrlProblem(cmd.custom?.url ?? "");
   return null;
 }
 
@@ -151,6 +183,9 @@ export function normalizeCommands(raw: unknown): CommandConfig[] {
         refresh: REFRESH_INTERVALS.includes(g.refresh as RefreshInterval) ? (g.refresh as RefreshInterval) : DEFAULT_REFRESH,
         includeArchived: g.includeArchived === true,
       };
+    } else if (type === "custom") {
+      const c = (r.custom ?? {}) as Record<string, unknown>;
+      cmd.custom = { url: typeof c.url === "string" ? c.url.trim() : "" };
     } else {
       const b = (r.bookmarks ?? {}) as Record<string, unknown>;
       cmd.bookmarks = {

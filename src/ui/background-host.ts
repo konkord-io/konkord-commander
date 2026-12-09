@@ -1,5 +1,5 @@
 import { request } from "../shared/messaging";
-import type { ActionsResponse, CommandsResponse, OpenContext, SearchResponse } from "../shared/types";
+import type { ActionsResponse, CommandsResponse, OpenContext, RunActionResponse, SearchResponse } from "../shared/types";
 import css from "./palette.css?inline";
 import type { PaletteHost } from "./palette";
 
@@ -19,9 +19,8 @@ export function backgroundHost(
       await request({ type: "open", item, mode, ctx });
     },
     actions: async (item) => (await request<ActionsResponse>({ type: "actions", item, ctx })).actions,
-    runAction: async (item, actionId, value, mode) => {
-      await request({ type: "runAction", item, actionId, value, mode, ctx });
-    },
+    runAction: async (item, actionId, value, mode) =>
+      (await request<RunActionResponse>({ type: "runAction", item, actionId, value, mode, ctx })).message,
     commands: async () => (await request<CommandsResponse>({ type: "commands" })).commands,
     openSettings: () => void request({ type: "openOptions" }),
   };
