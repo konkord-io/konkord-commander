@@ -2,6 +2,10 @@
 
 A Chrome extension that opens a Finder/Spotlight-style command palette on top of any page. Search bookmarks, open tabs, history, GitHub repos and your own services, and act on them without leaving the keyboard. Press `⌘⇧K` (`Ctrl+Shift+K`) to open it.
 
+![Konkord Commander searching bookmarks on top of a web page](website/static/img/screens/hero.png)
+
+Website and docs: [commander.konkord.io](https://commander.konkord.io)
+
 ## Documentation
 
 The user guide lives in the documentation site in [`website/`](website/):
