@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_SETTINGS, normalizeSettings, resolveOpenMode } from "./settings";
+import { appearanceDefaults, DEFAULT_SETTINGS, normalizeSettings, resolveOpenMode } from "./settings";
 
 describe("normalizeSettings", () => {
   it("returns the defaults for nothing stored", () => {
@@ -29,6 +29,15 @@ describe("normalizeSettings", () => {
 
   it("replaces invalid or missing fields with defaults", () => {
     expect(normalizeSettings({ theme: "neon", accent: 3, showUrl: "no", openMode: "popup" })).toEqual(DEFAULT_SETTINGS);
+  });
+});
+
+describe("appearanceDefaults", () => {
+  it("covers the look of the palette but not the Results settings", () => {
+    const d = appearanceDefaults();
+    expect(d).toMatchObject({ theme: "system", accent: "konkord", blurPage: true, dimPage: 60, transparency: 15 });
+    expect(d).not.toHaveProperty("openMode");
+    expect(d).not.toHaveProperty("showUrl");
   });
 });
 

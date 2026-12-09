@@ -26,6 +26,16 @@ export interface Settings {
   transparency: number;
 }
 
+export const APPEARANCE_KEYS = ["theme", "accent", "density", "width", "blurPage", "dimPage", "transparency"] as const;
+
+/**
+ * Picks the default value of every Appearance setting, for the Reset to
+ * defaults button; Results settings are left out.
+ */
+export function appearanceDefaults(): Partial<Settings> {
+  return Object.fromEntries(APPEARANCE_KEYS.map((k) => [k, DEFAULT_SETTINGS[k]])) as Partial<Settings>;
+}
+
 export const DIM_MAX = 90;
 export const TRANSPARENCY_MAX = 60;
 

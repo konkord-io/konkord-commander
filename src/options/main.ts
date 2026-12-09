@@ -3,7 +3,7 @@ import "./options.css";
 import "./editor.css";
 import { createPalette, resultHints, type PaletteHandle } from "../ui/palette";
 import { faviconUrl } from "../shared/favicon";
-import { loadSettings, saveSettings, watchSettings, type Settings } from "../shared/settings";
+import { appearanceDefaults, loadSettings, saveSettings, watchSettings, type Settings } from "../shared/settings";
 import type { ResultItem, SearchResponse } from "../shared/types";
 import { initCommands } from "./commands";
 import { initTabs } from "./tabs";
@@ -85,6 +85,11 @@ function wireControls(): void {
     const key = input.dataset.setting as keyof Settings;
     input.addEventListener("change", () => void saveSettings({ [key]: input.checked } as Partial<Settings>));
   }
+  document.getElementById("reset-appearance")?.addEventListener("click", () => {
+    if (confirm("Reset theme, colour, density, width, blur, dimming and transparency to their defaults?")) {
+      void saveSettings(appearanceDefaults());
+    }
+  });
   for (const input of document.querySelectorAll<HTMLInputElement>("input[type=range][data-setting]")) {
     const key = input.dataset.setting as keyof Settings;
     input.addEventListener("input", () => {
