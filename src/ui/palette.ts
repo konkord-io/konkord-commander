@@ -3,7 +3,7 @@ import { rankByFields, splitTerms } from "../shared/fuzzy";
 import { el } from "../shared/dom";
 import { IS_MAC, MOD_LABEL } from "../shared/platform";
 import { formatShortcut, shortcutFromEvent } from "../shared/shortcut";
-import { applySettingsTo, OPEN_MODE_LABELS, resolveOpenMode, type Settings } from "../shared/settings";
+import { applySettingsTo, nextRowLayout, OPEN_MODE_LABELS, resolveOpenMode, saveSettings, type Settings } from "../shared/settings";
 import type { ActionDef, InfoCard, OpenMode, ResultItem, SearchResponse } from "../shared/types";
 import logoUrl from "./logo.png?inline";
 import { createBookmarkForm, type BookmarkFormHandle } from "./bookmark-form";
@@ -300,6 +300,16 @@ export function resultHints(base: OpenMode): [string, string][] {
     [`${MOD_LABEL}K`, "Actions"],
     ["esc", "Close"],
   ];
+}
+
+/**
+ * Tells whether a key event is the platform's ⌘. / Ctrl+. chord that cycles
+ * the row layout between title only, with description, with both and with
+ * info.
+ */
+function isLayoutChord(e: KeyboardEvent): boolean {
+  const mod = IS_MAC ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey;
+  return mod && !e.altKey && !e.shiftKey && e.key === ".";
 }
 
 /**
@@ -987,6 +997,9 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
       e.preventDefault();
       if (view.kind === "results" && items[selected]?.favoriteKey) void toggleFavorite(items[selected]);
       else if (view.kind === "actions" && view.item.favoriteKey) void toggleFavorite(view.item);
+    } else if (isLayoutChord(e) && live) {
+      e.preventDefault();
+      cycleRowLayout();
     } else if (isActionsChord(e) && live) {
       e.preventDefault();
       if (view.kind === "results" && items[selected] && !onActionRow()) void showActions(items[selected]);
@@ -1050,6 +1063,21 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
       if (!closed && view.kind === "commands") showCommands();
     })
     .catch(() => {});
+
+  /**
+   * Moves to the next row layout: shows it at once, names it in the status
+   * line for a moment, and saves Show details and Show info so the options
+   * page and other tabs follow.
+   */
+  function cycleRowLayout(): void {
+    const { change, label } = nextRowLayout(settings);
+    applySettings({ ...settings, ...change });
+    setStatus(label);
+    window.setTimeout(() => {
+      if (!closed && status.textContent === label) setStatus("");
+    }, 1500);
+    void saveSettings(change);
+  }
 
   /**
    * Applies changed settings to the open palette, so theme, density and the

@@ -36,6 +36,26 @@ export function appearanceDefaults(): Partial<Settings> {
   return Object.fromEntries(APPEARANCE_KEYS.map((k) => [k, DEFAULT_SETTINGS[k]])) as Partial<Settings>;
 }
 
+const ROW_LAYOUTS: { showUrl: boolean; showFolder: boolean; label: string }[] = [
+  { showUrl: false, showFolder: false, label: "Title only" },
+  { showUrl: true, showFolder: false, label: "Title and description" },
+  { showUrl: true, showFolder: true, label: "Title, description and info" },
+  { showUrl: false, showFolder: true, label: "Title and info" },
+];
+
+/**
+ * Steps Show details and Show info to the next of the four row layouts, in
+ * the order the ⌘. shortcut cycles them, and names the new layout.
+ */
+export function nextRowLayout(settings: Pick<Settings, "showUrl" | "showFolder">): {
+  change: Pick<Settings, "showUrl" | "showFolder">;
+  label: string;
+} {
+  const at = ROW_LAYOUTS.findIndex((l) => l.showUrl === settings.showUrl && l.showFolder === settings.showFolder);
+  const next = ROW_LAYOUTS[(at + 1) % ROW_LAYOUTS.length];
+  return { change: { showUrl: next.showUrl, showFolder: next.showFolder }, label: next.label };
+}
+
 export const DIM_MAX = 90;
 export const TRANSPARENCY_MAX = 60;
 

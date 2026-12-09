@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { appearanceDefaults, DEFAULT_SETTINGS, normalizeSettings, resolveOpenMode } from "./settings";
+import { appearanceDefaults, DEFAULT_SETTINGS, nextRowLayout, normalizeSettings, resolveOpenMode } from "./settings";
 
 describe("normalizeSettings", () => {
   it("returns the defaults for nothing stored", () => {
@@ -29,6 +29,20 @@ describe("normalizeSettings", () => {
 
   it("replaces invalid or missing fields with defaults", () => {
     expect(normalizeSettings({ theme: "neon", accent: 3, showUrl: "no", openMode: "popup" })).toEqual(DEFAULT_SETTINGS);
+  });
+});
+
+describe("nextRowLayout", () => {
+  it("cycles title only, description, description and info, info", () => {
+    let state = { showUrl: false, showFolder: false };
+    const labels: string[] = [];
+    for (let i = 0; i < 4; i++) {
+      const { change, label } = nextRowLayout(state);
+      labels.push(label);
+      state = change;
+    }
+    expect(labels).toEqual(["Title and description", "Title, description and info", "Title and info", "Title only"]);
+    expect(state).toEqual({ showUrl: false, showFolder: false });
   });
 });
 

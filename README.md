@@ -72,7 +72,7 @@ Open the settings with **⚙ Settings** in the palette footer, or right-click th
 - **Transparency:** how much of the page shows through the palette, from 0% (solid) to 60%; 15% by default.
 - **Width:** small, normal or wide palette. **Reset to defaults** at the bottom of Appearance puts theme, colour, density, width, blur, dimming and transparency back, after asking. Long folder paths on the right wrap onto two lines and drop the leading "Bookmarks bar" when they still do not fit.
 - **Open with ↵:** same tab, new tab (the default) or new window. `⌘↵` and `⇧↵` follow it, and the palette footer shows what each key does.
-- **Show details** and **Show info:** hide the line under each title (URL or description) or the info on the right (folder, window, time, Private …) in every list. Hidden text is still searched.
+- **Show details** and **Show info:** hide the line under each title (URL or description) or the info on the right (folder, window, time, Private …) in every list. Hidden text is still searched. Press `⌘.` (Ctrl+. elsewhere) in the palette to cycle title only → title and description → title, description and info → title and info; each press saves the settings.
 
 The **Export/Import** tab saves your settings, commands and favorites to a `.json` file, or loads them from one, for example on another computer. When you have GitHub tokens, **Export…** asks whether to put them in the file; they are stored there as plain text. **Import…** says what the file holds and replaces your settings, commands and favorites after you confirm. Tokens in the file replace yours; without them, the tokens you already have are kept for commands that are in the file.
 
