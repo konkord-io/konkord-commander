@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { normalizeCommands, parseOwners, validateCommand, type CommandConfig } from "./commands";
+import { normalizeCommands, parseOwners, refreshMs, validateCommand, type CommandConfig } from "./commands";
 
 /**
  * Builds a valid GitHub command with the given id and prefix.
  */
 function gh(id: string, prefix: string, owners = ["acme"]): CommandConfig {
-  return { id, prefix, label: prefix, type: "github", github: { owners } };
+  return { id, prefix, label: prefix, type: "github", github: { owners, refresh: "hour" } };
 }
 
 describe("parseOwners", () => {
@@ -35,6 +35,22 @@ describe("validateCommand", () => {
 });
 
 describe("normalizeCommands", () => {
+  it("defaults the repo list update to hourly and keeps a valid choice", () => {
+    const raw = [
+      { id: "a", prefix: "gha", label: "A", type: "github", github: { owners: ["acme"] } },
+      { id: "b", prefix: "ghb", label: "B", type: "github", github: { owners: ["acme"], refresh: "week" } },
+      { id: "c", prefix: "ghc", label: "C", type: "github", github: { owners: ["acme"], refresh: "minute" } },
+    ];
+    expect(normalizeCommands(raw).map((c) => c.github?.refresh)).toEqual(["hour", "week", "hour"]);
+  });
+
+  it("turns the choice into a refresh age", () => {
+    expect(refreshMs("hour")).toBe(3_600_000);
+    expect(refreshMs("day")).toBe(86_400_000);
+    expect(refreshMs("week")).toBe(604_800_000);
+    expect(refreshMs(undefined)).toBe(3_600_000);
+  });
+
   it("keeps valid commands and drops broken ones and repeated prefixes", () => {
     const raw = [gh("1", "gha"), { id: "x", prefix: "nope", type: "mystery" }, gh("2", "gha"), gh("3", "ghk", ["konkord-io"])];
     expect(normalizeCommands(raw).map((c) => c.id)).toEqual(["1", "3"]);

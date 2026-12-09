@@ -134,6 +134,17 @@
                 </span>
               </div>
             </div>
+            <div class="opt-row">
+              <span class="opt-text">
+                <span class="opt-label" id="cmd-refresh-l">Update repo list</span>
+                <span class="opt-note">Searches use the list saved on this computer. Once it is older than this, the next search fetches a fresh one in the background. Saving the command always fetches a fresh list.</span>
+              </span>
+              <div class="opt-segmented" role="radiogroup" aria-labelledby="cmd-refresh-l" id="cmd-refresh">
+                <label><input type="radio" name="refresh" value="hour" />Hourly</label>
+                <label><input type="radio" name="refresh" value="day" />Daily</label>
+                <label><input type="radio" name="refresh" value="week" />Weekly</label>
+              </div>
+            </div>
           </div>
           <div data-type="bookmarks">
             <div class="opt-row opt-row-stack">

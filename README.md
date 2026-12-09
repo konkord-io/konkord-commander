@@ -32,7 +32,7 @@ Commands search one source each. You set them up yourself in **Settings → Comm
 
 Type `/` in the palette to list your commands. Keep typing to filter them, then press `tab` or `↵` to pick one. A query such as `/gha porter` searches straight away. Results with no prefix still come from all bookmarks.
 
-In a GitHub command, `↵` opens the repo page. `⌘K` opens its issues, pull requests or Actions, or copies its SSH or HTTPS clone URL, repo URL or `owner/name`. Before you type, a command lists the repos you recently opened through it. Repo lists are cached on this computer and refreshed in the background after 15 minutes. Saving a command clears its cache.
+In a GitHub command, `↵` opens the repo page. `⌘K` opens its issues, pull requests or Actions, or copies its SSH or HTTPS clone URL, repo URL or `owner/name`. Before you type, a command lists the repos you recently opened through it. Repo lists are cached on this computer. Each GitHub command has an **Update repo list** setting (every hour, the default; every day; or every week): once the cached list is older than that, the next search fetches a fresh one in the background. Saving a command clears its cache.
 
 ### GitHub tokens
 

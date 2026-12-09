@@ -216,12 +216,12 @@
   user-select: none;
 }
 
-.bp-root[data-show-url="false"] .bp-row {
+.bp-root[data-show-url="false"] .bp-row:not(.bp-plain) {
   height: var(--bp-row-h-single);
 }
 
-.bp-root[data-show-url="false"] .bp-sub,
-.bp-root[data-show-folder="false"] .bp-detail {
+.bp-root[data-show-url="false"] .bp-row:not(.bp-plain) .bp-sub,
+.bp-root[data-show-folder="false"] .bp-row:not(.bp-plain) .bp-detail {
   display: none;
 }
 

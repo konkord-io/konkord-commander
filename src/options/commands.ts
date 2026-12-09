@@ -1,5 +1,6 @@
 import { clearRepoCache } from "../background/github/repos";
 import {
+  DEFAULT_REFRESH,
   loadCommands,
   newCommandId,
   parseOwners,
@@ -8,6 +9,7 @@ import {
   watchCommands,
   type CommandConfig,
   type CommandType,
+  type RefreshInterval,
 } from "../shared/commands";
 import {
   DEVICE_FLOW_PERMISSIONS,
@@ -407,7 +409,9 @@ async function openEditor(cmd: CommandConfig | null): Promise<void> {
   const saved: OwnerTokens = cmd ? await loadCommandTokens(cmd.id) : {};
   rows = (cmd?.github?.owners ?? []).map((o) => newRow(o, saved[o.toLowerCase()] ?? null));
   const form = byId<HTMLFormElement>("command-editor");
-  const draft: CommandConfig = cmd ?? { id: "", prefix: "", label: "", type: "github", github: { owners: [] } };
+  const draft: CommandConfig = cmd ?? { id: "", prefix: "", label: "", type: "github", github: { owners: [], refresh: DEFAULT_REFRESH } };
+  const refresh = draft.github?.refresh ?? DEFAULT_REFRESH;
+  for (const radio of form.querySelectorAll<HTMLInputElement>("input[name=refresh]")) radio.checked = radio.value === refresh;
   byId<HTMLInputElement>("cmd-prefix").value = draft.prefix;
   byId<HTMLInputElement>("cmd-label").value = draft.label;
   for (const radio of form.querySelectorAll<HTMLInputElement>("input[name=type]")) radio.checked = radio.value === draft.type;
@@ -445,7 +449,8 @@ function readDraft(): CommandConfig {
     type,
   };
   if (type === "github") {
-    cmd.github = { owners: rows.map((r) => r.owner.trim().replace(/^@/, "")).filter(Boolean) };
+    const refresh = (form.querySelector<HTMLInputElement>("input[name=refresh]:checked")?.value ?? DEFAULT_REFRESH) as RefreshInterval;
+    cmd.github = { owners: rows.map((r) => r.owner.trim().replace(/^@/, "")).filter(Boolean), refresh };
   } else {
     const checked = byId("cmd-folders").querySelectorAll<HTMLInputElement>("input:checked");
     cmd.bookmarks = { folderIds: [...checked].map((c) => c.value) };

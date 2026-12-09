@@ -6,7 +6,6 @@ interface CacheEntry {
   repos: RepoSummary[];
 }
 
-const TTL_MS = 15 * 60 * 1000;
 const KEY_PREFIX = "ghRepos:";
 const inflight = new Map<string, Promise<RepoSummary[]>>();
 
@@ -40,14 +39,15 @@ function refresh(cred: GithubCredential, owner: string): Promise<RepoSummary[]> 
 
 /**
  * Returns an owner's repos from the local cache when there is one,
- * refreshing it in the background once it is older than 15 minutes, and
- * downloads them first when nothing is cached yet.
+ * refreshing it in the background once it is older than maxAgeMs (the
+ * command's "Update repo list" setting), and downloads them first when
+ * nothing is cached yet.
  */
-export async function getRepos(cred: GithubCredential, owner: string): Promise<RepoSummary[]> {
+export async function getRepos(cred: GithubCredential, owner: string, maxAgeMs: number): Promise<RepoSummary[]> {
   const key = cacheKey(cred.id, owner);
   const cached = (await chrome.storage.local.get(key))[key] as CacheEntry | undefined;
   if (cached) {
-    if (Date.now() - cached.fetchedAt > TTL_MS) void refresh(cred, owner).catch(() => {});
+    if (Date.now() - cached.fetchedAt > maxAgeMs) void refresh(cred, owner).catch(() => {});
     return cached.repos;
   }
   return refresh(cred, owner);

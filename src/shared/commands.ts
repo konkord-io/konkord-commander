@@ -5,8 +5,27 @@ export interface BookmarksCommandOptions {
   folderIds: string[];
 }
 
+export const REFRESH_INTERVALS = ["hour", "day", "week"] as const;
+export type RefreshInterval = (typeof REFRESH_INTERVALS)[number];
+export const DEFAULT_REFRESH: RefreshInterval = "hour";
+
+const REFRESH_MS: Record<RefreshInterval, number> = {
+  hour: 60 * 60 * 1000,
+  day: 24 * 60 * 60 * 1000,
+  week: 7 * 24 * 60 * 60 * 1000,
+};
+
 export interface GithubCommandOptions {
   owners: string[];
+  refresh: RefreshInterval;
+}
+
+/**
+ * Turns a command's "Update repo list" choice into the age, in
+ * milliseconds, after which its cached repo lists are refreshed.
+ */
+export function refreshMs(interval: RefreshInterval | undefined): number {
+  return REFRESH_MS[interval ?? DEFAULT_REFRESH];
 }
 
 export interface CommandConfig {
@@ -83,7 +102,10 @@ export function normalizeCommands(raw: unknown): CommandConfig[] {
     };
     if (type === "github") {
       const g = (r.github ?? {}) as Record<string, unknown>;
-      cmd.github = { owners: Array.isArray(g.owners) ? parseOwners(g.owners.join(" ")) : [] };
+      cmd.github = {
+        owners: Array.isArray(g.owners) ? parseOwners(g.owners.join(" ")) : [],
+        refresh: REFRESH_INTERVALS.includes(g.refresh as RefreshInterval) ? (g.refresh as RefreshInterval) : DEFAULT_REFRESH,
+      };
     } else {
       const b = (r.bookmarks ?? {}) as Record<string, unknown>;
       cmd.bookmarks = {

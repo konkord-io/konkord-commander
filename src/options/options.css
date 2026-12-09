@@ -102,6 +102,7 @@ label.opt-row {
 
 .opt-segmented label {
   position: relative;
+  white-space: nowrap;
   padding: 4px 12px;
   border-radius: 5px;
   cursor: pointer;

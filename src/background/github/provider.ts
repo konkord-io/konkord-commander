@@ -1,5 +1,5 @@
 import { loadCommandTokens, type OwnerTokens } from "../../shared/tokens";
-import type { CommandConfig } from "../../shared/commands";
+import { refreshMs, type CommandConfig } from "../../shared/commands";
 import { matchFields, splitTerms } from "../../shared/fuzzy";
 import type { RepoSummary } from "../../shared/github-api";
 import type { ActionDef, OpenMode, Provider, ResultItem } from "../../shared/types";
@@ -82,6 +82,7 @@ function toItem(providerId: string, repo: RepoSummary, positions: number[][] = [
     titleMatches: positions[0],
     subtitleMatches: repo.description ? positions[1] : [],
     detailMatches: [],
+    plainFields: true,
   };
 }
 
@@ -92,6 +93,7 @@ function toItem(providerId: string, repo: RepoSummary, positions: number[][] = [
  */
 export function createGithubProvider(cmd: CommandConfig): Provider {
   const owners = cmd.github?.owners ?? [];
+  const maxAge = refreshMs(cmd.github?.refresh);
 
   /**
    * Fetches one owner's repos with the token saved for that owner in this
@@ -104,7 +106,7 @@ export function createGithubProvider(cmd: CommandConfig): Provider {
         new Error(`/${cmd.prefix} has no GitHub token for “${owner}” on this computer. Add one in ⚙ Settings → Commands.`),
       );
     }
-    return getRepos({ id: cmd.id, ...token }, owner);
+    return getRepos({ id: cmd.id, ...token }, owner, maxAge);
   }
 
   /**

@@ -122,15 +122,20 @@ export function parseLastPage(link: string | null): number | null {
  * links when GitHub gives no "last" link.
  */
 async function fetchAll<T>(token: string, path: string, what: string): Promise<T[]> {
+  const asList = async (res: Response): Promise<T[]> => {
+    const body: unknown = await res.json();
+    if (!Array.isArray(body)) throw new Error(`GitHub sent an unexpected answer for ${what}.`);
+    return body as T[];
+  };
   const first = await ghFetch(token, path, what);
-  const out: T[] = (await first.json()) as T[];
+  const out: T[] = await asList(first);
   const link = first.headers.get("link");
   const last = parseLastPage(link);
   if (last == null) {
     let next = parseNextLink(link);
     while (next) {
       const res = await ghFetch(token, next, what);
-      out.push(...((await res.json()) as T[]));
+      out.push(...(await asList(res)));
       next = parseNextLink(res.headers.get("link"));
     }
     return out;
@@ -144,7 +149,7 @@ async function fetchAll<T>(token: string, path: string, what: string): Promise<T
   for (let start = 2; start <= last; start += PARALLEL_PAGES) {
     const batch = [];
     for (let page = start; page < start + PARALLEL_PAGES && page <= last; page++) {
-      batch.push(ghFetch(token, pageUrl(page), what).then((res) => res.json() as Promise<T[]>));
+      batch.push(ghFetch(token, pageUrl(page), what).then(asList));
     }
     pages.push(...(await Promise.all(batch)));
   }

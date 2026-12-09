@@ -12,6 +12,7 @@ export interface ResultItem {
   titleMatches: number[];
   subtitleMatches: number[];
   detailMatches: number[];
+  plainFields?: boolean;
 }
 
 export interface OpenContext {
