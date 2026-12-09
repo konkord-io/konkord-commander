@@ -498,7 +498,7 @@ function onShortcutKey(e: KeyboardEvent): void {
   const error = byId("cmd-error");
   const problem = shortcutProblem(pressed, editing?.id ?? "", commands);
   if (problem || !pressed) {
-    error.textContent = problem ?? "";
+    error.textContent = pressed && problem ? problem.replace(/^That shortcut/, formatShortcut(pressed, IS_MAC)) : (problem ?? "");
     return;
   }
   error.textContent = "";
