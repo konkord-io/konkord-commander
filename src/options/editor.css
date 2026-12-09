@@ -129,7 +129,12 @@ kbd,
 .opt-chips {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 6px;
+}
+
+.opt-chips-label {
+  flex-basis: 100%;
 }
 
 .opt-chip {

@@ -300,8 +300,8 @@ function addRow(owner = "", token?: GithubToken | null): void {
 
 /**
  * Shows the orgs each token in the editor belongs to, plus the token's own
- * user, as chips. Clicking one adds it as a row with that token, or
- * removes it when it is already listed.
+ * user, as chips under a line explaining them. Clicking one adds it as a
+ * row with that token, or removes it when it is already listed.
  */
 async function renderSuggestions(): Promise<void> {
   const box = byId("cmd-owner-suggestions");
@@ -324,6 +324,7 @@ async function renderSuggestions(): Promise<void> {
     }
   }
   box.textContent = "";
+  if (found.length) box.append(el("span", "opt-note opt-chips-label", "Accounts your tokens can reach. Highlighted ones are in this command; click to add or remove:"));
   for (const { name, token } of found) {
     const listed = rows.find((r) => r.owner.toLowerCase() === name.toLowerCase());
     const chip = button(name, () => {
