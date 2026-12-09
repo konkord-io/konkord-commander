@@ -67,6 +67,7 @@ Open the settings with **⚙ Settings** in the palette footer, or right-click th
 pnpm install
 pnpm dev          # watch build into dist/ with auto-reload
 pnpm build        # production build into dist/
+pnpm package      # store zip in release/ (never touches dist/)
 pnpm test         # unit tests
 pnpm typecheck
 ```
@@ -74,6 +75,12 @@ pnpm typecheck
 Open `chrome://extensions`, turn on Developer mode, choose **Load unpacked** and pick `dist/`. Do this in every Chrome profile where you want the extension; bookmarks and the recent list are per profile.
 
 While `pnpm dev` runs, every source change rebuilds `dist/` and reloads the extension in every profile that has it loaded. It does this over a local WebSocket on `127.0.0.1:35730`; set `KONKORD_RELOAD_PORT` to change the port. Press the reload button on the extension card once after switching from a production build, because production builds contain no reload client. Changes to `public/manifest.json` are not watched, so restart `pnpm dev` after editing it. `KONKORD_OUT_DIR` builds somewhere other than `dist/`.
+
+## Release
+
+1. Raise `version` in both `package.json` and `public/manifest.json`; every upload to the Chrome Web Store needs a higher version than the last.
+2. Run `pnpm package`. It builds into `release/build`, checks that the two versions match, that no source maps or development reload code are included, and warns when the 128px store icon is missing, then writes `release/konkord-commander-<version>.zip`.
+3. Upload the zip in the Chrome Web Store developer dashboard.
 
 ## How it works
 
