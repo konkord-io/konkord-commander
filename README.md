@@ -78,9 +78,7 @@ While `pnpm dev` runs, every source change rebuilds `dist/` and reloads the exte
 
 ## Release
 
-1. Raise `version` in both `package.json` and `public/manifest.json`; every upload to the Chrome Web Store needs a higher version than the last.
-2. Run `pnpm package`. It builds into `release/build`, checks that the two versions match, that no source maps or development reload code are included, and warns when the 128px store icon is missing, then writes `release/konkord-commander-<version>.zip`.
-3. Upload the zip in the Chrome Web Store developer dashboard.
+See [RELEASE.md](RELEASE.md) for publishing to the Chrome Web Store: the one-time store setup and the checklist for every release. In short: raise the version in `package.json` and `public/manifest.json`, run `pnpm package`, and upload `release/konkord-commander-<version>.zip`.
 
 ## How it works
 
