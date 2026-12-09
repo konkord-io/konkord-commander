@@ -34,3 +34,5 @@ pnpm --filter konkord-commander-website screenshots  # retake the palette screen
 ```
 
 `screenshots` builds the extension into a temporary folder, loads it into Playwright's Chromium with made-up data, and saves the images to `website/static/img/screens/`. Run it after changing how the palette looks.
+
+Pushing changes under `website/` to `main` deploys the site to [commander.konkord.io](https://commander.konkord.io) on GitHub Pages, through `.github/workflows/pages.yml`. **Actions → Website → Run workflow** deploys it by hand.

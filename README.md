@@ -36,6 +36,8 @@ pnpm --filter konkord-commander-website build        # static site in website/bu
 pnpm --filter konkord-commander-website screenshots  # retake the palette screenshots
 ```
 
+Pushes to `main` that change `website/` deploy it to [commander.konkord.io](https://commander.konkord.io) (GitHub Pages, `.github/workflows/pages.yml`).
+
 ## Release
 
 See [RELEASE.md](RELEASE.md) for publishing to the Chrome Web Store.

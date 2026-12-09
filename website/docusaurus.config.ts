@@ -9,7 +9,7 @@ const config: Config = {
   title: "Konkord Commander",
   tagline: "A keyboard-first command palette for Chrome",
   favicon: "img/favicon.png",
-  url: process.env.SITE_URL ?? "http://localhost:3000",
+  url: "https://commander.konkord.io",
   baseUrl: "/",
   organizationName: "konkord-io",
   projectName: "konkord-commander",
