@@ -173,7 +173,7 @@ kbd,
 
 .opt-tabs {
   display: flex;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 4px;
   margin: 20px 0 4px;
   padding-bottom: 12px;
