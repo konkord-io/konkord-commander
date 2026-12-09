@@ -1,22 +1,24 @@
-import { loadCommands, watchCommands, type CommandConfig, type CommandInfo } from "../../shared/commands";
+import { BUILTIN_PREFIXES, loadCommands, watchCommands, type CommandConfig, type CommandInfo } from "../../shared/commands";
 import { parseQuery, type ParsedQuery } from "../../shared/query";
 import type { Provider } from "../../shared/types";
 import { createGithubProvider } from "../github/provider";
 import { bookmarksProvider, createBookmarksProvider } from "./bookmarks";
-import { HISTORY_PREFIX, historyProvider } from "./history";
-import { TABS_PREFIX, tabsProvider } from "./tabs";
+import { CHROME_COMMANDS } from "../chrome-commands";
+import { historyProvider } from "./history";
+import { tabsProvider } from "./tabs";
 
-export const defaultProvider: Provider = bookmarksProvider;
-
-export const TABS_COMMAND = "open-tabs";
-export const HISTORY_COMMAND = "open-history";
+const defaultProvider: Provider = bookmarksProvider;
 
 const BUILTINS: { provider: Provider; info: Omit<CommandInfo, "shortcutLabel">; command: string }[] = [
-  { provider: tabsProvider, info: { id: tabsProvider.id, prefix: TABS_PREFIX, label: "Open tabs", type: "tabs" }, command: TABS_COMMAND },
+  {
+    provider: tabsProvider,
+    info: { id: tabsProvider.id, prefix: BUILTIN_PREFIXES[0], label: "Open tabs", type: BUILTIN_PREFIXES[0] },
+    command: CHROME_COMMANDS.tabs,
+  },
   {
     provider: historyProvider,
-    info: { id: historyProvider.id, prefix: HISTORY_PREFIX, label: "Browser history", type: "history" },
-    command: HISTORY_COMMAND,
+    info: { id: historyProvider.id, prefix: BUILTIN_PREFIXES[1], label: "Browser history", type: BUILTIN_PREFIXES[1] },
+    command: CHROME_COMMANDS.history,
   },
 ];
 

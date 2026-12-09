@@ -1,16 +1,13 @@
 import css from "../ui/palette.css?inline";
 import { createPalette } from "../ui/palette";
-import { CLOSE_OVERLAY, request } from "../shared/messaging";
+import { CLOSE_KEY, CLOSE_OVERLAY, QUERY_KEY, request, SET_QUERY_KEY } from "../shared/messaging";
 import { loadSettings, watchSettings, type Settings } from "../shared/settings";
 import type { ActionsResponse, CommandsResponse, SearchResponse } from "../shared/types";
 
-const TOGGLE_KEY = "__konkordClose";
-const SET_QUERY_KEY = "__konkordSetQuery";
-const QUERY_KEY = "__konkordQuery";
 const ISOLATED_EVENTS = ["keydown", "keyup", "keypress", "input", "beforeinput", "paste", "copy", "cut"];
 
 type PaletteGlobal = typeof globalThis & {
-  [TOGGLE_KEY]?: () => void;
+  [CLOSE_KEY]?: () => void;
   [SET_QUERY_KEY]?: (query: string) => boolean;
   [QUERY_KEY]?: string | null;
 };
@@ -48,7 +45,7 @@ function openOverlay(settings: Settings, initialQuery: string | undefined): () =
     removed = true;
     unwatch();
     hostEl.remove();
-    delete (globalThis as PaletteGlobal)[TOGGLE_KEY];
+    delete (globalThis as PaletteGlobal)[CLOSE_KEY];
     delete (globalThis as PaletteGlobal)[SET_QUERY_KEY];
     previouslyFocused?.focus?.({ preventScroll: true });
   };
@@ -111,7 +108,7 @@ function toggle(): void {
   const g = globalThis as PaletteGlobal;
   const query = g[QUERY_KEY] ?? undefined;
   delete g[QUERY_KEY];
-  const close = g[TOGGLE_KEY];
+  const close = g[CLOSE_KEY];
   if (close) {
     if (query && g[SET_QUERY_KEY]?.(query)) return;
     close();
@@ -124,12 +121,12 @@ function toggle(): void {
    */
   const pending = (): void => {
     cancelled = true;
-    delete g[TOGGLE_KEY];
+    delete g[CLOSE_KEY];
   };
-  g[TOGGLE_KEY] = pending;
+  g[CLOSE_KEY] = pending;
   void loadSettings().then((settings) => {
-    if (cancelled || g[TOGGLE_KEY] !== pending) return;
-    g[TOGGLE_KEY] = openOverlay(settings, query);
+    if (cancelled || g[CLOSE_KEY] !== pending) return;
+    g[CLOSE_KEY] = openOverlay(settings, query);
   });
 }
 

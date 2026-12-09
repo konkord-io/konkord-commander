@@ -1,10 +1,11 @@
+import { BUILTIN_PREFIXES } from "../../shared/commands";
 import { matchFields, splitTerms } from "../../shared/fuzzy";
 import type { ActionDef, Provider, ResultItem } from "../../shared/types";
-import { faviconUrl } from "../favicon";
+import { faviconUrl } from "../../shared/favicon";
 import { openUrl } from "../open";
 
-export const HISTORY_PROVIDER_ID = "builtin:history";
-export const HISTORY_PREFIX = "history";
+const HISTORY_PROVIDER_ID = "builtin:history";
+const HISTORY_PREFIX = BUILTIN_PREFIXES[1];
 
 const RECENT_DAYS = 30;
 const POOL_SIZE = 5000;

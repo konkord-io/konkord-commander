@@ -1,9 +1,11 @@
+import { BUILTIN_PREFIXES } from "../../shared/commands";
 import { matchFields, splitTerms } from "../../shared/fuzzy";
 import type { ActionDef, OpenContext, Provider, ResultItem } from "../../shared/types";
-import { faviconUrl } from "../favicon";
+import { faviconUrl } from "../../shared/favicon";
+import { getActiveNormalTab, getTab } from "../open";
 
-export const TABS_PROVIDER_ID = "builtin:tabs";
-export const TABS_PREFIX = "tabs";
+const TABS_PROVIDER_ID = "builtin:tabs";
+const TABS_PREFIX = BUILTIN_PREFIXES[0];
 
 const TITLE_WEIGHT = 1;
 const URL_WEIGHT = 0.5;
@@ -20,12 +22,8 @@ interface TabWindow {
  * the fallback popup window never counts as it.
  */
 async function currentWindowId(ctx: OpenContext): Promise<number | undefined> {
-  if (ctx.tabId != null) {
-    const tab = await chrome.tabs.get(ctx.tabId).catch(() => null);
-    if (tab) return tab.windowId;
-  }
-  const win = await chrome.windows.getLastFocused({ windowTypes: ["normal"] }).catch(() => null);
-  return win?.id;
+  const tab = (await getTab(ctx.tabId)) ?? (await getActiveNormalTab());
+  return tab?.windowId;
 }
 
 /**

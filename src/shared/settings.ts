@@ -1,12 +1,12 @@
-export const THEMES = ["system", "light", "dark"] as const;
-export const ACCENTS = ["blue", "purple", "pink", "orange", "green", "graphite"] as const;
-export const DENSITIES = ["comfortable", "compact"] as const;
-export const OPEN_MODES = ["current", "newTab", "newWindow"] as const;
+import { OPEN_MODES, type OpenMode } from "./types";
+
+const THEMES = ["system", "light", "dark"] as const;
+const ACCENTS = ["blue", "purple", "pink", "orange", "green", "graphite"] as const;
+const DENSITIES = ["comfortable", "compact"] as const;
 
 export type Theme = (typeof THEMES)[number];
 export type Accent = (typeof ACCENTS)[number];
 export type Density = (typeof DENSITIES)[number];
-export type EnterMode = (typeof OPEN_MODES)[number];
 
 export interface Settings {
   theme: Theme;
@@ -14,7 +14,7 @@ export interface Settings {
   density: Density;
   showUrl: boolean;
   showFolder: boolean;
-  openMode: EnterMode;
+  openMode: OpenMode;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -37,13 +37,13 @@ export interface OpenModifiers {
  * same tab and a new tab, and ⇧↵ opens a new window, or the same tab when
  * ↵ already opens a new window, so every target stays one key away.
  */
-export function resolveOpenMode(base: EnterMode, mods: OpenModifiers): EnterMode {
+export function resolveOpenMode(base: OpenMode, mods: OpenModifiers): OpenMode {
   if (mods.shift) return base === "newWindow" ? "current" : "newWindow";
   if (mods.primary) return base === "newTab" ? "current" : "newTab";
   return base;
 }
 
-export const OPEN_MODE_LABELS: Record<EnterMode, string> = {
+export const OPEN_MODE_LABELS: Record<OpenMode, string> = {
   current: "Same tab",
   newTab: "New tab",
   newWindow: "New window",

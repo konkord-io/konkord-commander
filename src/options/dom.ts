@@ -1,13 +1,4 @@
-/**
- * Creates an element with a class and optional text, the small building
- * block the options page uses to draw its lists.
- */
-export function el<K extends keyof HTMLElementTagNameMap>(tag: K, className = "", text = ""): HTMLElementTagNameMap[K] {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text) node.textContent = text;
-  return node;
-}
+import { el } from "../shared/dom";
 
 /**
  * Creates a plain button with a label and a click handler.

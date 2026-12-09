@@ -1,6 +1,7 @@
 import type { CommandInfo } from "./commands";
 
-export type OpenMode = "current" | "newTab" | "newWindow";
+export const OPEN_MODES = ["current", "newTab", "newWindow"] as const;
+export type OpenMode = (typeof OPEN_MODES)[number];
 
 export interface ResultItem {
   id: string;

@@ -1,6 +1,6 @@
 import { matchFields, splitTerms } from "../../shared/fuzzy";
 import type { Provider, ResultItem } from "../../shared/types";
-import { faviconUrl } from "../favicon";
+import { faviconUrl } from "../../shared/favicon";
 import { openUrl } from "../open";
 import { loadRecent, recordOpen, type RecentOpen } from "./recent";
 
@@ -14,14 +14,14 @@ export interface BookmarkEntry {
   dateAdded: number;
 }
 
-export interface BookmarksProviderOptions {
+interface BookmarksProviderOptions {
   id: string;
   label: string;
   prefix?: string;
   folderIds?: string[];
 }
 
-export const DEFAULT_PROVIDER_ID = "bookmarks";
+const DEFAULT_PROVIDER_ID = "bookmarks";
 const TITLE_WEIGHT = 1;
 const URL_WEIGHT = 0.6;
 const PATH_WEIGHT = 0.45;

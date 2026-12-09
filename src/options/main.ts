@@ -2,6 +2,7 @@ import paletteCss from "../ui/palette.css?inline";
 import "./options.css";
 import "./editor.css";
 import { createPalette, resultHints, type PaletteHandle } from "../ui/palette";
+import { faviconUrl } from "../shared/favicon";
 import { loadSettings, saveSettings, watchSettings, type Settings } from "../shared/settings";
 import type { ResultItem, SearchResponse } from "../shared/types";
 import { initCommands } from "./commands";
@@ -24,7 +25,7 @@ function sampleItems(): ResultItem[] {
     title,
     subtitle,
     detail,
-    iconUrl: chrome.runtime.getURL(`/_favicon/?pageUrl=${encodeURIComponent(`https://${subtitle}`)}&size=32`),
+    iconUrl: faviconUrl(`https://${subtitle}`),
     titleMatches,
     subtitleMatches,
     detailMatches: [],

@@ -1,7 +1,8 @@
-export const GITHUB_API = "https://api.github.com";
+const GITHUB_API = "https://api.github.com";
 export const DEVICE_FLOW_PERMISSIONS = ["https://github.com/*"];
-export const OAUTH_SCOPES = "repo read:org";
+const OAUTH_SCOPES = "repo read:org";
 export const GITHUB_CLIENT_ID: string = "";
+export const SIGN_IN_EXPIRED = "The sign-in code expired. Start again.";
 const REQUEST_TIMEOUT_MS = 20_000;
 const PARALLEL_PAGES = 6;
 
@@ -38,16 +39,64 @@ export type DevicePoll =
   | { status: "failed"; message: string };
 
 /**
+ * Reads the URL of one relation ("next", "last", …) from a GitHub Link
+ * header, or null when the header has none.
+ */
+function linkUrl(link: string | null, rel: string): string | null {
+  if (!link) return null;
+  for (const part of link.split(",")) {
+    const m = new RegExp(`<([^>]+)>\\s*;\\s*rel="${rel}"`).exec(part);
+    if (m) return m[1];
+  }
+  return null;
+}
+
+/**
  * Reads the "next" page URL from a GitHub Link header, or null on the last
  * page.
  */
 export function parseNextLink(link: string | null): string | null {
-  if (!link) return null;
-  for (const part of link.split(",")) {
-    const m = /<([^>]+)>\s*;\s*rel="next"/.exec(part);
-    if (m) return m[1];
+  return linkUrl(link, "next");
+}
+
+/**
+ * Turns an API path such as "/user" into a full GitHub API URL, leaving a
+ * full URL (such as a Link header's next page) as it is.
+ */
+function apiUrl(pathOrUrl: string): string {
+  return pathOrUrl.startsWith("http") ? pathOrUrl : `${GITHUB_API}${pathOrUrl}`;
+}
+
+/**
+ * Sends a request to GitHub and turns a timeout or a network failure into a
+ * readable error, so every call shows the same wording. "what" names the
+ * thing being fetched, for the timeout message.
+ */
+async function send(url: string, init: RequestInit, what: string): Promise<Response> {
+  try {
+    return await fetch(url, { ...init, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
+  } catch (err) {
+    if ((err as Error).name === "TimeoutError") throw new Error(`GitHub did not answer in time for ${what}. Try again.`);
+    throw new Error("Could not reach GitHub. Check your connection.");
   }
-  return null;
+}
+
+/**
+ * Posts a form to one of GitHub's OAuth endpoints and returns the HTTP
+ * status with the parsed JSON answer, with the same timeout and network
+ * error handling as API calls.
+ */
+async function postForm<T>(url: string, params: Record<string, string>): Promise<{ ok: boolean; status: number; body: T }> {
+  const res = await send(
+    url,
+    {
+      method: "POST",
+      headers: { Accept: "application/json", "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams(params),
+    },
+    "the sign-in",
+  );
+  return { ok: res.ok, status: res.status, body: (await res.json()) as T };
 }
 
 /**
@@ -80,22 +129,18 @@ export async function describeError(res: Response, what: string): Promise<string
  * Calls the GitHub REST API with a token and returns the response, or
  * throws with a readable message when GitHub refuses.
  */
-export async function ghFetch(token: string, pathOrUrl: string, what: string): Promise<Response> {
-  const url = pathOrUrl.startsWith("http") ? pathOrUrl : `${GITHUB_API}${pathOrUrl}`;
-  let res: Response;
-  try {
-    res = await fetch(url, {
+async function ghFetch(token: string, pathOrUrl: string, what: string): Promise<Response> {
+  const res = await send(
+    apiUrl(pathOrUrl),
+    {
       headers: {
         Accept: "application/vnd.github+json",
         Authorization: `Bearer ${token}`,
         "X-GitHub-Api-Version": "2022-11-28",
       },
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-    });
-  } catch (err) {
-    if ((err as Error).name === "TimeoutError") throw new Error(`GitHub did not answer in time for ${what}. Try again.`);
-    throw new Error("Could not reach GitHub. Check your connection.");
-  }
+    },
+    what,
+  );
   if (!res.ok) throw new Error(await describeError(res, what));
   return res;
 }
@@ -105,15 +150,10 @@ export async function ghFetch(token: string, pathOrUrl: string, what: string): P
  * null when the response is the only page.
  */
 export function parseLastPage(link: string | null): number | null {
-  if (!link) return null;
-  for (const part of link.split(",")) {
-    const m = /<([^>]+)>\s*;\s*rel="last"/.exec(part);
-    if (m) {
-      const page = Number(new URL(m[1]).searchParams.get("page"));
-      return Number.isInteger(page) && page > 1 ? page : null;
-    }
-  }
-  return null;
+  const last = linkUrl(link, "last");
+  if (!last) return null;
+  const page = Number(new URL(last).searchParams.get("page"));
+  return Number.isInteger(page) && page > 1 ? page : null;
 }
 
 /**
@@ -150,7 +190,7 @@ async function fetchAll<T>(token: string, path: string, what: string): Promise<T
    * Builds the URL of one numbered page of the same list.
    */
   const pageUrl = (page: number): string => {
-    const u = new URL(path.startsWith("http") ? path : `${GITHUB_API}${path}`);
+    const u = new URL(apiUrl(path));
     u.searchParams.set("page", String(page));
     return u.toString();
   };
@@ -192,7 +232,7 @@ export async function listViewerOrgs(token: string): Promise<string[]> {
  * your own account (so private repos are included), and the public user
  * endpoint for other people.
  */
-export function reposPath(owner: string, ownerType: string, viewerLogin: string): string {
+export function reposPath(owner: string, ownerType: OwnerType, viewerLogin: string): string {
   if (ownerType === "Organization") return `/orgs/${encodeURIComponent(owner)}/repos?type=all&per_page=100`;
   if (owner.toLowerCase() === viewerLogin.toLowerCase()) return "/user/repos?affiliation=owner&visibility=all&per_page=100";
   return `/users/${encodeURIComponent(owner)}/repos?type=owner&per_page=100`;
@@ -235,13 +275,11 @@ export async function fetchOwnerRepos(
  * github.com/login/device.
  */
 export async function requestDeviceCode(clientId: string): Promise<DeviceCode> {
-  const res = await fetch("https://github.com/login/device/code", {
-    method: "POST",
-    headers: { Accept: "application/json", "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({ client_id: clientId, scope: OAUTH_SCOPES }),
-  });
-  const body = (await res.json()) as DeviceCode & { error_description?: string };
-  if (!res.ok || !body.device_code) throw new Error(body.error_description ?? `GitHub sign-in failed (${res.status}).`);
+  const { ok, status, body } = await postForm<DeviceCode & { error_description?: string }>(
+    "https://github.com/login/device/code",
+    { client_id: clientId, scope: OAUTH_SCOPES },
+  );
+  if (!ok || !body.device_code) throw new Error(body.error_description ?? `GitHub sign-in failed (${status}).`);
   return body;
 }
 
@@ -249,20 +287,18 @@ export async function requestDeviceCode(clientId: string): Promise<DeviceCode> {
  * Asks GitHub once whether the person has finished the device sign-in.
  */
 export async function pollDeviceToken(clientId: string, deviceCode: string): Promise<DevicePoll> {
-  const res = await fetch("https://github.com/login/oauth/access_token", {
-    method: "POST",
-    headers: { Accept: "application/json", "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({
+  const { status, body } = await postForm<{ access_token?: string; error?: string; error_description?: string; interval?: number }>(
+    "https://github.com/login/oauth/access_token",
+    {
       client_id: clientId,
       device_code: deviceCode,
       grant_type: "urn:ietf:params:oauth:grant-type:device_code",
-    }),
-  });
-  const body = (await res.json()) as { access_token?: string; error?: string; error_description?: string; interval?: number };
+    },
+  );
   if (body.access_token) return { status: "done", token: body.access_token };
   if (body.error === "authorization_pending") return { status: "pending" };
   if (body.error === "slow_down") return { status: "slow_down", interval: body.interval ?? 10 };
-  if (body.error === "expired_token") return { status: "failed", message: "The sign-in code expired. Start again." };
+  if (body.error === "expired_token") return { status: "failed", message: SIGN_IN_EXPIRED };
   if (body.error === "access_denied") return { status: "failed", message: "Sign-in was cancelled on GitHub." };
-  return { status: "failed", message: body.error_description ?? `GitHub sign-in failed (${body.error ?? res.status}).` };
+  return { status: "failed", message: body.error_description ?? `GitHub sign-in failed (${body.error ?? status}).` };
 }

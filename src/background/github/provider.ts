@@ -1,13 +1,13 @@
-import { loadCommandTokens, type OwnerTokens } from "../../shared/tokens";
+import { loadCommandTokens, type GithubCredential, type OwnerTokens } from "../../shared/tokens";
 import { refreshMs, type CommandConfig } from "../../shared/commands";
 import { matchFields, splitTerms } from "../../shared/fuzzy";
 import type { OwnerType, RepoSummary } from "../../shared/github-api";
 import { MOD_LABEL } from "../../shared/platform";
 import type { ActionDef, OpenMode, Provider, ResultItem } from "../../shared/types";
-import { faviconUrl } from "../favicon";
+import { faviconUrl } from "../../shared/favicon";
 import { openUrl } from "../open";
 import { loadRecent, recordOpen, REPO_RECENTS, type RecentOpen } from "../providers/recent";
-import { ownerPages, type OwnerPage } from "./pages";
+import { ownerPages, ownerUrl, repoUrl, type OwnerPage } from "./pages";
 import { clearRepoCache, getCachedOwnerType, getCachedRepos, getOwnerType, getRepos } from "./repos";
 
 const RECENT_LIMIT = 10;
@@ -20,7 +20,7 @@ const PAGE_ACTION_PREFIX = "page:";
 const OWNERS_GROUP = "Orgs and users";
 const RECENT_GROUP = "Recently opened";
 
-export interface RankedRepo {
+interface RankedRepo {
   repo: RepoSummary;
   positions: number[][];
 }
@@ -84,7 +84,7 @@ function toItem(providerId: string, repo: RepoSummary, positions: number[][] = [
     title: repo.fullName,
     subtitle: repo.description || (repo.partial ? "Recently opened" : "No description"),
     detail: flags(repo),
-    iconUrl: faviconUrl(`https://github.com/${repo.fullName}`),
+    iconUrl: faviconUrl(repoUrl(repo.fullName)),
     titleMatches: positions[0],
     subtitleMatches: repo.description ? positions[1] : [],
     detailMatches: [],
@@ -103,7 +103,7 @@ function ownerItem(providerId: string, owner: string, type: OwnerType | null): R
     title: owner,
     subtitle: type === "Organization" ? "Organization" : type === "User" ? "User" : "GitHub",
     detail: `${MOD_LABEL}K for more pages`,
-    iconUrl: faviconUrl(`https://github.com/${owner}`),
+    iconUrl: faviconUrl(ownerUrl(owner)),
     titleMatches: [],
     subtitleMatches: [],
     detailMatches: [],
@@ -127,6 +127,12 @@ export function createGithubProvider(cmd: CommandConfig): Provider {
   const owners = cmd.github?.owners ?? [];
   const maxAge = refreshMs(cmd.github?.refresh);
   const includeArchived = cmd.github?.includeArchived === true;
+  const refreshAction: ActionDef = {
+    id: "refresh",
+    label: `Refresh repo list for /${cmd.prefix}`,
+    kind: "run",
+    busyLabel: "Refreshing repo lists from GitHub…",
+  };
 
   /**
    * Tells whether a repo may be listed: archived repos only when the
@@ -138,17 +144,25 @@ export function createGithubProvider(cmd: CommandConfig): Provider {
   }
 
   /**
-   * Fetches one owner's repos with the token saved for that owner in this
-   * command, or explains where to add the missing token.
+   * Builds the credential for one owner from the tokens saved in this
+   * command, or explains where to add the missing token. The single place
+   * that words the missing-token message.
    */
-  function ownerRepos(owner: string, tokens: OwnerTokens): Promise<RepoSummary[]> {
+  function credentialFor(owner: string, tokens: OwnerTokens): GithubCredential {
     const token = tokens[owner.toLowerCase()];
     if (!token) {
-      return Promise.reject(
-        new Error(`/${cmd.prefix} has no GitHub token for “${owner}” on this computer. Add one in ⚙ Settings → Commands.`),
-      );
+      throw new Error(`/${cmd.prefix} has no GitHub token for “${owner}” on this computer. Add one in ⚙ Settings → Commands.`);
     }
-    return getRepos({ id: cmd.id, ...token }, owner, maxAge);
+    return { id: cmd.id, ...token };
+  }
+
+  /**
+   * Fetches one owner's repos with the token saved for that owner in this
+   * command. Async so a missing token rejects instead of throwing, which
+   * lets the other owners still load.
+   */
+  async function ownerRepos(owner: string, tokens: OwnerTokens): Promise<RepoSummary[]> {
+    return getRepos(credentialFor(owner, tokens), owner, maxAge);
   }
 
   /**
@@ -158,12 +172,9 @@ export function createGithubProvider(cmd: CommandConfig): Provider {
    * owner.
    */
   async function pagesFor(owner: string): Promise<OwnerPage[]> {
-    const token = (await loadCommandTokens(cmd.id))[owner.toLowerCase()];
-    if (!token) {
-      throw new Error(`/${cmd.prefix} has no GitHub token for “${owner}” on this computer. Add one in ⚙ Settings → Commands.`);
-    }
-    const type = await getOwnerType({ id: cmd.id, ...token }, owner);
-    return ownerPages(owner, type, token.login.toLowerCase() === owner.toLowerCase());
+    const cred = credentialFor(owner, await loadCommandTokens(cmd.id));
+    const type = await getOwnerType(cred, owner);
+    return ownerPages(owner, type, cred.login.toLowerCase() === owner.toLowerCase());
   }
 
   /**
@@ -221,11 +232,11 @@ export function createGithubProvider(cmd: CommandConfig): Provider {
     async open(item, mode, ctx) {
       const owner = ownerOf(item);
       if (owner) {
-        await openUrl(`https://github.com/${encodeURIComponent(owner)}`, mode, ctx);
+        await openUrl(ownerUrl(owner), mode, ctx);
         return;
       }
       await recordOpen(item.id, REPO_RECENTS);
-      await openUrl(`https://github.com/${item.id}`, mode, ctx);
+      await openUrl(repoUrl(item.id), mode, ctx);
     },
 
     /**
@@ -238,8 +249,8 @@ export function createGithubProvider(cmd: CommandConfig): Provider {
         const pages = await pagesFor(owner);
         return [
           ...pages.map((p): ActionDef => ({ id: `${PAGE_ACTION_PREFIX}${p.id}`, label: `Open ${p.label}`, kind: "open" })),
-          { id: "copyUrl", label: "Copy URL", kind: "copy", text: `https://github.com/${owner}` },
-          { id: "refresh", label: `Refresh repo list for /${cmd.prefix}`, kind: "run", busyLabel: "Refreshing repo lists from GitHub…" },
+          { id: "copyUrl", label: "Copy URL", kind: "copy", text: ownerUrl(owner) },
+          refreshAction,
         ];
       }
       const name = item.id;
@@ -248,10 +259,10 @@ export function createGithubProvider(cmd: CommandConfig): Provider {
         { id: "pulls", label: "Open pull requests", kind: "open" },
         { id: "actions", label: "Open Actions", kind: "open" },
         { id: "cloneSsh", label: "Copy clone URL (SSH)", kind: "copy", text: `git@github.com:${name}.git` },
-        { id: "cloneHttps", label: "Copy clone URL (HTTPS)", kind: "copy", text: `https://github.com/${name}.git` },
-        { id: "copyUrl", label: "Copy repo URL", kind: "copy", text: `https://github.com/${name}` },
+        { id: "cloneHttps", label: "Copy clone URL (HTTPS)", kind: "copy", text: repoUrl(name, ".git") },
+        { id: "copyUrl", label: "Copy repo URL", kind: "copy", text: repoUrl(name) },
         { id: "copyName", label: "Copy repo name", kind: "copy", text: name },
-        { id: "refresh", label: `Refresh repo list for /${cmd.prefix}`, kind: "run", busyLabel: "Refreshing repo lists from GitHub…" },
+        refreshAction,
       ];
     },
 
@@ -277,7 +288,7 @@ export function createGithubProvider(cmd: CommandConfig): Provider {
       const path = OPEN_PATHS[actionId];
       if (!path) throw new Error(`Unknown action ${actionId}`);
       await recordOpen(item.id, REPO_RECENTS);
-      await openUrl(`https://github.com/${item.id}${path}`, (value as OpenMode | undefined) ?? "current", ctx);
+      await openUrl(repoUrl(item.id, path), (value as OpenMode | undefined) ?? "current", ctx);
     },
   };
 }

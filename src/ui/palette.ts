@@ -1,8 +1,9 @@
 import type { CommandInfo } from "../shared/commands";
 import { matchFields } from "../shared/fuzzy";
+import { el } from "../shared/dom";
 import { IS_MAC, MOD_LABEL } from "../shared/platform";
 import { formatShortcut, shortcutFromEvent } from "../shared/shortcut";
-import { applySettingsTo, OPEN_MODE_LABELS, resolveOpenMode, type EnterMode, type Settings } from "../shared/settings";
+import { applySettingsTo, OPEN_MODE_LABELS, resolveOpenMode, type Settings } from "../shared/settings";
 import type { ActionDef, OpenMode, ResultItem, SearchResponse } from "../shared/types";
 
 export interface PaletteHost {
@@ -59,21 +60,6 @@ const HINTS: Record<View["kind"], [string, string][]> = {
     ["esc", "Cancel"],
   ],
 };
-
-/**
- * Creates an element with a class name and optional text, keeping the DOM
- * building code short without resorting to innerHTML.
- */
-function el<K extends keyof HTMLElementTagNameMap>(
-  tag: K,
-  className: string,
-  text?: string,
-): HTMLElementTagNameMap[K] {
-  const node = document.createElement(tag);
-  node.className = className;
-  if (text != null) node.textContent = text;
-  return node;
-}
 
 /**
  * Builds the magnifying-glass icon shown at the left of the search field.
@@ -213,7 +199,7 @@ export function isEmptyQuery(value: string): boolean {
  * keys (see resolveOpenMode). A middle click always opens a new tab, as it
  * does on links.
  */
-function modeFromEvent(e: KeyboardEvent | MouseEvent, base: EnterMode): OpenMode {
+function modeFromEvent(e: KeyboardEvent | MouseEvent, base: OpenMode): OpenMode {
   if (e instanceof MouseEvent && e.button === 1) return "newTab";
   return resolveOpenMode(base, { primary: IS_MAC ? e.metaKey : e.ctrlKey, shift: e.shiftKey });
 }
@@ -222,11 +208,11 @@ function modeFromEvent(e: KeyboardEvent | MouseEvent, base: EnterMode): OpenMode
  * Builds the results view's key hints, labelling ↵, ⌘↵ and ⇧↵ with where
  * they open under the current setting.
  */
-export function resultHints(base: EnterMode): [string, string][] {
+export function resultHints(base: OpenMode): [string, string][] {
   /**
    * Names where a given open mode opens a result, for the hint text.
    */
-  const label = (m: EnterMode): string => OPEN_MODE_LABELS[m];
+  const label = (m: OpenMode): string => OPEN_MODE_LABELS[m];
   return [
     ["↵", label(base)],
     [`${MOD_LABEL}↵`, label(resolveOpenMode(base, { primary: true, shift: false }))],

@@ -1,13 +1,13 @@
 import { isShortcut, normalizeShortcut, reservedReason } from "./shortcut";
 
-export const COMMAND_TYPES = ["bookmarks", "github"] as const;
+const COMMAND_TYPES = ["bookmarks", "github"] as const;
 export type CommandType = (typeof COMMAND_TYPES)[number];
 
 export interface BookmarksCommandOptions {
   folderIds: string[];
 }
 
-export const REFRESH_INTERVALS = ["hour", "day", "week"] as const;
+const REFRESH_INTERVALS = ["hour", "day", "week"] as const;
 export type RefreshInterval = (typeof REFRESH_INTERVALS)[number];
 export const DEFAULT_REFRESH: RefreshInterval = "hour";
 
@@ -58,6 +58,14 @@ const PREFIX_RE = /^[a-z0-9][a-z0-9-]{0,15}$/;
 const OWNER_RE = /^[a-z0-9](?:[a-z0-9-]{0,38})$/i;
 
 /**
+ * Cleans one typed GitHub org or user name: trims it and drops a leading
+ * "@", so "@octocat" and "octocat" mean the same owner everywhere.
+ */
+export function cleanOwner(name: string): string {
+  return name.trim().replace(/^@/, "");
+}
+
+/**
  * Splits free text such as "acme, acme-labs octocat" into a clean,
  * de-duplicated list of GitHub owner names.
  */
@@ -65,12 +73,28 @@ export function parseOwners(text: string): string[] {
   const seen = new Set<string>();
   const out: string[] = [];
   for (const raw of text.split(/[\s,]+/)) {
-    const name = raw.trim().replace(/^@/, "");
+    const name = cleanOwner(raw);
     if (!name || !OWNER_RE.test(name) || seen.has(name.toLowerCase())) continue;
     seen.add(name.toLowerCase());
     out.push(name);
   }
   return out;
+}
+
+/**
+ * Explains why a shortcut cannot be given to a command: it is not a
+ * modifier plus letter or digit, the palette or Chrome needs it, or another
+ * command (other than the one with id selfId) already has it. Returns null
+ * when it is free. One copy of the wording, used by validation and by the
+ * shortcut recorder in Settings.
+ */
+export function shortcutProblem(shortcut: string | null | undefined, selfId: string, others: CommandConfig[]): string | null {
+  if (!isShortcut(shortcut)) return "A shortcut needs ⌘, ⌃ or ⌥ plus a letter or digit.";
+  const reserved = reservedReason(shortcut);
+  if (reserved) return `That shortcut ${reserved}.`;
+  const clash = others.find((o) => o.id !== selfId && o.shortcut === shortcut);
+  if (clash) return `That shortcut is already used by /${clash.prefix}.`;
+  return null;
 }
 
 /**
@@ -89,11 +113,8 @@ export function validateCommand(cmd: CommandConfig, others: CommandConfig[]): st
   }
   if (!cmd.label.trim()) return "Give the command a name.";
   if (cmd.shortcut) {
-    if (!isShortcut(cmd.shortcut)) return "A shortcut needs ⌘, ⌃ or ⌥ plus a letter or digit.";
-    const reserved = reservedReason(cmd.shortcut);
-    if (reserved) return `That shortcut ${reserved}.`;
-    const clash = others.find((o) => o.id !== cmd.id && o.shortcut === cmd.shortcut);
-    if (clash) return `That shortcut is already used by /${clash.prefix}.`;
+    const problem = shortcutProblem(cmd.shortcut, cmd.id, others);
+    if (problem) return problem;
   }
   if (cmd.type === "github" && !cmd.github?.owners.length) return "Add at least one GitHub org or user.";
   if (cmd.type === "bookmarks" && !cmd.bookmarks?.folderIds.length) {

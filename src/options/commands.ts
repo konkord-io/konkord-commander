@@ -1,10 +1,12 @@
 import { clearRepoCache } from "../background/github/repos";
 import {
+  cleanOwner,
   DEFAULT_REFRESH,
   loadCommands,
   newCommandId,
   parseOwners,
   saveCommands,
+  shortcutProblem,
   validateCommand,
   watchCommands,
   type CommandConfig,
@@ -14,6 +16,7 @@ import {
 import {
   DEVICE_FLOW_PERMISSIONS,
   GITHUB_CLIENT_ID,
+  SIGN_IN_EXPIRED,
   getViewer,
   listViewerOrgs,
   pollDeviceToken,
@@ -29,8 +32,9 @@ import {
   type OwnerTokens,
 } from "../shared/tokens";
 import { IS_MAC } from "../shared/platform";
-import { formatShortcut, reservedReason, shortcutFromEvent } from "../shared/shortcut";
-import { button, byId, el } from "./dom";
+import { formatShortcut, shortcutFromEvent } from "../shared/shortcut";
+import { el } from "../shared/dom";
+import { button, byId } from "./dom";
 
 interface OrgRow {
   owner: string;
@@ -399,7 +403,7 @@ async function startDeviceFlow(row: OrgRow): Promise<void> {
       return fail((err as Error).message);
     }
   }
-  if (run === deviceRun) fail("The sign-in code expired. Start again.");
+  if (run === deviceRun) fail(SIGN_IN_EXPIRED);
 }
 
 /**
@@ -492,14 +496,9 @@ function onShortcutKey(e: KeyboardEvent): void {
   if (["Meta", "Control", "Alt", "Shift"].includes(e.key)) return;
   const pressed = shortcutFromEvent(e);
   const error = byId("cmd-error");
-  if (!pressed) {
-    error.textContent = "A shortcut needs ⌘, ⌃ or ⌥ plus a letter or digit.";
-    return;
-  }
-  const reserved = reservedReason(pressed);
-  const clash = commands.find((c) => c.id !== editing?.id && c.shortcut === pressed);
-  if (reserved || clash) {
-    error.textContent = `${formatShortcut(pressed, IS_MAC)} ${reserved ?? `is already used by /${clash?.prefix}`}.`;
+  const problem = shortcutProblem(pressed, editing?.id ?? "", commands);
+  if (problem || !pressed) {
+    error.textContent = problem ?? "";
     return;
   }
   error.textContent = "";
@@ -533,7 +532,7 @@ function readDraft(): CommandConfig {
   if (type === "github") {
     const refresh = (form.querySelector<HTMLInputElement>("input[name=refresh]:checked")?.value ?? DEFAULT_REFRESH) as RefreshInterval;
     cmd.github = {
-      owners: rows.map((r) => r.owner.trim().replace(/^@/, "")).filter(Boolean),
+      owners: rows.map((r) => cleanOwner(r.owner)).filter(Boolean),
       refresh,
       includeArchived: byId<HTMLInputElement>("cmd-archived").checked,
     };
@@ -552,7 +551,7 @@ function readDraft(): CommandConfig {
 async function checkRows(): Promise<string | null> {
   const seen = new Set<string>();
   for (const row of rows) {
-    const owner = row.owner.trim().replace(/^@/, "");
+    const owner = cleanOwner(row.owner);
     if (!owner) continue;
     if (parseOwners(owner).length !== 1) return `“${owner}” is not a valid GitHub org or user name.`;
     if (seen.has(owner.toLowerCase())) return `“${owner}” is listed twice.`;
@@ -581,7 +580,7 @@ async function submit(e: SubmitEvent): Promise<void> {
   error.textContent = "";
   const tokens: OwnerTokens = {};
   if (cmd.type === "github") {
-    for (const row of rows) if (row.owner.trim() && row.token) tokens[row.owner.trim().replace(/^@/, "")] = row.token;
+    for (const row of rows) if (row.owner.trim() && row.token) tokens[cleanOwner(row.owner)] = row.token;
   }
   const next = editing ? commands.map((c) => (c.id === cmd.id ? cmd : c)) : [...commands, cmd];
   await saveCommands(next);

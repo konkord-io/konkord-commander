@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { validateCommand, type CommandConfig } from "../../shared/commands";
 import { dayLabel } from "./history";
 import { labelWindows } from "./tabs";
 
@@ -27,13 +26,5 @@ describe("dayLabel", () => {
 
   it("uses a date further back", () => {
     expect(dayLabel(new Date(2026, 11, 1, 12).getTime(), now)).not.toMatch(/Today|Yesterday/);
-  });
-});
-
-describe("built-in prefixes", () => {
-  it("cannot be used by configured commands", () => {
-    const cmd: CommandConfig = { id: "c1", prefix: "tabs", label: "Mine", type: "bookmarks", bookmarks: { folderIds: ["1"] } };
-    expect(validateCommand(cmd, [])).toMatch(/built into/);
-    expect(validateCommand({ ...cmd, prefix: "history" }, [])).toMatch(/built into/);
   });
 });

@@ -3,7 +3,7 @@ import type { OpenContext, OpenMode } from "../shared/types";
 /**
  * Looks up the tab the palette was opened from, or null when it is gone.
  */
-async function getTab(tabId: number | undefined): Promise<chrome.tabs.Tab | null> {
+export async function getTab(tabId: number | undefined): Promise<chrome.tabs.Tab | null> {
   if (tabId == null) return null;
   try {
     return await chrome.tabs.get(tabId);
@@ -16,7 +16,7 @@ async function getTab(tabId: number | undefined): Promise<chrome.tabs.Tab | null
  * Finds the active tab of the most recently focused normal browser window,
  * used when the palette has no originating tab to act on.
  */
-async function getActiveNormalTab(): Promise<chrome.tabs.Tab | null> {
+export async function getActiveNormalTab(): Promise<chrome.tabs.Tab | null> {
   const win = await chrome.windows.getLastFocused({ windowTypes: ["normal"] }).catch(() => null);
   if (!win?.id) return null;
   const [tab] = await chrome.tabs.query({ active: true, windowId: win.id });

@@ -1,11 +1,11 @@
-import type { ActionsResponse, CommandsResponse, RequestMessage, SearchResponse } from "../shared/types";
-import { CLOSE_OVERLAY } from "../shared/messaging";
+import type { ActionsResponse, CommandsResponse, OpenContext, RequestMessage, SearchResponse } from "../shared/types";
+import { CLOSE_OVERLAY, QUERY_KEY } from "../shared/messaging";
+import { CHROME_COMMANDS } from "./chrome-commands";
 import { startDevReload } from "./dev-reload";
 import { watchBookmarks } from "./providers/bookmarks";
 import { watchHistory } from "./providers/history";
 import { getProvider, listCommands, queryForCommand, resolveQuery } from "./providers/index";
 
-const COMMAND = "toggle-palette";
 const RESULT_LIMIT = 50;
 const WINDOW_WIDTH = 680;
 const WINDOW_HEIGHT = 480;
@@ -74,10 +74,10 @@ async function togglePalette(tab: chrome.tabs.Tab | undefined, query?: string): 
   try {
     await chrome.scripting.executeScript({
       target: { tabId: target.id },
-      func: (q: string | null) => {
-        (globalThis as { __konkordQuery?: string | null }).__konkordQuery = q;
+      func: (key: string, q: string | null) => {
+        (globalThis as Record<string, unknown>)[key] = q;
       },
-      args: [query ?? null],
+      args: [QUERY_KEY, query ?? null],
     });
     await chrome.scripting.executeScript({ target: { tabId: target.id }, files: ["content.js"] });
     await rememberOverlayTab(target.id);
@@ -134,6 +134,7 @@ async function handleMessage(
   msg: RequestMessage,
   sender: chrome.runtime.MessageSender,
 ): Promise<SearchResponse | ActionsResponse | CommandsResponse | { ok: true }> {
+  const ctx: OpenContext = ("ctx" in msg && msg.ctx) || { tabId: sender.tab?.id };
   if (msg.type === "openOptions") {
     await chrome.runtime.openOptionsPage();
     return { ok: true };
@@ -143,12 +144,12 @@ async function handleMessage(
   }
   if (msg.type === "actions") {
     const provider = await getProvider(msg.item.providerId);
-    return { actions: (await provider?.actions?.(msg.item, msg.ctx ?? { tabId: sender.tab?.id })) ?? [] };
+    return { actions: (await provider?.actions?.(msg.item, ctx)) ?? [] };
   }
   if (msg.type === "runAction") {
     const provider = await getProvider(msg.item.providerId);
     if (!provider?.runAction) throw new Error("This result has no actions");
-    await provider.runAction(msg.item, msg.actionId, msg.value, msg.ctx ?? { tabId: sender.tab?.id });
+    await provider.runAction(msg.item, msg.actionId, msg.value, ctx);
     return { ok: true };
   }
   if (msg.type === "search") {
@@ -163,7 +164,7 @@ async function handleMessage(
         items: [],
       };
     }
-    const items = await provider.search(rest, RESULT_LIMIT, msg.ctx ?? { tabId: sender.tab?.id });
+    const items = await provider.search(rest, RESULT_LIMIT, ctx);
     return {
       seq: msg.seq,
       providerId: provider.id,
@@ -176,7 +177,7 @@ async function handleMessage(
   }
   const provider = await getProvider(msg.item.providerId);
   if (provider) {
-    await provider.open(msg.item, msg.mode, msg.ctx ?? { tabId: sender.tab?.id });
+    await provider.open(msg.item, msg.mode, ctx);
   }
   return { ok: true };
 }
@@ -187,7 +188,7 @@ watchHistory();
 if (__KONKORD_RELOAD_PORT__ != null) startDevReload(__KONKORD_RELOAD_PORT__);
 
 chrome.commands.onCommand.addListener((command, tab) => {
-  if (command === COMMAND) void togglePalette(tab);
+  if (command === CHROME_COMMANDS.palette) void togglePalette(tab);
   else {
     const query = queryForCommand(command);
     if (query) void togglePalette(tab, query);

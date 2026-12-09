@@ -19,6 +19,12 @@ describe("parseOwners", () => {
 });
 
 describe("validateCommand", () => {
+  it("refuses the built-in prefixes", () => {
+    const cmd: CommandConfig = { id: "c1", prefix: "tabs", label: "Mine", type: "bookmarks", bookmarks: { folderIds: ["1"] } };
+    expect(validateCommand(cmd, [])).toMatch(/built into/);
+    expect(validateCommand({ ...cmd, prefix: "history" }, [])).toMatch(/built into/);
+  });
+
   it("accepts a well-formed command", () => {
     expect(validateCommand(gh("1", "gha"), [])).toBeNull();
   });

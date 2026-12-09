@@ -3,7 +3,7 @@ export interface RecentOpen {
   openedAt: number;
 }
 
-export const BOOKMARK_RECENTS = "recentBookmarkOpens";
+const BOOKMARK_RECENTS = "recentBookmarkOpens";
 export const REPO_RECENTS = "recentRepoOpens";
 const MAX_TRACKED = 50;
 
