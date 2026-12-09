@@ -57,6 +57,7 @@ Open the settings with **⚙ Settings** in the palette footer, or right-click th
 - **Theme:** System, Light or Dark.
 - **Accent colour:** blue, purple, pink, orange, green or graphite.
 - **Density:** comfortable or compact rows.
+- **Width:** small, normal or wide palette. Long folder paths on the right wrap onto two lines and drop the leading "Bookmarks bar" when they still do not fit.
 - **Open with ↵:** same tab, new tab (the default) or new window. `⌘↵` and `⇧↵` follow it, and the palette footer shows what each key does.
 - **Show details** and **Show info:** hide the line under each title (URL or description) or the info on the right (folder, window, time, Private …) in every list. Hidden text is still searched.
 

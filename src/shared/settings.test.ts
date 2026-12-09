@@ -11,7 +11,7 @@ describe("normalizeSettings", () => {
   });
 
   it("keeps valid values", () => {
-    const s = { theme: "dark", accent: "green", density: "compact", showUrl: false, showFolder: false, openMode: "current" };
+    const s = { theme: "dark", accent: "green", density: "compact", width: "wide", showUrl: false, showFolder: false, openMode: "current" };
     expect(normalizeSettings(s)).toEqual(s);
   });
 

@@ -4,15 +4,20 @@ import { OPEN_MODES, type OpenMode } from "./types";
 const THEMES = ["system", "light", "dark"] as const;
 const ACCENTS = ["blue", "purple", "pink", "orange", "green", "graphite"] as const;
 const DENSITIES = ["comfortable", "compact"] as const;
+const WIDTHS = ["small", "normal", "wide"] as const;
 
 export type Theme = (typeof THEMES)[number];
 export type Accent = (typeof ACCENTS)[number];
 export type Density = (typeof DENSITIES)[number];
+export type PaletteWidth = (typeof WIDTHS)[number];
+
+export const PALETTE_WIDTH_PX: Record<PaletteWidth, number> = { small: 560, normal: 680, wide: 860 };
 
 export interface Settings {
   theme: Theme;
   accent: Accent;
   density: Density;
+  width: PaletteWidth;
   showUrl: boolean;
   showFolder: boolean;
   openMode: OpenMode;
@@ -22,6 +27,7 @@ export const DEFAULT_SETTINGS: Settings = {
   theme: "system",
   accent: "blue",
   density: "comfortable",
+  width: "normal",
   showUrl: true,
   showFolder: false,
   openMode: "newTab",
@@ -70,6 +76,7 @@ export function normalizeSettings(raw: unknown): Settings {
     theme: oneOf(r.theme, THEMES, DEFAULT_SETTINGS.theme),
     accent: oneOf(r.accent, ACCENTS, DEFAULT_SETTINGS.accent),
     density: oneOf(r.density, DENSITIES, DEFAULT_SETTINGS.density),
+    width: oneOf(r.width, WIDTHS, DEFAULT_SETTINGS.width),
     showUrl: typeof r.showUrl === "boolean" ? r.showUrl : DEFAULT_SETTINGS.showUrl,
     showFolder: typeof r.showFolder === "boolean" ? r.showFolder : DEFAULT_SETTINGS.showFolder,
     openMode: oneOf(r.openMode, OPEN_MODES, DEFAULT_SETTINGS.openMode),
@@ -106,12 +113,14 @@ export function watchSettings(callback: (settings: Settings) => void): () => voi
 
 /**
  * Writes the settings onto a palette root element as data attributes, which
- * the stylesheet uses to pick theme, accent, density and visible fields.
+ * the stylesheet uses to pick theme, accent, density, width and visible
+ * fields.
  */
 export function applySettingsTo(el: HTMLElement, settings: Settings): void {
   el.dataset.theme = settings.theme;
   el.dataset.accent = settings.accent;
   el.dataset.density = settings.density;
+  el.dataset.width = settings.width;
   el.dataset.showUrl = String(settings.showUrl);
   el.dataset.showFolder = String(settings.showFolder);
 }

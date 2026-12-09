@@ -1,6 +1,7 @@
 import type { ActionsResponse, CommandsResponse, OpenContext, RequestMessage, SearchResponse } from "../shared/types";
 import { CLOSE_OVERLAY, QUERY_KEY } from "../shared/messaging";
 import { readKey } from "../shared/storage";
+import { loadSettings, PALETTE_WIDTH_PX } from "../shared/settings";
 import { clearRepoCache } from "./github/repos";
 import { CHROME_COMMANDS } from "./chrome-commands";
 import { startDevReload } from "./dev-reload";
@@ -9,7 +10,6 @@ import { watchHistory } from "./providers/history";
 import { getProvider, listCommands, queryForCommand, resolveQuery } from "./providers/index";
 
 const RESULT_LIMIT = 50;
-const WINDOW_WIDTH = 680;
 const WINDOW_HEIGHT = 480;
 const FALLBACK_KEY = "fallbackWindowId";
 const OVERLAY_TABS_KEY = "overlayTabIds";
@@ -31,15 +31,16 @@ async function closeFallbackWindow(): Promise<boolean> {
 }
 
 /**
- * Opens the palette in a small popup window centered over the current
+ * Opens the palette in a popup window as wide as the Width setting, centered over the current
  * browser window. Used on pages where Chrome forbids script injection, such
  * as chrome:// pages, the New Tab page and the Web Store.
  */
 async function openFallbackWindow(tab: chrome.tabs.Tab | undefined, query?: string): Promise<void> {
   if (await closeFallbackWindow()) return;
+  const width = PALETTE_WIDTH_PX[(await loadSettings()).width];
   const parent = await chrome.windows.getLastFocused().catch(() => null);
   const left = parent?.left != null && parent.width != null
-    ? Math.round(parent.left + (parent.width - WINDOW_WIDTH) / 2)
+    ? Math.round(parent.left + (parent.width - width) / 2)
     : undefined;
   const top = parent?.top != null && parent.height != null
     ? Math.round(parent.top + Math.min(160, (parent.height - WINDOW_HEIGHT) / 3))
@@ -50,7 +51,7 @@ async function openFallbackWindow(tab: chrome.tabs.Tab | undefined, query?: stri
   const win = await chrome.windows.create({
     url: url.toString(),
     type: "popup",
-    width: WINDOW_WIDTH,
+    width,
     height: WINDOW_HEIGHT,
     left,
     top,

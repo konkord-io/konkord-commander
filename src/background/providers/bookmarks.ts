@@ -13,6 +13,7 @@ export interface BookmarkEntry {
   path: string;
   folderIds: string[];
   folderTitles: string[];
+  barPrefix?: number;
   dateAdded: number;
 }
 
@@ -63,8 +64,10 @@ export function toDisplayUrl(url: string): string {
  * Walks the bookmark tree depth-first and flattens it into searchable
  * entries, each carrying its folder path ("Bookmarks Bar / Work") and the
  * ids and titles of every folder above it, outermost first, which
- * folder-scoped commands filter and group on. Skips bookmarklets, because
- * MV3 extensions cannot run javascript: URLs.
+ * folder-scoped commands filter and group on. Bookmarks below the
+ * bookmarks bar also note how long the path's leading "Bookmarks bar / "
+ * is, so the palette can drop it when the path does not fit. Skips
+ * bookmarklets, because MV3 extensions cannot run javascript: URLs.
  */
 function flatten(
   nodes: chrome.bookmarks.BookmarkTreeNode[],
@@ -72,11 +75,12 @@ function flatten(
   folderIds: string[],
   out: BookmarkEntry[],
   folderTitles: string[] = [],
+  inBar = false,
 ): void {
   for (const node of nodes) {
     if (node.url) {
       if (node.url.startsWith("javascript:")) continue;
-      out.push({
+      const entry: BookmarkEntry = {
         id: node.id,
         title: node.title || toDisplayUrl(node.url),
         url: node.url,
@@ -85,9 +89,12 @@ function flatten(
         folderIds,
         folderTitles,
         dateAdded: node.dateAdded ?? 0,
-      });
+      };
+      if (inBar && path.length > 1) entry.barPrefix = path[0].length + 3;
+      out.push(entry);
     } else if (node.children) {
-      flatten(node.children, node.title ? [...path, node.title] : path, [...folderIds, node.id], out, [...folderTitles, node.title]);
+      const isBar = path.length === 0 && (node.folderType === "bookmarks-bar" || node.id === "1");
+      flatten(node.children, node.title ? [...path, node.title] : path, [...folderIds, node.id], out, [...folderTitles, node.title], inBar || isBar);
     }
   }
 }
@@ -178,6 +185,7 @@ function toItem(providerId: string, entry: BookmarkEntry, positions?: number[][]
     positions,
   );
   if (group) item.group = group;
+  if (entry.barPrefix) item.detailTrim = entry.barPrefix;
   return item;
 }
 

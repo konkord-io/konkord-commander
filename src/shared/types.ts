@@ -13,6 +13,7 @@ export interface ResultItem {
   titleMatches: number[];
   subtitleMatches: number[];
   detailMatches: number[];
+  detailTrim?: number;
   group?: string;
 }
 

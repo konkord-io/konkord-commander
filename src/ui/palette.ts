@@ -111,6 +111,24 @@ function renderHighlighted(container: HTMLElement, text: string, positions: numb
 }
 
 /**
+ * Drops the leading part a result allows to be dropped (such as
+ * "Bookmarks bar / ") from the info on the right of each drawn row whose
+ * info does not fit in its space, moving the highlights along with it.
+ * Must run after the rows are in the document, since it measures them.
+ */
+function trimLongDetails(list: HTMLElement, items: ResultItem[]): void {
+  for (const detail of list.querySelectorAll<HTMLElement>(".bp-row .bp-detail")) {
+    const index = Number(detail.closest<HTMLElement>(".bp-row")?.dataset.index);
+    const item = items[index];
+    const cut = item?.detailTrim;
+    if (!item?.detail || !cut || detail.offsetParent === null) continue;
+    if (detail.scrollHeight <= detail.clientHeight + 1 && detail.scrollWidth <= detail.clientWidth + 1) continue;
+    const matches = item.detailMatches.filter((p) => p >= cut).map((p) => p - cut);
+    renderHighlighted(detail, item.detail.slice(cut), matches);
+  }
+}
+
+/**
  * Creates an empty list row with the ids and data the keyboard and mouse
  * handlers rely on.
  */
@@ -420,6 +438,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
       group = item.group;
       list.append(renderRow(item, i));
     });
+    trimLongDetails(list, items);
     list.hidden = items.length === 0;
     const why = message ?? (emptyText && isEmptyQuery(input.value) ? emptyText : "No matches");
     setStatus(items.length === 0 ? why : "");
