@@ -26,6 +26,21 @@ async function loadAll(): Promise<Record<string, OwnerTokens>> {
 }
 
 /**
+ * Returns every command's tokens, for exporting them with the settings.
+ */
+export async function loadAllTokens(): Promise<Record<string, OwnerTokens>> {
+  return loadAll();
+}
+
+/**
+ * Replaces every command's tokens at once, such as when importing a
+ * settings file.
+ */
+export async function replaceAllTokens(all: Record<string, OwnerTokens>): Promise<void> {
+  await chrome.storage.local.set({ [STORAGE_KEY]: all });
+}
+
+/**
  * Returns the tokens saved for one command, keyed by lower-case owner.
  */
 export async function loadCommandTokens(commandId: string): Promise<OwnerTokens> {

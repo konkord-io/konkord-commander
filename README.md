@@ -19,6 +19,10 @@ Before you type, the bookmark search shows an **Actions** group, then your **Rec
 
 In the `⌘K` actions menu you can **Edit bookmark** (the same form: name, URL, and folder to move it), **Copy URL**, or **Delete** it after a confirmation. Type to filter the actions. `esc` goes back one step.
 
+### Favorites
+
+Mark a bookmark, a GitHub repo, an open tab or a history page as a favorite with **Add to favorites** at the top of the `⌘K` menu, or press `⌘⇧S` (Ctrl+Shift+S elsewhere) on the selected row. Press it again to remove it. Favorites get a small star on their icon. Before you type, each search lists its favorites under **Favorites** first (after the bookmark Actions); while you type, matching favorites rank above everything else. Pages are favorites by URL, so a favorite page is starred as a bookmark, a tab and in history alike; repos are favorites by `owner/name`. Favorites sync with your Chrome profile.
+
 Clicking the toolbar icon opens the palette too. Change the shortcut at `chrome://extensions/shortcuts`.
 
 If you press the shortcut while the cursor is in the address bar or DevTools, the search field shows **Click here to search**. Chrome never lets a page take focus away from its own UI. As soon as the page gets focus back, by a click or the keyboard, the cursor jumps into the search field.
@@ -63,6 +67,8 @@ Open the settings with **⚙ Settings** in the palette footer, or right-click th
 - **Width:** small, normal or wide palette. Long folder paths on the right wrap onto two lines and drop the leading "Bookmarks bar" when they still do not fit.
 - **Open with ↵:** same tab, new tab (the default) or new window. `⌘↵` and `⇧↵` follow it, and the palette footer shows what each key does.
 - **Show details** and **Show info:** hide the line under each title (URL or description) or the info on the right (folder, window, time, Private …) in every list. Hidden text is still searched.
+
+The **Backup** tab saves your settings, commands and favorites to a `.json` file, or loads them from one, for example on another computer. When you have GitHub tokens, **Export…** asks whether to put them in the file; they are stored there as plain text. **Import…** says what the file holds and replaces your settings, commands and favorites after you confirm. Tokens in the file replace yours; without them, the tokens you already have are kept for commands that are in the file.
 
 ## Build and load
 

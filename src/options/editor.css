@@ -354,3 +354,29 @@ kbd,
 .opt-help[open] summary {
   margin-bottom: 4px;
 }
+
+.opt-backup-ask {
+  flex-wrap: wrap;
+  background: var(--opt-seg-bg);
+}
+
+.opt-backup-question {
+  flex: 1 1 260px;
+  margin: 0;
+  font-size: 12.5px;
+}
+
+.opt-backup-status {
+  min-height: 1em;
+  margin: 8px 0 0 12px;
+  font-size: 12px;
+  color: var(--opt-text-2);
+}
+
+.opt-backup-status.opt-error {
+  color: light-dark(#d70015, #ff6961);
+}
+
+.opt-backup-ask[hidden] {
+  display: none;
+}

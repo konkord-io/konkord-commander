@@ -5,6 +5,7 @@ import type { OwnerType, RepoSummary } from "../../shared/github-api";
 import { MOD_LABEL } from "../../shared/platform";
 import type { ActionDef, Provider, ResultItem } from "../../shared/types";
 import { faviconUrl } from "../../shared/favicon";
+import { repoFavoriteKey } from "../../shared/favorites";
 import { openUrl } from "../open";
 import { loadRecent, recordOpen, REPO_RECENTS, type RecentOpen } from "../providers/recent";
 import { copyUrlAction, resultItem, unknownAction } from "../providers/rows";
@@ -90,6 +91,7 @@ function toItem(providerId: string, repo: RepoSummary, positions?: number[][]): 
       subtitle: repo.description || (repo.partial ? "Recently opened" : "No description"),
       detail: flags(repo),
       iconUrl: faviconUrl(repoUrl(repo.fullName)),
+      favoriteKey: repoFavoriteKey(repo.fullName),
     },
     positions,
   );
@@ -224,6 +226,24 @@ export function createGithubProvider(cmd: CommandConfig): Provider {
       }
       const all = (await repos()).filter(shown);
       return rankRepos(all, terms, limit).map((r) => toItem(cmd.id, r.repo, r.positions));
+    },
+
+    /**
+     * Lists the favorite repos of this command's orgs and users for the
+     * Favorites group, from the cached repo lists (a repo not cached yet
+     * shows by name only).
+     */
+    async favorites(favs, limit) {
+      const wanted = new Set(owners.map((o) => o.toLowerCase()));
+      const cached = (await Promise.all(owners.map((o) => getCachedRepos(cmd.id, o)))).flatMap((list) => list ?? []);
+      const byKey = new Map(cached.map((r) => [repoFavoriteKey(r.fullName), r]));
+      return favs
+        .filter((f) => f.key.startsWith("repo:") && wanted.has(f.key.slice(5).split("/")[0]))
+        .slice(0, limit)
+        .map((f) => {
+          const repo = byKey.get(f.key) ?? { fullName: f.title || f.key.slice(5), description: null, private: false, archived: false, fork: false, pushedAt: null, partial: true };
+          return toItem(cmd.id, repo);
+        });
     },
 
     /**

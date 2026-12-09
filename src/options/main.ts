@@ -7,6 +7,7 @@ import { loadSettings, saveSettings, watchSettings, type Settings } from "../sha
 import type { ResultItem, SearchResponse } from "../shared/types";
 import { initCommands } from "./commands";
 import { initTabs } from "./tabs";
+import { initBackup } from "./backup";
 
 const SAMPLES: [string, string, string, number[], number[]][] = [
   ["GitHub – konkord-io/konkord-commander", "github.com/konkord-io/konkord-commander", "Bookmarks bar / Work", [0, 3], []],
@@ -110,6 +111,7 @@ function mountPreview(container: HTMLElement, settings: Settings): PaletteHandle
  */
 async function main(): Promise<void> {
   initTabs();
+  initBackup();
   const settings = await loadSettings();
   syncControls(settings);
   applyPageTheme(settings);

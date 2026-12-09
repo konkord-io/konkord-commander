@@ -310,6 +310,35 @@
   border-radius: 3px;
 }
 
+.bp-icon-wrap {
+  position: relative;
+  flex: none;
+  display: flex;
+}
+
+.bp-star {
+  position: absolute;
+  right: -5px;
+  bottom: -5px;
+  font-size: 11px;
+  line-height: 1;
+  color: #f2b53c;
+  text-shadow:
+    0 0 2px var(--bp-bg-solid),
+    0 0 2px var(--bp-bg-solid),
+    0 0 1px var(--bp-bg-solid);
+  pointer-events: none;
+}
+
+.bp-row[aria-selected="true"] .bp-star {
+  color: #ffd166;
+  text-shadow: 0 0 2px rgba(0, 0, 0, 0.45);
+}
+
+.bp-action .bp-shortcut {
+  margin-left: auto;
+}
+
 .bp-glyph {
   display: grid;
   place-items: center;

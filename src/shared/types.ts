@@ -1,4 +1,5 @@
 import type { CommandInfo } from "./commands";
+import type { Favorite } from "./favorites";
 
 export const OPEN_MODES = ["current", "newTab", "newWindow"] as const;
 export type OpenMode = (typeof OPEN_MODES)[number];
@@ -17,6 +18,8 @@ export interface ResultItem {
   group?: string;
   actionId?: string;
   glyph?: string;
+  favoriteKey?: string;
+  favorite?: boolean;
 }
 
 export interface OpenContext {
@@ -57,6 +60,7 @@ export interface ActionDef {
   danger?: boolean;
   busyLabel?: string;
   form?: BookmarkFormSpec;
+  shortcut?: string;
 }
 
 export interface InfoCard {
@@ -77,6 +81,7 @@ export interface Provider {
   open(item: ResultItem, mode: OpenMode, ctx: OpenContext): Promise<void>;
   actions?(item: ResultItem, ctx: OpenContext): Promise<ActionDef[]>;
   runAction?(item: ResultItem, actionId: string, value: string | undefined, mode: OpenMode | undefined, ctx: OpenContext): Promise<void>;
+  favorites?(favorites: Favorite[], limit: number, ctx: OpenContext): Promise<ResultItem[]>;
 }
 
 export interface SearchResponse {

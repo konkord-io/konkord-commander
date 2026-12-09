@@ -5,6 +5,7 @@ import { loadSettings, PALETTE_WIDTH_PX } from "../shared/settings";
 import { clearRepoCache } from "./github/repos";
 import { CHROME_COMMANDS } from "./chrome-commands";
 import { startDevReload } from "./dev-reload";
+import { actionsWithFavorite, FAVORITE_ACTION_ID, searchWithFavorites, toggleFavorite } from "./favorites";
 import { watchBookmarks } from "./providers/bookmarks";
 import { watchHistory } from "./providers/history";
 import { getProvider, listCommands, queryForCommand, resolveQuery } from "./providers/index";
@@ -129,7 +130,8 @@ async function lockLocalStorage(): Promise<void> {
 /**
  * Handles one message from the overlay or the fallback window: runs a search
  * through the provider the query routes to, opens a chosen result, lists or
- * runs a result's ⌘K actions, lists the configured "/" commands, or opens
+ * runs a result's ⌘K actions (with favorites first and marking favorites
+ * handled here for every provider), lists the configured "/" commands, or opens
  * the options page (content scripts cannot do that themselves).
  */
 async function handleMessage(
@@ -150,7 +152,11 @@ async function handleMessage(
   }
   if (msg.type === "actions") {
     const provider = await getProvider(msg.item.providerId);
-    return { actions: (await provider?.actions?.(msg.item, ctx)) ?? [] };
+    return { actions: await actionsWithFavorite(provider, msg.item, ctx) };
+  }
+  if (msg.type === "runAction" && msg.actionId === FAVORITE_ACTION_ID) {
+    await toggleFavorite(msg.item);
+    return { ok: true };
   }
   if (msg.type === "runAction") {
     const provider = await getProvider(msg.item.providerId);
@@ -170,7 +176,7 @@ async function handleMessage(
         items: [],
       };
     }
-    const items = await provider.search(rest, RESULT_LIMIT, ctx);
+    const items = await searchWithFavorites(provider, rest, RESULT_LIMIT, ctx);
     return {
       seq: msg.seq,
       providerId: provider.id,

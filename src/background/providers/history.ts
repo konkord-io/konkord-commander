@@ -1,4 +1,5 @@
 import { BUILTIN_PREFIXES } from "../../shared/commands";
+import { urlOfFavoriteKey, type Favorite } from "../../shared/favorites";
 import { rankByFields, splitTerms, TITLE_WEIGHT, URL_WEIGHT } from "../../shared/fuzzy";
 import type { ActionDef, Provider, ResultItem } from "../../shared/types";
 import { openUrl } from "../open";
@@ -91,6 +92,18 @@ async function search(query: string, limit: number): Promise<ResultItem[]> {
 }
 
 /**
+ * Lists every favorite page for the Favorites group, under the title it
+ * had when it was marked, whether or not it is in recent history.
+ */
+async function favorites(favs: Favorite[], limit: number): Promise<ResultItem[]> {
+  return favs
+    .map((f) => ({ f, url: urlOfFavoriteKey(f.key) }))
+    .filter((x): x is { f: Favorite; url: string } => !!x.url)
+    .slice(0, limit)
+    .map(({ f, url }) => toItem({ id: url, url, title: f.title }, "", undefined));
+}
+
+/**
  * Keeps the cached history list fresh when pages are visited or removed.
  */
 export function watchHistory(): void {
@@ -109,6 +122,7 @@ export const historyProvider: Provider = {
   placeholder: "Search history",
   emptyText: "No pages visited in the last 30 days.",
   search,
+  favorites,
 
   /**
    * Opens the page in the tab, new tab or new window the keys asked for.

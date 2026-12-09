@@ -1,4 +1,5 @@
 import { BUILTIN_PREFIXES } from "../../shared/commands";
+import { urlOfFavoriteKey, type Favorite } from "../../shared/favorites";
 import { rankByFields, splitTerms, TITLE_WEIGHT, URL_WEIGHT } from "../../shared/fuzzy";
 import type { ActionDef, OpenContext, Provider, ResultItem } from "../../shared/types";
 import { getActiveNormalTab, getTab } from "../open";
@@ -125,6 +126,26 @@ async function search(query: string, limit: number, ctx: OpenContext): Promise<R
 }
 
 /**
+ * Lists the open tabs showing a favorite page, for the Favorites group,
+ * naming the window like a search match does.
+ */
+async function favorites(favs: Favorite[], limit: number, ctx: OpenContext): Promise<ResultItem[]> {
+  const urls = new Set(favs.map((f) => urlOfFavoriteKey(f.key)).filter(Boolean));
+  if (urls.size === 0) return [];
+  const [tabs, currentId] = await Promise.all([chrome.tabs.query({ windowType: "normal" }), currentWindowId(ctx)]);
+  const windows = labelWindows(tabs, currentId);
+  const currentTab = tabs.find((t) => t.windowId === currentId && t.active)?.id;
+  return tabs
+    .filter((t) => urls.has(t.url || t.pendingUrl || ""))
+    .slice(0, limit)
+    .map((tab) => {
+      const where = windows.get(tab.windowId);
+      const detail = [where && !where.current ? where.name : "", tabFlags(tab, currentTab)].filter(Boolean).join(" · ");
+      return toItem(tab, detail, undefined);
+    });
+}
+
+/**
  * Switches to a tab and brings its window to the front.
  */
 async function focusTab(tabId: number): Promise<void> {
@@ -144,6 +165,7 @@ export const tabsProvider: Provider = {
   emptyText: "No open tabs.",
   enterLabel: "Switch to tab",
   search,
+  favorites,
 
   /**
    * Switches to the chosen tab; the open-mode keys do not apply to tabs.

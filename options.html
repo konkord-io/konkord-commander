@@ -21,6 +21,10 @@
           <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.75" y="3.75" width="14.5" height="12.5" rx="2.5" /><path d="M6 8l2.5 2L6 12M10 12.5h4" /></svg>
           Commands
         </button>
+        <button type="button" role="tab" id="tab-backup" aria-controls="panel-backup" data-tab="backup">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v9M6.5 8.5L10 12l3.5-3.5" /><path d="M3.75 12.5v2.25a1.5 1.5 0 0 0 1.5 1.5h9.5a1.5 1.5 0 0 0 1.5-1.5V12.5" /></svg>
+          Backup
+        </button>
       </nav>
 
       <div class="opt-panel" role="tabpanel" id="panel-appearance" aria-labelledby="tab-appearance">
@@ -205,6 +209,45 @@
             <button type="submit" class="opt-button opt-primary">Save</button>
           </div>
         </form>
+      </section>
+      </div>
+
+      <div class="opt-panel" role="tabpanel" id="panel-backup" aria-labelledby="tab-backup" hidden>
+      <section class="opt-group" aria-labelledby="backup-h">
+        <h2 id="backup-h">Backup</h2>
+        <p class="opt-intro">Save your settings, commands and favorites to a file, or load them from one, such as on another computer.</p>
+        <div class="opt-card">
+          <div class="opt-row">
+            <div class="opt-text">
+              <span class="opt-label">Export settings</span>
+              <span class="opt-note">Downloads a .json file with your settings, commands and favorites.</span>
+            </div>
+            <button type="button" class="opt-button" id="backup-export">Export…</button>
+          </div>
+          <div class="opt-row opt-backup-ask" id="backup-ask" hidden>
+            <p class="opt-backup-question">Include your GitHub tokens? They are saved in the file as plain text, so anyone who has the file can use them.</p>
+            <div class="opt-buttons">
+              <button type="button" class="opt-button" id="backup-with-tokens">Include tokens</button>
+              <button type="button" class="opt-button opt-primary" id="backup-without-tokens">Export without tokens</button>
+            </div>
+          </div>
+          <div class="opt-row">
+            <div class="opt-text">
+              <span class="opt-label">Import settings</span>
+              <span class="opt-note">Replaces your settings, commands and favorites with a file's, after asking.</span>
+            </div>
+            <button type="button" class="opt-button" id="backup-import">Import…</button>
+            <input type="file" id="backup-file" accept=".json,application/json" hidden />
+          </div>
+          <div class="opt-row opt-backup-ask" id="backup-confirm" hidden>
+            <p class="opt-backup-question" id="backup-summary"></p>
+            <div class="opt-buttons">
+              <button type="button" class="opt-button" id="backup-cancel">Cancel</button>
+              <button type="button" class="opt-button opt-primary" id="backup-replace">Replace</button>
+            </div>
+          </div>
+        </div>
+        <p class="opt-backup-status" id="backup-status" role="status"></p>
       </section>
       </div>
     </main>

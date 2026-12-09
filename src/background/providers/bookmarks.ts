@@ -1,6 +1,7 @@
 import { rankByFields, splitTerms, TITLE_WEIGHT, URL_WEIGHT } from "../../shared/fuzzy";
 import type { Provider, ResultItem } from "../../shared/types";
 import { faviconUrl } from "../../shared/favicon";
+import { canBeFavorite, urlFavoriteKey, urlOfFavoriteKey } from "../../shared/favorites";
 import { editBookmarkForm, newBookmarkForm, parseFormValue, rememberFolder } from "../bookmark-form";
 import { getTab, openUrl } from "../open";
 import { loadRecent, recordOpen, type RecentOpen } from "./recent";
@@ -187,6 +188,7 @@ function toItem(providerId: string, entry: BookmarkEntry, positions?: number[][]
       subtitle: entry.displayUrl,
       detail: entry.path,
       iconUrl: faviconUrl(entry.url),
+      favoriteKey: canBeFavorite(entry.url) ? urlFavoriteKey(entry.url) : undefined,
     },
     positions,
   );
@@ -331,6 +333,24 @@ export function createBookmarksProvider(options: BookmarksProviderOptions): Prov
         );
       }
       return ranked.map((r) => toItem(options.id, r.item, r.positions));
+    },
+
+    /**
+     * Lists this command's bookmarks of favorite pages for the Favorites
+     * group, one row per page even when it is bookmarked twice.
+     */
+    async favorites(favs, limit) {
+      const urls = new Set(favs.map((f) => urlOfFavoriteKey(f.key)).filter(Boolean));
+      if (urls.size === 0) return [];
+      const seen = new Set<string>();
+      const rows: ResultItem[] = [];
+      for (const entry of await scoped()) {
+        if (!urls.has(entry.url) || seen.has(entry.url)) continue;
+        seen.add(entry.url);
+        rows.push(toItem(options.id, entry));
+        if (rows.length >= limit) break;
+      }
+      return rows;
     },
 
     /**

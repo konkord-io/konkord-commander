@@ -1,5 +1,6 @@
 import type { ActionDef, ResultItem } from "../../shared/types";
 import { faviconUrl } from "../../shared/favicon";
+import { canBeFavorite, urlFavoriteKey } from "../../shared/favorites";
 
 type RowBase = Omit<ResultItem, "titleMatches" | "subtitleMatches" | "detailMatches">;
 
@@ -20,14 +21,18 @@ export function resultItem(base: RowBase, positions: number[][] = []): ResultIte
 /**
  * Builds a row for a page identified by its URL (an open tab or a history
  * entry): the title falls back to the URL, the URL is the subtitle, and the
- * favicon is only asked for when there is a URL.
+ * favicon is only asked for when there is a URL. The URL also names the
+ * page as a favorite.
  */
 export function urlRow(
   base: { id: string; providerId: string; title: string; url: string; detail: string; group?: string },
   positions?: number[][],
 ): ResultItem {
   const { url, title, ...rest } = base;
-  return resultItem({ ...rest, title: title || url, subtitle: url, iconUrl: url ? faviconUrl(url) : undefined }, positions);
+  return resultItem(
+    { ...rest, title: title || url, subtitle: url, iconUrl: url ? faviconUrl(url) : undefined, favoriteKey: canBeFavorite(url) ? urlFavoriteKey(url) : undefined },
+    positions,
+  );
 }
 
 /**

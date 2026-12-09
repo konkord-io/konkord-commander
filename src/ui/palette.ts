@@ -200,7 +200,15 @@ function renderRow(item: ResultItem, index: number): HTMLLIElement {
   const sub = el("div", "bp-sub");
   renderHighlighted(sub, item.subtitle, item.subtitleMatches);
   text.append(title, sub);
-  li.append(icon, text);
+  if (item.favorite) {
+    const wrap = el("span", "bp-icon-wrap");
+    const star = el("span", "bp-star", "★");
+    star.title = "Favorite";
+    wrap.append(icon, star);
+    li.append(wrap, text);
+  } else {
+    li.append(icon, text);
+  }
   if (item.detail) {
     const detail = el("div", "bp-detail");
     renderHighlighted(detail, keepFolderNamesWhole(item.detail), item.detailMatches);
@@ -212,14 +220,25 @@ function renderRow(item: ResultItem, index: number): HTMLLIElement {
 
 /**
  * Builds a single-line row for an action or a confirmation, marked red when
- * it is destructive.
+ * it is destructive, with the action's own key on the right when it has
+ * one (such as ⌘⇧S for Add to favorites).
  */
-function renderActionRow(label: string, index: number, positions: number[], danger = false): HTMLLIElement {
+function renderActionRow(label: string, index: number, positions: number[], danger = false, shortcut?: string): HTMLLIElement {
   const li = baseRow(index, `bp-row bp-action${danger ? " bp-danger" : ""}`);
   const title = el("div", "bp-title");
   renderHighlighted(title, label, positions);
   li.append(title);
+  if (shortcut) li.append(el("kbd", "bp-shortcut", formatShortcut(`${IS_MAC ? "Meta" : "Ctrl"}+${shortcut}`, IS_MAC)));
   return li;
+}
+
+/**
+ * Tells whether a key event is the platform's ⌘⇧S / Ctrl+Shift+S chord that
+ * marks or unmarks the selected result as a favorite.
+ */
+function isFavoriteChord(e: KeyboardEvent): boolean {
+  const mod = IS_MAC ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey;
+  return mod && !e.altKey && e.shiftKey && e.key.toLowerCase() === "s";
 }
 
 /**
@@ -655,7 +674,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
       : view.actions.map((item) => ({ item, positions: [[]] }));
     view.shown = rows.map((r) => r.item);
     list.textContent = "";
-    rows.forEach((r, i) => list.append(renderActionRow(r.item.label, i, r.positions[0] ?? [], r.item.danger)));
+    rows.forEach((r, i) => list.append(renderActionRow(r.item.label, i, r.positions[0] ?? [], r.item.danger, r.item.shortcut)));
     list.hidden = rows.length === 0;
     setStatus(rows.length === 0 ? "No matching actions" : "");
     select(0);
@@ -823,6 +842,27 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   }
 
   /**
+   * Marks or unmarks a result as a favorite (⌘⇧S), then searches again so
+   * it moves in or out of the Favorites group and stays selected.
+   */
+  async function toggleFavorite(item: ResultItem): Promise<void> {
+    if (busy || !host.runAction) return;
+    busy = true;
+    try {
+      if (view.kind === "results") savedQuery = input.value;
+      await host.runAction(item, "favorite");
+      if (!closed) {
+        input.focus({ preventScroll: true });
+        showResults(item.id);
+      }
+    } catch (err) {
+      setStatus((err as Error).message, true);
+    } finally {
+      busy = false;
+    }
+  }
+
+  /**
    * Opens what an action row in the results stands for, such as "Create
    * new bookmark": asks the provider for the row's actions and starts the
    * one the row names, instead of opening a page.
@@ -933,6 +973,10 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
       e.preventDefault();
       e.stopPropagation();
       completeCommand(jump);
+    } else if (isFavoriteChord(e) && live) {
+      e.preventDefault();
+      if (view.kind === "results" && items[selected]?.favoriteKey) void toggleFavorite(items[selected]);
+      else if (view.kind === "actions" && view.item.favoriteKey) void toggleFavorite(view.item);
     } else if (isActionsChord(e) && live) {
       e.preventDefault();
       if (view.kind === "results" && items[selected] && !onActionRow()) void showActions(items[selected]);
