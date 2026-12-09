@@ -236,6 +236,31 @@ async function shootStore(ctx, sw) {
 }
 
 /**
+ * Renders the store's 440 × 280 small promo tile: the logo, the name and
+ * the ⌘⇧K keys on the website's dark background with its coral glow.
+ */
+async function shootPromoTile(ctx) {
+  const logo = readFileSync(join(ROOT, "branding/logo.png")).toString("base64");
+  const page = await ctx.newPage();
+  await page.setViewportSize({ width: 440, height: 280 });
+  await page.setContent(`<!doctype html><meta charset="utf-8"><style>
+    html,body{margin:0;width:440px;height:280px;overflow:hidden}
+    body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
+      background:radial-gradient(ellipse 70% 60% at 50% 38%,rgba(204,90,54,.42),transparent 72%),#0d0d10;
+      font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",system-ui,sans-serif;color:#f4efeb}
+    img{width:84px;height:84px;border-radius:20px;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+    h1{margin:0;font-size:31px;font-weight:700;letter-spacing:-.02em}
+    .keys{display:flex;gap:7px}
+    kbd{display:flex;align-items:center;justify-content:center;min-width:34px;height:34px;padding:0 8px;box-sizing:border-box;
+      font:600 17px/1 inherit;font-family:inherit;color:#f4efeb;border:1px solid rgba(255,255,255,.18);border-bottom-width:3px;
+      border-radius:8px;background:linear-gradient(180deg,rgba(255,255,255,.1),rgba(255,255,255,.03))}
+  </style><img src="data:image/png;base64,${logo}"><h1>Konkord Commander</h1><div class="keys"><kbd>⌘</kbd><kbd>⇧</kbd><kbd>K</kbd></div>`);
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: join(STORE_OUT, "promo-tile-440x280.jpg"), type: "jpeg", quality: 95 });
+  await page.close();
+}
+
+/**
  * Shows the settings preview in four accent colours and lays the four
  * captures out as one 2 × 2 image.
  */
@@ -288,7 +313,10 @@ async function main() {
     const sw = ctx.serviceWorkers()[0] ?? (await ctx.waitForEvent("serviceworker"));
     await seed(sw);
     await visitAll(ctx);
-    if (STORE) await shootStore(ctx, sw);
+    if (STORE) {
+      await shootStore(ctx, sw);
+      await shootPromoTile(ctx);
+    }
     else await shoot(ctx, sw);
     console.log(`Screenshots saved to ${STORE ? STORE_OUT : OUT}`);
   } finally {
