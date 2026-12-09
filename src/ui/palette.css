@@ -103,6 +103,8 @@
   align-items: flex-start;
   padding-top: 10vh;
   background: var(--bp-scrim);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
   animation: bp-fade 120ms ease-out;
 }
 
