@@ -1,7 +1,8 @@
 import { rankByFields, splitTerms, TITLE_WEIGHT, URL_WEIGHT } from "../../shared/fuzzy";
 import type { Provider, ResultItem } from "../../shared/types";
 import { faviconUrl } from "../../shared/favicon";
-import { openUrl } from "../open";
+import { editBookmarkForm, newBookmarkForm, parseFormValue, rememberFolder } from "../bookmark-form";
+import { getTab, openUrl } from "../open";
 import { loadRecent, recordOpen, type RecentOpen } from "./recent";
 import { copyUrlAction, resultItem, unknownAction } from "./rows";
 
@@ -29,6 +30,11 @@ const DEFAULT_PROVIDER_ID = "bookmarks";
 const PATH_WEIGHT = 0.45;
 const RECENT_LIMIT = 10;
 const BROWSE_LIMIT = 300;
+const ACTIONS_GROUP = "Actions";
+const RECENT_GROUP = "Recents";
+const ADD_CURRENT_ID = "action:add-current";
+const NEW_ID = "action:new";
+const EDIT_PREFIX = "action:edit:";
 
 let cache: Promise<BookmarkEntry[]> | null = null;
 
@@ -213,6 +219,60 @@ export function pickRecent(entries: BookmarkEntry[], recent: RecentOpen[], limit
 }
 
 /**
+ * Tells whether a page can sensibly be bookmarked from the palette: it has
+ * a URL and is not the New Tab page, a blank page or an extension page.
+ */
+export function isBookmarkable(url: string | undefined): url is string {
+  return !!url && !/^(chrome:\/\/newtab|chrome-search:|about:blank|chrome-extension:)/.test(url);
+}
+
+/**
+ * Builds the Actions group shown before anything is typed: "Add current
+ * site as bookmark" for the page the palette was opened on, or "Edit
+ * bookmark for this page" when it is already bookmarked, then "Create new
+ * bookmark". ↵ on these opens the bookmark form instead of a page.
+ */
+async function actionRows(providerId: string, tabId: number | undefined): Promise<ResultItem[]> {
+  const rows: ResultItem[] = [];
+  const tab = await getTab(tabId);
+  if (isBookmarkable(tab?.url)) {
+    const url = tab.url;
+    const existing = (await getEntries()).find((e) => e.url === url);
+    rows.push(
+      resultItem({
+        id: existing ? `${EDIT_PREFIX}${existing.id}` : ADD_CURRENT_ID,
+        providerId,
+        title: existing ? "Edit bookmark for this page" : "Add current site as bookmark",
+        subtitle: existing ? `${existing.title} · ${existing.path}` : tab.title || toDisplayUrl(url),
+        iconUrl: faviconUrl(url),
+        group: ACTIONS_GROUP,
+        actionId: existing ? "edit" : "add",
+      }),
+    );
+  }
+  rows.push(
+    resultItem({
+      id: NEW_ID,
+      providerId,
+      title: "Create new bookmark",
+      subtitle: "Choose a name, URL and folder",
+      glyph: "+",
+      group: ACTIONS_GROUP,
+      actionId: "add",
+    }),
+  );
+  return rows;
+}
+
+/**
+ * Gives the bookmark id a row stands for: its own id, or the bookmark
+ * behind an "Edit bookmark for this page" row.
+ */
+function bookmarkIdOf(item: ResultItem): string {
+  return item.id.startsWith(EDIT_PREFIX) ? item.id.slice(EDIT_PREFIX.length) : item.id;
+}
+
+/**
  * Creates a bookmarks provider. Without folders it searches every bookmark
  * (the default, prefix-less search); with folders, as configured for a
  * custom command such as /w, it only searches inside those folders. All
@@ -234,23 +294,26 @@ export function createBookmarksProvider(options: BookmarksProviderOptions): Prov
 
     /**
      * Fuzzy-searches title, URL and folder path. Every query term must
-     * match one of them; title hits weigh most. An empty query lists the
-     * ten bookmarks most recently opened through Konkord Commander, topped
-     * up with recently added ones. A grouped command instead lists all its
-     * bookmarks in folder order under folder headers, and keeps matches
-     * under their folder headers, the group with the best match first.
+     * match one of them; title hits weigh most. An empty query shows the
+     * Actions group (add or edit the current page, create a bookmark),
+     * then under Recents the ten bookmarks most recently opened through
+     * Konkord Commander, topped up with recently added ones. A grouped
+     * command instead lists all its bookmarks in folder order under folder
+     * headers after the Actions, and keeps matches under their folder
+     * headers, the group with the best match first.
      */
-    async search(query, limit) {
+    async search(query, limit, ctx) {
       const entries = await scoped();
       const terms = splitTerms(query);
       const grouped = options.grouped && scope.length > 0;
       if (terms.length === 0) {
+        const actions = await actionRows(options.id, ctx.tabId);
         if (grouped) {
           const all = groupInOrder(entries.slice(0, BROWSE_LIMIT), (e) => folderHeading(e, scope));
-          return all.map((e) => toItem(options.id, e, undefined, folderHeading(e, scope)));
+          return [...actions, ...all.map((e) => toItem(options.id, e, undefined, folderHeading(e, scope)))];
         }
         const recent = await loadRecent();
-        return pickRecent(entries, recent, Math.min(limit, RECENT_LIMIT)).map((e) => toItem(options.id, e));
+        return [...actions, ...pickRecent(entries, recent, Math.min(limit, RECENT_LIMIT)).map((e) => toItem(options.id, e, undefined, RECENT_GROUP))];
       }
       const ranked = rankByFields(
         entries,
@@ -283,33 +346,57 @@ export function createBookmarksProvider(options: BookmarksProviderOptions): Prov
     },
 
     /**
-     * Lists what can be done to a bookmark from the ⌘K menu, pre-filling
-     * the prompts with its current title and URL.
+     * Lists what can be done from the ⌘K menu, or by ↵ on an action row:
+     * the add form for "Add current site" (prefilled with the page) and
+     * "Create new bookmark", the edit form for "Edit bookmark for this
+     * page", and Edit, Copy URL and Delete for a bookmark. New bookmarks
+     * start in this command's folder, if it has one.
      */
-    async actions(item) {
+    async actions(item, ctx) {
+      if (item.id === ADD_CURRENT_ID) {
+        const tab = await getTab(ctx.tabId);
+        const page = tab?.url ? { name: tab.title ?? "", url: tab.url } : undefined;
+        return [{ id: "add", label: "Add current site as bookmark", kind: "form", form: await newBookmarkForm("Add bookmark", page, scope[0]) }];
+      }
+      if (item.id === NEW_ID) {
+        return [{ id: "add", label: "Create new bookmark", kind: "form", form: await newBookmarkForm("New bookmark", undefined, scope[0]) }];
+      }
+      if (item.id.startsWith(EDIT_PREFIX)) {
+        return [{ id: "edit", label: "Edit bookmark", kind: "form", form: await editBookmarkForm(item.id.slice(EDIT_PREFIX.length)) }];
+      }
       const entry = (await getEntries()).find((e) => e.id === item.id);
       if (!entry) return [];
       return [
-        { id: "rename", label: "Rename", kind: "prompt", initialValue: entry.title, placeholder: "Bookmark name" },
-        { id: "editUrl", label: "Edit URL", kind: "prompt", initialValue: entry.url, placeholder: "https://…" },
+        { id: "edit", label: "Edit bookmark", kind: "form", form: await editBookmarkForm(entry.id) },
         copyUrlAction(entry.url),
         { id: "delete", label: "Delete", kind: "confirm", confirmLabel: `Delete “${entry.title}”`, confirmHint: "Delete", removesItem: true, danger: true },
       ];
     },
 
     /**
-     * Applies a ⌘K action to the bookmark through Chrome's bookmarks API and
-     * drops the cache so the next search shows the change.
+     * Applies a form or ⌘K action through Chrome's bookmarks API: adds a
+     * bookmark, saves an edited one (moving it when its folder changed),
+     * or deletes one. Remembers the folder a bookmark was added or moved
+     * to, and drops the cache so the next search shows the change.
      */
     async runAction(item, actionId, value) {
-      if (actionId === "rename") {
-        const title = (value ?? "").trim();
-        if (!title) throw new Error("Enter a name");
-        await chrome.bookmarks.update(item.id, { title });
-      } else if (actionId === "editUrl") {
-        await chrome.bookmarks.update(item.id, { url: normalizeUrl(value ?? "") });
+      if (actionId === "add") {
+        const form = parseFormValue(value);
+        const url = normalizeUrl(form.url);
+        await chrome.bookmarks.create({ parentId: form.folderId, title: form.name || toDisplayUrl(url), url });
+        await rememberFolder(form.folderId);
+      } else if (actionId === "edit") {
+        const id = bookmarkIdOf(item);
+        const form = parseFormValue(value);
+        const url = normalizeUrl(form.url);
+        await chrome.bookmarks.update(id, { title: form.name || toDisplayUrl(url), url });
+        const [node] = await chrome.bookmarks.get(id);
+        if (node.parentId !== form.folderId) {
+          await chrome.bookmarks.move(id, { parentId: form.folderId });
+          await rememberFolder(form.folderId);
+        }
       } else if (actionId === "delete") {
-        await chrome.bookmarks.remove(item.id);
+        await chrome.bookmarks.remove(bookmarkIdOf(item));
       } else {
         throw unknownAction(actionId);
       }

@@ -15,13 +15,34 @@ export interface ResultItem {
   detailMatches: number[];
   detailTrim?: number;
   group?: string;
+  actionId?: string;
+  glyph?: string;
 }
 
 export interface OpenContext {
   tabId?: number;
 }
 
-export type ActionKind = "prompt" | "confirm" | "copy" | "open" | "run";
+export type ActionKind = "prompt" | "confirm" | "copy" | "open" | "run" | "form";
+
+export interface FolderChoice {
+  id: string;
+  path: string;
+}
+
+export interface BookmarkFormSpec {
+  title: string;
+  name: string;
+  url: string;
+  folderId: string;
+  folders: FolderChoice[];
+}
+
+export interface BookmarkFormValue {
+  name: string;
+  url: string;
+  folderId: string;
+}
 
 export interface ActionDef {
   id: string;
@@ -35,6 +56,7 @@ export interface ActionDef {
   text?: string;
   danger?: boolean;
   busyLabel?: string;
+  form?: BookmarkFormSpec;
 }
 
 export interface InfoCard {

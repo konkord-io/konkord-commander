@@ -6,6 +6,7 @@ import { formatShortcut, shortcutFromEvent } from "../shared/shortcut";
 import { applySettingsTo, OPEN_MODE_LABELS, resolveOpenMode, type Settings } from "../shared/settings";
 import type { ActionDef, InfoCard, OpenMode, ResultItem, SearchResponse } from "../shared/types";
 import logoUrl from "./logo.png?inline";
+import { createBookmarkForm, type BookmarkFormHandle } from "./bookmark-form";
 
 export interface PaletteHost {
   variant: "overlay" | "window" | "preview";
@@ -31,7 +32,8 @@ type View =
   | { kind: "commands"; shown: CommandInfo[] }
   | { kind: "actions"; item: ResultItem; actions: ActionDef[]; shown: ActionDef[] }
   | { kind: "prompt"; item: ResultItem; action: ActionDef; actions: ActionDef[] }
-  | { kind: "confirm"; item: ResultItem; action: ActionDef; actions: ActionDef[] };
+  | { kind: "confirm"; item: ResultItem; action: ActionDef; actions: ActionDef[] }
+  | { kind: "form"; item: ResultItem; action: ActionDef; actions?: ActionDef[]; form: BookmarkFormHandle };
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const FOCUS_HINT = "Click here to search";
@@ -59,6 +61,12 @@ const HINTS: Record<View["kind"], [string, string][]> = {
   confirm: [
     ["↵", "Confirm"],
     ["esc", "Cancel"],
+  ],
+  form: [
+    ["tab", "Next field"],
+    ["↑↓", "Folder"],
+    ["↵", "Save"],
+    ["esc", "Back"],
   ],
 };
 
@@ -168,16 +176,24 @@ function baseRow(index: number, className = "bp-row"): HTMLLIElement {
 }
 
 /**
- * Builds one result row: favicon, highlighted title, the details line
- * under it (URL or description) and the info on the right (folder, window,
- * time, flags). The Show details and Show info settings hide the last two.
+ * Builds one result row: favicon (or a symbol such as "+" for action
+ * rows), highlighted title, the details line under it (URL or
+ * description) and the info on the right (folder, window, time, flags).
+ * The Show details and Show info settings hide the last two.
  */
 function renderRow(item: ResultItem, index: number): HTMLLIElement {
   const li = baseRow(index, "bp-row");
-  const icon = el("img", "bp-icon");
-  icon.alt = "";
-  icon.decoding = "async";
-  if (item.iconUrl) icon.src = item.iconUrl;
+  let icon: HTMLElement;
+  if (item.glyph) {
+    icon = el("span", "bp-icon bp-glyph", item.glyph);
+    icon.setAttribute("aria-hidden", "true");
+  } else {
+    const img = el("img", "bp-icon");
+    img.alt = "";
+    img.decoding = "async";
+    if (item.iconUrl) img.src = item.iconUrl;
+    icon = img;
+  }
   const text = el("div", "bp-text");
   const title = el("div", "bp-title");
   renderHighlighted(title, item.title, item.titleMatches);
@@ -299,9 +315,10 @@ async function copyText(text: string, scratch: HTMLElement): Promise<void> {
 /**
  * Mounts the Finder-style palette into a container (a shadow root for the
  * overlay, or a page element for the fallback window and the options-page
- * preview) and drives its four views: search results, the ⌘K actions list
- * for the selected result, a text prompt for actions such as Rename, and a
- * confirmation for destructive actions. The preview variant never takes
+ * preview) and drives its views: search results, the ⌘K actions list for
+ * the selected result, a text prompt for one-value actions, the bookmark
+ * form for adding and editing bookmarks, and a confirmation for
+ * destructive actions. The preview variant never takes
  * focus, opens results, shows actions or closes. It starts with the host's
  * initial query, such as "/tabs ", and the returned setQuery switches to
  * another one, returning false when that query is already showing.
@@ -348,7 +365,9 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     footer.append(button);
   }
 
-  panel.append(bar, list, status, footer);
+  const formHost = el("div", "bp-form-host");
+  formHost.hidden = true;
+  panel.append(bar, formHost, list, status, footer);
   root.append(panel);
   container.append(root);
 
@@ -574,6 +593,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
    * Switches from the command list back to searching with what is typed.
    */
   function leaveCommands(): void {
+    clearForm();
     view = { kind: "results" };
     scope.textContent = providerLabel;
     setHints("results");
@@ -597,6 +617,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
    * actions menu opened, and searches again so edits show up.
    */
   function showResults(reselect?: string): void {
+    clearForm();
     view = { kind: "results" };
     input.readOnly = false;
     input.value = savedQuery;
@@ -647,6 +668,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
       setStatus("No actions for this result");
       return;
     }
+    clearForm();
     view = { kind: "actions", item, actions, shown: actions };
     input.readOnly = false;
     input.value = "";
@@ -701,6 +723,10 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
       }
       return;
     }
+    if (action.kind === "form") {
+      showForm(item, action, actions);
+      return;
+    }
     if (action.kind === "prompt") {
       view = { kind: "prompt", item, action, actions };
       list.textContent = "";
@@ -729,6 +755,77 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   }
 
   /**
+   * Opens the bookmark form for an action, under the search bar in place of
+   * the list. Coming from the ⌘K menu, esc goes back to it; coming from an
+   * action row in the results, esc goes back to the results.
+   */
+  function showForm(item: ResultItem, action: ActionDef, actions?: ActionDef[]): void {
+    if (!action.form) return;
+    clearForm();
+    const form = createBookmarkForm(action.form, { onSubmit: () => void submitForm(), onBack: back });
+    view = { kind: "form", item, action, actions, form };
+    input.readOnly = true;
+    input.value = "";
+    input.placeholder = action.form.title;
+    scope.textContent = action.label;
+    list.textContent = "";
+    list.hidden = true;
+    formHost.append(form.element);
+    formHost.hidden = false;
+    setHints("form");
+    setStatus("");
+    form.focus();
+  }
+
+  /**
+   * Removes the bookmark form when leaving its view.
+   */
+  function clearForm(): void {
+    formHost.textContent = "";
+    formHost.hidden = true;
+  }
+
+  /**
+   * Saves the bookmark form through the provider and goes back to the
+   * results, or shows what went wrong (such as an invalid URL) under the
+   * form and stays.
+   */
+  async function submitForm(): Promise<void> {
+    if (view.kind !== "form" || busy || !host.runAction) return;
+    const { item, action, form } = view;
+    busy = true;
+    setStatus("Saving…");
+    try {
+      await host.runAction(item, action.id, JSON.stringify(form.value()));
+      if (!closed) {
+        input.focus({ preventScroll: true });
+        showResults(item.id);
+      }
+    } catch (err) {
+      setStatus((err as Error).message, true);
+    } finally {
+      busy = false;
+    }
+  }
+
+  /**
+   * Opens what an action row in the results stands for, such as "Create
+   * new bookmark": asks the provider for the row's actions and starts the
+   * one the row names, instead of opening a page.
+   */
+  async function startRowAction(item: ResultItem): Promise<void> {
+    if (!host.actions || !live) return;
+    savedQuery = input.value;
+    try {
+      const actions = await host.actions(item);
+      const action = actions.find((a) => a.id === item.actionId);
+      if (!closed && action?.kind === "form") showForm(item, action);
+    } catch (err) {
+      setStatus((err as Error).message, true);
+    }
+  }
+
+  /**
    * Runs the action in the prompt or confirm view through the provider, then
    * goes back to the results, or shows the error and stays put.
    */
@@ -748,11 +845,16 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
 
   /**
    * Goes one level back: from a prompt or confirmation to the actions list,
+   * from the bookmark form to the actions list or results it came from,
    * from the actions list to the results, and from the results it closes.
    */
   function back(): void {
     if (view.kind === "prompt" || view.kind === "confirm") {
       void showActions(view.item, view.actions);
+    } else if (view.kind === "form") {
+      input.focus({ preventScroll: true });
+      if (view.actions) void showActions(view.item, view.actions);
+      else showResults(view.item.id);
     } else if (view.kind === "actions") {
       showResults(view.item.id);
     } else if (view.kind === "commands") {
@@ -764,11 +866,12 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   }
 
   /**
-   * Acts on a row: opens a result, picks a "/" command, or chooses an
-   * action or confirms.
+   * Acts on a row: opens a result or the form an action row stands for,
+   * picks a "/" command, or chooses an action or confirms.
    */
   function activate(index: number, e: KeyboardEvent | MouseEvent): void {
-    if (view.kind === "results") void openItem(index, modeFromEvent(e, settings.openMode));
+    if (view.kind === "results" && items[index]?.actionId) void startRowAction(items[index]);
+    else if (view.kind === "results") void openItem(index, modeFromEvent(e, settings.openMode));
     else if (view.kind === "commands") completeCommand(view.shown[index]);
     else if (view.kind === "actions" && view.shown[index]) void chooseAction(view.shown[index], modeFromEvent(e, settings.openMode));
     else if (view.kind === "confirm") void submitAction();
@@ -780,7 +883,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
    */
   async function openItem(index: number, mode: OpenMode): Promise<void> {
     const item = items[index];
-    if (!item || closed || !live) return;
+    if (!item || item.actionId || closed || !live) return;
     root.hidden = true;
     try {
       await host.open(item, mode);

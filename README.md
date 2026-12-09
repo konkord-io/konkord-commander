@@ -15,13 +15,15 @@ A Chrome extension that opens a Finder/Spotlight-style command palette for fuzzy
 | `⌘K` (`Ctrl+K`)              | Actions for the selected bookmark |
 | `esc`, click outside         | Close                          |
 
-In the `⌘K` actions menu you can **Rename** a bookmark, **Edit URL** (`https://` is added if you leave it out), **Copy URL**, or **Delete** it after a confirmation. Type to filter the actions. `esc` goes back one step.
+Before you type, the bookmark search shows an **Actions** group, then your **Recents**. **Add current site as bookmark** opens a form with the page's title as the name, its URL, and the folder you last saved to (the Bookmarks bar the first time); when the page is already bookmarked it reads **Edit bookmark for this page** instead. **Create new bookmark** opens the same form empty. In the form, `tab` moves between Name, URL and Folder, typing in Folder filters your folders and `↑↓` picks one, `↵` saves and `esc` goes back. `https://` is added to a URL without a scheme. In a bookmark-folder command such as `/w` the actions are there too, and new bookmarks start in the command's folder.
+
+In the `⌘K` actions menu you can **Edit bookmark** (the same form: name, URL, and folder to move it), **Copy URL**, or **Delete** it after a confirmation. Type to filter the actions. `esc` goes back one step.
 
 Clicking the toolbar icon opens the palette too. Change the shortcut at `chrome://extensions/shortcuts`.
 
 If you press the shortcut while the cursor is in the address bar or DevTools, the search field shows **Click here to search**. Chrome never lets a page take focus away from its own UI. As soon as the page gets focus back, by a click or the keyboard, the cursor jumps into the search field.
 
-Search is fzf-style: every space-separated term must match the title, URL or folder path as a subsequence. Title hits rank highest; word starts, camelCase humps and consecutive characters score extra. Before you type, Konkord Commander lists the 10 bookmarks you most recently opened through it, topped up with recently added bookmarks. Bookmarklets (`javascript:` URLs) are left out, because MV3 extensions cannot run them.
+Search is fzf-style: every space-separated term must match the title, URL or folder path as a subsequence. Title hits rank highest; word starts, camelCase humps and consecutive characters score extra. Before you type, the Recents group lists the 10 bookmarks you most recently opened through Konkord Commander, topped up with recently added bookmarks. Bookmarklets (`javascript:` URLs) are left out, because MV3 extensions cannot run them.
 
 ## Commands
 
