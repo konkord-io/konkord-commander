@@ -277,3 +277,13 @@ kbd,
 .opt-device[hidden] {
   display: none;
 }
+
+.opt-shortcut {
+  min-width: 140px;
+  font-variant-numeric: tabular-nums;
+}
+
+.opt-shortcut.is-recording {
+  outline: 2px solid var(--opt-focus);
+  outline-offset: 1px;
+}

@@ -1,5 +1,6 @@
 import type { CommandInfo } from "../shared/commands";
 import { matchFields } from "../shared/fuzzy";
+import { formatShortcut, shortcutFromEvent } from "../shared/shortcut";
 import { applySettingsTo, OPEN_MODE_LABELS, resolveOpenMode, type EnterMode, type Settings } from "../shared/settings";
 import type { ActionDef, OpenMode, ResultItem, SearchResponse } from "../shared/types";
 
@@ -176,7 +177,8 @@ function renderActionRow(label: string, index: number, positions: number[], dang
 
 /**
  * Builds a row for the "/" command list: the prefix as a key cap, the
- * command's name, and its type on the right.
+ * command's name, and on the right its type and its own shortcut if it has
+ * one.
  */
 function renderCommandRow(cmd: CommandInfo, index: number, positions: number[]): HTMLLIElement {
   const li = baseRow(index, "bp-row bp-action bp-command");
@@ -185,6 +187,7 @@ function renderCommandRow(cmd: CommandInfo, index: number, positions: number[]):
   renderHighlighted(title, cmd.label, positions);
   const type = el("div", "bp-detail", TYPE_LABELS[cmd.type]);
   li.append(prefix, title, type);
+  if (cmd.shortcut) li.append(el("kbd", "bp-shortcut", formatShortcut(cmd.shortcut, IS_MAC)));
   return li;
 }
 
@@ -497,6 +500,16 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   }
 
   /**
+   * Finds the command whose own shortcut was pressed, in the results or
+   * command list (not while a menu, prompt or confirmation is open).
+   */
+  function commandForKey(e: KeyboardEvent): CommandInfo | undefined {
+    if (view.kind !== "results" && view.kind !== "commands") return undefined;
+    const pressed = shortcutFromEvent(e);
+    return pressed ? commands.find((c) => c.shortcut === pressed) : undefined;
+  }
+
+  /**
    * Fills in a command's prefix ("/gha ") and starts searching with it.
    */
   function completeCommand(cmd: CommandInfo | undefined): void {
@@ -746,7 +759,12 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   input.addEventListener("keydown", (e) => {
     if (e.isComposing) return;
     const ctrlOnly = e.ctrlKey && !e.metaKey && !e.altKey;
-    if (isActionsChord(e) && live) {
+    const jump = commandForKey(e);
+    if (jump) {
+      e.preventDefault();
+      e.stopPropagation();
+      completeCommand(jump);
+    } else if (isActionsChord(e) && live) {
       e.preventDefault();
       if (view.kind === "results" && items[selected]) void showActions(items[selected]);
       else if (view.kind === "actions") showResults(view.item.id);

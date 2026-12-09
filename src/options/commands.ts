@@ -28,6 +28,7 @@ import {
   type GithubToken,
   type OwnerTokens,
 } from "../shared/tokens";
+import { formatShortcut, reservedReason, shortcutFromEvent } from "../shared/shortcut";
 import { button, byId, el } from "./dom";
 
 interface OrgRow {
@@ -44,6 +45,9 @@ let tokenOwners: Record<string, string[]> = {};
 let editing: CommandConfig | null = null;
 let rows: OrgRow[] = [];
 let deviceRun = 0;
+let shortcut: string | undefined;
+let recording = false;
+const IS_MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 let folderNames = new Map<string, string>();
 const suggestionCache = new Map<string, Promise<string[]>>();
 
@@ -83,6 +87,7 @@ async function renderList(): Promise<void> {
     const text = el("span", "opt-text");
     const title = el("span", "opt-label");
     title.append(el("kbd", "opt-kbd", `/${cmd.prefix}`), document.createTextNode(` ${cmd.label}`));
+    if (cmd.shortcut) title.append(" ", el("kbd", "opt-kbd", formatShortcut(cmd.shortcut, IS_MAC)));
     const note = el("span", "opt-note", describe(cmd));
     if (cmd.type === "github" && missingTokens(cmd).length) note.classList.add("opt-bad");
     text.append(title, note);
@@ -415,6 +420,8 @@ async function openEditor(cmd: CommandConfig | null): Promise<void> {
   byId<HTMLInputElement>("cmd-prefix").value = draft.prefix;
   byId<HTMLInputElement>("cmd-label").value = draft.label;
   for (const radio of form.querySelectorAll<HTMLInputElement>("input[name=type]")) radio.checked = radio.value === draft.type;
+  shortcut = draft.shortcut;
+  stopRecording();
   renderRows();
   void renderSuggestions();
   void renderFolders(draft.bookmarks?.folderIds ?? []);
@@ -424,6 +431,65 @@ async function openEditor(cmd: CommandConfig | null): Promise<void> {
   form.hidden = false;
   form.scrollIntoView({ block: "nearest", behavior: "smooth" });
   byId<HTMLInputElement>("cmd-prefix").focus();
+}
+
+/**
+ * Shows the command's shortcut on the record button, or what to do while
+ * recording, and shows Clear only when there is a shortcut.
+ */
+function renderShortcut(): void {
+  const button = byId<HTMLButtonElement>("cmd-shortcut");
+  button.classList.toggle("is-recording", recording);
+  button.setAttribute("aria-pressed", String(recording));
+  button.textContent = recording ? "Press keys… (esc to cancel)" : shortcut ? formatShortcut(shortcut, IS_MAC) : "Record shortcut";
+  byId("cmd-shortcut-clear").hidden = recording || !shortcut;
+}
+
+/**
+ * Starts listening for the next key combination to use as the command's
+ * shortcut.
+ */
+function startRecording(): void {
+  recording = true;
+  byId("cmd-error").textContent = "";
+  renderShortcut();
+}
+
+/**
+ * Stops listening for a shortcut and shows the current one again.
+ */
+function stopRecording(): void {
+  recording = false;
+  renderShortcut();
+}
+
+/**
+ * Takes a key press while recording: Escape cancels, modifier keys alone
+ * are waited past, and a full combination is kept unless the palette or
+ * Chrome needs it or another command already has it.
+ */
+function onShortcutKey(e: KeyboardEvent): void {
+  if (!recording) return;
+  if (e.key === "Tab") return;
+  e.preventDefault();
+  e.stopPropagation();
+  if (e.key === "Escape") return stopRecording();
+  if (["Meta", "Control", "Alt", "Shift"].includes(e.key)) return;
+  const pressed = shortcutFromEvent(e);
+  const error = byId("cmd-error");
+  if (!pressed) {
+    error.textContent = "A shortcut needs ⌘, ⌃ or ⌥ plus a letter or digit.";
+    return;
+  }
+  const reserved = reservedReason(pressed);
+  const clash = commands.find((c) => c.id !== editing?.id && c.shortcut === pressed);
+  if (reserved || clash) {
+    error.textContent = `${formatShortcut(pressed, IS_MAC)} ${reserved ?? `is already used by /${clash?.prefix}`}.`;
+    return;
+  }
+  error.textContent = "";
+  shortcut = pressed;
+  stopRecording();
 }
 
 /**
@@ -448,6 +514,7 @@ function readDraft(): CommandConfig {
     label: byId<HTMLInputElement>("cmd-label").value.trim(),
     type,
   };
+  if (shortcut) cmd.shortcut = shortcut;
   if (type === "github") {
     const refresh = (form.querySelector<HTMLInputElement>("input[name=refresh]:checked")?.value ?? DEFAULT_REFRESH) as RefreshInterval;
     cmd.github = { owners: rows.map((r) => r.owner.trim().replace(/^@/, "")).filter(Boolean), refresh };
@@ -538,4 +605,12 @@ export async function initCommands(): Promise<void> {
   byId("cmd-device-cancel").addEventListener("click", cancelDeviceFlow);
   byId("cmd-cancel").addEventListener("click", closeEditor);
   byId("cmd-delete").addEventListener("click", () => void remove());
+  const record = byId<HTMLButtonElement>("cmd-shortcut");
+  record.addEventListener("click", () => (recording ? stopRecording() : startRecording()));
+  record.addEventListener("keydown", onShortcutKey);
+  record.addEventListener("blur", () => recording && stopRecording());
+  byId("cmd-shortcut-clear").addEventListener("click", () => {
+    shortcut = undefined;
+    renderShortcut();
+  });
 }

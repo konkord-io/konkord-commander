@@ -1,3 +1,5 @@
+import { isShortcut, normalizeShortcut, reservedReason } from "./shortcut";
+
 export const COMMAND_TYPES = ["bookmarks", "github"] as const;
 export type CommandType = (typeof COMMAND_TYPES)[number];
 
@@ -35,6 +37,7 @@ export interface CommandConfig {
   type: CommandType;
   bookmarks?: BookmarksCommandOptions;
   github?: GithubCommandOptions;
+  shortcut?: string;
 }
 
 export interface CommandInfo {
@@ -42,6 +45,7 @@ export interface CommandInfo {
   prefix: string;
   label: string;
   type: CommandType;
+  shortcut?: string;
 }
 
 const STORAGE_KEY = "commands";
@@ -76,6 +80,13 @@ export function validateCommand(cmd: CommandConfig, others: CommandConfig[]): st
     return `/${cmd.prefix} is already used by another command.`;
   }
   if (!cmd.label.trim()) return "Give the command a name.";
+  if (cmd.shortcut) {
+    if (!isShortcut(cmd.shortcut)) return "A shortcut needs ⌘, ⌃ or ⌥ plus a letter or digit.";
+    const reserved = reservedReason(cmd.shortcut);
+    if (reserved) return `That shortcut ${reserved}.`;
+    const clash = others.find((o) => o.id !== cmd.id && o.shortcut === cmd.shortcut);
+    if (clash) return `That shortcut is already used by /${clash.prefix}.`;
+  }
   if (cmd.type === "github" && !cmd.github?.owners.length) return "Add at least one GitHub org or user.";
   if (cmd.type === "bookmarks" && !cmd.bookmarks?.folderIds.length) {
     return "Choose at least one bookmark folder.";
@@ -100,6 +111,7 @@ export function normalizeCommands(raw: unknown): CommandConfig[] {
       label: typeof r.label === "string" ? r.label : r.prefix,
       type,
     };
+    if (isShortcut(r.shortcut)) cmd.shortcut = normalizeShortcut(r.shortcut);
     if (type === "github") {
       const g = (r.github ?? {}) as Record<string, unknown>;
       cmd.github = {

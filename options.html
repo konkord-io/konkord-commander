@@ -108,6 +108,16 @@
             <input id="cmd-label" name="label" class="opt-input" autocomplete="off" placeholder="Acme repos" />
           </div>
           <div class="opt-row">
+            <span class="opt-text">
+              <span class="opt-label" id="cmd-shortcut-l">Shortcut</span>
+              <span class="opt-note">Jumps to this command while Konkord Commander is open.</span>
+            </span>
+            <span class="opt-buttons">
+              <button type="button" class="opt-button opt-shortcut" id="cmd-shortcut" aria-labelledby="cmd-shortcut-l cmd-shortcut">Record shortcut</button>
+              <button type="button" class="opt-button" id="cmd-shortcut-clear" hidden>Clear</button>
+            </span>
+          </div>
+          <div class="opt-row">
             <span class="opt-label" id="cmd-type-l">Searches</span>
             <div class="opt-segmented" role="radiogroup" aria-labelledby="cmd-type-l" id="cmd-type">
               <label><input type="radio" name="type" value="github" />GitHub repos</label>

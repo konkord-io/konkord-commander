@@ -30,7 +30,7 @@ function toProvider(cmd: CommandConfig): Provider {
  */
 function apply(commands: CommandConfig[]): void {
   custom = commands.map(toProvider);
-  commandInfos = commands.map(({ id, prefix, label, type }) => ({ id, prefix, label, type }));
+  commandInfos = commands.map(({ id, prefix, label, type, shortcut }) => ({ id, prefix, label, type, shortcut }));
 }
 
 let ready: Promise<void> = loadCommands().then(apply);
