@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { formatShortcut, isShortcut, normalizeShortcut, reservedReason, shortcutFromEvent } from "./shortcut";
 
+/**
+ * Builds a key event with the given key code and modifiers.
+ */
 const key = (code: string, mods: Partial<Record<"metaKey" | "ctrlKey" | "altKey" | "shiftKey", boolean>> = {}) => ({
   code,
   metaKey: false,

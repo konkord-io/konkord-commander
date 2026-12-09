@@ -3,6 +3,9 @@ import { validateCommand, type CommandConfig } from "../../shared/commands";
 import { dayLabel } from "./history";
 import { labelWindows } from "./tabs";
 
+/**
+ * Builds a minimal tab with an id, window and last-used time.
+ */
 const tab = (id: number, windowId: number, lastAccessed: number) => ({ id, windowId, lastAccessed }) as chrome.tabs.Tab;
 
 describe("labelWindows", () => {

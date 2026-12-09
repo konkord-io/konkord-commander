@@ -1,5 +1,6 @@
 import type { CommandInfo } from "../shared/commands";
 import { matchFields } from "../shared/fuzzy";
+import { IS_MAC, MOD_LABEL } from "../shared/platform";
 import { formatShortcut, shortcutFromEvent } from "../shared/shortcut";
 import { applySettingsTo, OPEN_MODE_LABELS, resolveOpenMode, type EnterMode, type Settings } from "../shared/settings";
 import type { ActionDef, OpenMode, ResultItem, SearchResponse } from "../shared/types";
@@ -30,8 +31,6 @@ type View =
   | { kind: "prompt"; item: ResultItem; action: ActionDef; actions: ActionDef[] }
   | { kind: "confirm"; item: ResultItem; action: ActionDef; actions: ActionDef[] };
 
-const IS_MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
-const MOD = IS_MAC ? "⌘" : "Ctrl+";
 const SVG_NS = "http://www.w3.org/2000/svg";
 const FOCUS_HINT = "Click here to search";
 const COPIED_CLOSE_MS = 600;
@@ -56,7 +55,7 @@ const HINTS: Record<View["kind"], [string, string][]> = {
     ["esc", "Back"],
   ],
   confirm: [
-    ["↵", "Delete"],
+    ["↵", "Confirm"],
     ["esc", "Cancel"],
   ],
 };
@@ -223,13 +222,16 @@ function modeFromEvent(e: KeyboardEvent | MouseEvent, base: EnterMode): OpenMode
  * Builds the results view's key hints, labelling ↵, ⌘↵ and ⇧↵ with where
  * they open under the current setting.
  */
-export function resultHints(base: EnterMode, mod = MOD): [string, string][] {
+export function resultHints(base: EnterMode): [string, string][] {
+  /**
+   * Names where a given open mode opens a result, for the hint text.
+   */
   const label = (m: EnterMode): string => OPEN_MODE_LABELS[m];
   return [
     ["↵", label(base)],
-    [`${mod}↵`, label(resolveOpenMode(base, { primary: true, shift: false }))],
+    [`${MOD_LABEL}↵`, label(resolveOpenMode(base, { primary: true, shift: false }))],
     ["⇧↵", label(resolveOpenMode(base, { primary: false, shift: true }))],
-    [`${mod}K`, "Actions"],
+    [`${MOD_LABEL}K`, "Actions"],
     ["esc", "Close"],
   ];
 }
@@ -340,12 +342,13 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
    * the open-mode keys, unless the source has its own ↵ action (such as
    * /tabs switching to a tab), which then is the only ↵ hint.
    */
-  function setHints(kind: View["kind"]): void {
+  function setHints(kind: View["kind"], confirmHint = "Confirm"): void {
     hintsBox.textContent = "";
     const results: [string, string][] = enterLabel
-      ? [["↵", enterLabel], [`${MOD}K`, "Actions"], ["esc", "Close"]]
+      ? [["↵", enterLabel], [`${MOD_LABEL}K`, "Actions"], ["esc", "Close"]]
       : resultHints(settings.openMode);
-    for (const [key, label] of kind === "results" ? results : HINTS[kind]) {
+    const keys = kind === "results" ? results : kind === "confirm" ? [["↵", confirmHint], ...HINTS.confirm.slice(1)] : HINTS[kind];
+    for (const [key, label] of keys) {
       const hint = el("span", "bp-hint");
       hint.append(el("kbd", "bp-kbd", key), document.createTextNode(label));
       hintsBox.append(hint);
@@ -688,7 +691,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     list.textContent = "";
     list.append(renderActionRow(action.confirmLabel ?? action.label, 0, [], action.danger));
     list.hidden = false;
-    setHints("confirm");
+    setHints("confirm", action.confirmHint);
     setStatus("");
     select(0);
   }
@@ -703,7 +706,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     busy = true;
     try {
       await host.runAction(item, action.id, view.kind === "prompt" ? input.value : undefined);
-      if (!closed) showResults(action.id === "delete" ? undefined : item.id);
+      if (!closed) showResults(action.removesItem ? undefined : item.id);
     } catch (err) {
       setStatus((err as Error).message, true);
     } finally {
@@ -845,19 +848,31 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     })
     .catch(() => {});
 
-  return {
-    destroy: close,
-    applySettings: (next) => {
-      settings = next;
-      applySettingsTo(root, next);
-      if (view.kind === "results") setHints("results");
-    },
-    setQuery: (query) => {
-      if (closed || (view.kind === "results" && input.value === query)) return false;
-      input.value = query;
-      leaveCommands();
-      if (live) input.focus();
-      return true;
-    },
-  };
+  /**
+   * Applies changed settings to the open palette, so theme, density and the
+   * open-mode hints follow the options page without a reload.
+   */
+  function applySettings(next: Settings): void {
+    settings = next;
+    applySettingsTo(root, next);
+    if (view.kind === "results") setHints("results");
+  }
+
+  /**
+   * Switches the open palette to another query, such as "/tabs " from a
+   * shortcut. Leaves any actions, prompt or confirm view first, restoring
+   * the editable input and the results placeholder just like showResults
+   * does, then searches. Returns false when that query is already showing.
+   */
+  function setQuery(query: string): boolean {
+    if (closed || (view.kind === "results" && input.value === query)) return false;
+    input.readOnly = false;
+    input.value = query;
+    leaveCommands();
+    syncFocusHint();
+    if (live) input.focus();
+    return true;
+  }
+
+  return { destroy: close, applySettings, setQuery };
 }

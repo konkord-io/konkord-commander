@@ -124,6 +124,10 @@ export function parseLastPage(link: string | null): number | null {
  * links when GitHub gives no "last" link.
  */
 async function fetchAll<T>(token: string, path: string, what: string): Promise<T[]> {
+  /**
+   * Parses one page's body as a list, failing with a readable message when
+   * GitHub sends anything else.
+   */
   const asList = async (res: Response): Promise<T[]> => {
     const body: unknown = await res.json();
     if (!Array.isArray(body)) throw new Error(`GitHub sent an unexpected answer for ${what}.`);
@@ -142,6 +146,9 @@ async function fetchAll<T>(token: string, path: string, what: string): Promise<T
     }
     return out;
   }
+  /**
+   * Builds the URL of one numbered page of the same list.
+   */
   const pageUrl = (page: number): string => {
     const u = new URL(path.startsWith("http") ? path : `${GITHUB_API}${path}`);
     u.searchParams.set("page", String(page));

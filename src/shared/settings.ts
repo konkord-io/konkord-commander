@@ -99,6 +99,10 @@ export async function saveSettings(change: Partial<Settings>): Promise<Settings>
  * function.
  */
 export function watchSettings(callback: (settings: Settings) => void): () => void {
+  /**
+   * Forwards a change of the stored settings, ignoring other keys and other
+   * storage areas.
+   */
   const listener = (changes: Record<string, chrome.storage.StorageChange>, area: string): void => {
     if (area === "sync" && STORAGE_KEY in changes) callback(normalizeSettings(changes[STORAGE_KEY].newValue));
   };

@@ -155,6 +155,10 @@ export function pickRecent(entries: BookmarkEntry[], recent: RecentOpen[], limit
   const byId = new Map(entries.map((e) => [e.id, e]));
   const seen = new Set<string>();
   const out: BookmarkEntry[] = [];
+  /**
+   * Adds a bookmark to the result unless it is missing, already listed, or
+   * the limit is reached.
+   */
   const take = (entry: BookmarkEntry | undefined): void => {
     if (!entry || out.length >= limit || seen.has(entry.id)) return;
     seen.add(entry.id);
@@ -234,7 +238,7 @@ export function createBookmarksProvider(options: BookmarksProviderOptions): Prov
         { id: "rename", label: "Rename", kind: "prompt", initialValue: entry.title, placeholder: "Bookmark name" },
         { id: "editUrl", label: "Edit URL", kind: "prompt", initialValue: entry.url, placeholder: "https://…" },
         { id: "copyUrl", label: "Copy URL", kind: "copy", text: entry.url },
-        { id: "delete", label: "Delete", kind: "confirm", confirmLabel: `Delete “${entry.title}”`, danger: true },
+        { id: "delete", label: "Delete", kind: "confirm", confirmLabel: `Delete “${entry.title}”`, confirmHint: "Delete", removesItem: true, danger: true },
       ];
     },
 

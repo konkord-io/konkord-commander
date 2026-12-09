@@ -28,6 +28,8 @@ export interface ActionDef {
   initialValue?: string;
   placeholder?: string;
   confirmLabel?: string;
+  confirmHint?: string;
+  removesItem?: boolean;
   text?: string;
   danger?: boolean;
   busyLabel?: string;

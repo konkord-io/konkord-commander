@@ -172,6 +172,10 @@ export async function saveCommands(commands: CommandConfig[]): Promise<void> {
  * unsubscribe function.
  */
 export function watchCommands(callback: (commands: CommandConfig[]) => void): () => void {
+  /**
+   * Forwards a change of the stored commands, ignoring other keys and other
+   * storage areas.
+   */
   const listener = (changes: Record<string, chrome.storage.StorageChange>, area: string): void => {
     if (area === "sync" && STORAGE_KEY in changes) callback(normalizeCommands(changes[STORAGE_KEY].newValue));
   };

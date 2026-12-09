@@ -25,6 +25,10 @@ describe("inScope", () => {
 });
 
 const entries = [bm("a", 1), bm("b", 2), bm("c", 3), bm("d", 4), bm("e", 5)];
+
+/**
+ * Lists the ids of bookmark entries, to compare order in assertions.
+ */
 const ids = (list: BookmarkEntry[]) => list.map((e) => e.id);
 
 describe("pickRecent", () => {

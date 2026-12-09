@@ -55,8 +55,7 @@ function syncControls(settings: Settings): void {
   }
   const note = document.getElementById("open-mode-note");
   if (note) {
-    const mod = /Mac/.test(navigator.platform) ? "⌘" : "Ctrl+";
-    const [, primary, shift] = resultHints(settings.openMode, mod);
+    const [, primary, shift] = resultHints(settings.openMode);
     note.textContent = `${primary[0]} ${primary[1].toLowerCase()} · ${shift[0]} ${shift[1].toLowerCase()}`;
   }
 }

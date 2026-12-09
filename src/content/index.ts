@@ -71,9 +71,17 @@ function openOverlay(settings: Settings, initialQuery: string | undefined): () =
   });
   (globalThis as PaletteGlobal)[SET_QUERY_KEY] = (query) => palette.setQuery(query);
   const unwatchSettings = watchSettings((next) => palette.applySettings(next));
+  /**
+   * Closes the palette when its tab becomes hidden, so it never waits in a
+   * background tab.
+   */
   const onVisibility = (): void => {
     if (document.visibilityState === "hidden") palette.destroy();
   };
+  /**
+   * Closes the palette when the background asks every other tab's overlay
+   * to close, ignoring messages from anything but this extension.
+   */
   const onMessage = (msg: unknown, sender: chrome.runtime.MessageSender): void => {
     if (sender.id === chrome.runtime.id && (msg as { type?: string })?.type === CLOSE_OVERLAY) palette.destroy();
   };
@@ -110,6 +118,10 @@ function toggle(): void {
     return;
   }
   let cancelled = false;
+  /**
+   * Stands in as the close hook while settings load, so a second press in
+   * that moment cancels the pending open instead of opening twice.
+   */
   const pending = (): void => {
     cancelled = true;
     delete g[TOGGLE_KEY];

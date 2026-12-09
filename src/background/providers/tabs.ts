@@ -180,6 +180,7 @@ export const tabsProvider: Provider = {
         label: "Close other tabs in this tab's window",
         kind: "confirm",
         confirmLabel: "Close the other tabs in this window (pinned tabs stay)",
+        confirmHint: "Close tabs",
         danger: true,
       },
       { id: "copyUrl", label: "Copy URL", kind: "copy", text: tab.url ?? "" },

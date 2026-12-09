@@ -2,6 +2,7 @@ import { loadCommandTokens, type OwnerTokens } from "../../shared/tokens";
 import { refreshMs, type CommandConfig } from "../../shared/commands";
 import { matchFields, splitTerms } from "../../shared/fuzzy";
 import type { OwnerType, RepoSummary } from "../../shared/github-api";
+import { MOD_LABEL } from "../../shared/platform";
 import type { ActionDef, OpenMode, Provider, ResultItem } from "../../shared/types";
 import { faviconUrl } from "../favicon";
 import { openUrl } from "../open";
@@ -18,7 +19,6 @@ const OWNER_ID_PREFIX = "owner:";
 const PAGE_ACTION_PREFIX = "page:";
 const OWNERS_GROUP = "Orgs and users";
 const RECENT_GROUP = "Recently opened";
-const IS_MAC_HINT = "⌘";
 
 export interface RankedRepo {
   repo: RepoSummary;
@@ -102,7 +102,7 @@ function ownerItem(providerId: string, owner: string, type: OwnerType | null): R
     providerId,
     title: owner,
     subtitle: type === "Organization" ? "Organization" : type === "User" ? "User" : "GitHub",
-    detail: `${IS_MAC_HINT}K for more pages`,
+    detail: `${MOD_LABEL}K for more pages`,
     iconUrl: faviconUrl(`https://github.com/${owner}`),
     titleMatches: [],
     subtitleMatches: [],

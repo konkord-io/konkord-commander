@@ -28,6 +28,7 @@ import {
   type GithubToken,
   type OwnerTokens,
 } from "../shared/tokens";
+import { IS_MAC } from "../shared/platform";
 import { formatShortcut, reservedReason, shortcutFromEvent } from "../shared/shortcut";
 import { button, byId, el } from "./dom";
 
@@ -47,7 +48,6 @@ let rows: OrgRow[] = [];
 let deviceRun = 0;
 let shortcut: string | undefined;
 let recording = false;
-const IS_MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 let folderNames = new Map<string, string>();
 const suggestionCache = new Map<string, Promise<string[]>>();
 
@@ -109,6 +109,9 @@ async function renderList(): Promise<void> {
 async function loadFolders(): Promise<chrome.bookmarks.BookmarkTreeNode[]> {
   const tree = await chrome.bookmarks.getTree();
   folderNames = new Map();
+  /**
+   * Records the name of every folder under the given nodes, at any depth.
+   */
   const walk = (nodes: chrome.bookmarks.BookmarkTreeNode[]): void => {
     for (const n of nodes) {
       if (n.url) continue;
@@ -128,6 +131,9 @@ async function renderFolders(selected: string[]): Promise<void> {
   const tree = await loadFolders();
   const box = byId("cmd-folders");
   box.textContent = "";
+  /**
+   * Adds a checkbox row for each titled folder, indented by its depth.
+   */
   const walk = (nodes: chrome.bookmarks.BookmarkTreeNode[], depth: number): void => {
     for (const n of nodes) {
       if (n.url) continue;
@@ -353,6 +359,9 @@ async function startDeviceFlow(row: OrgRow): Promise<void> {
   code.textContent = "…";
   status.classList.remove("opt-bad");
   status.textContent = `Signing in for ${row.owner || "this org"}. Asking GitHub for a code…`;
+  /**
+   * Shows a sign-in problem in red in the device panel.
+   */
   const fail = (message: string): void => {
     status.textContent = message;
     status.classList.add("opt-bad");
@@ -570,16 +579,18 @@ async function submit(e: SubmitEvent): Promise<void> {
     return;
   }
   error.textContent = "";
+  const tokens: OwnerTokens = {};
   if (cmd.type === "github") {
-    const tokens: OwnerTokens = {};
     for (const row of rows) if (row.owner.trim() && row.token) tokens[row.owner.trim().replace(/^@/, "")] = row.token;
+  }
+  const next = editing ? commands.map((c) => (c.id === cmd.id ? cmd : c)) : [...commands, cmd];
+  await saveCommands(next);
+  if (cmd.type === "github") {
     await saveCommandTokens(cmd.id, tokens);
   } else {
     await removeCommandTokens(cmd.id);
   }
   await clearRepoCache(cmd.id);
-  const next = editing ? commands.map((c) => (c.id === cmd.id ? cmd : c)) : [...commands, cmd];
-  await saveCommands(next);
   closeEditor();
   await renderList();
 }
