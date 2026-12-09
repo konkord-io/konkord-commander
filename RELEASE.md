@@ -8,7 +8,9 @@ How to publish Konkord Commander to the Chrome Web Store. Part 1 is done once; p
 
 1. Sign in at the [Chrome Web Store developer dashboard](https://chrome.google.com/webstore/devconsole) with the Google account that should own the listing.
 2. Pay the one-time registration fee and turn on 2-step verification; the dashboard requires both.
-3. To publish as an organization instead of a person, create a Google Group for the team and set it up as a group publisher in the dashboard, so more than one person can release.
+3. A Google account can create only one publisher, ever, so pick the account that should own Konkord Commander long term (a shared team account rather than a personal one). Google Workspace is not needed.
+4. To let more people release, open the publisher's account settings in the dashboard and use **Invite member**. Members need no developer registration or fee of their own. Give each one a role: **Viewer** (read only), **Item manager** (create, update and publish items) or **Admin** (also manages members). Older docs describe sharing a publisher through a Google Group; member invites replace that.
+5. Make sure the publisher's contact email accepts mail from outside the organization, including Google's noreply sender, so review notices arrive.
 
 ### Icons
 
@@ -35,18 +37,18 @@ Fill in the **Privacy** tab. Reviewers compare these answers with the manifest, 
 
 | Permission | Why it is needed |
 | --- | --- |
-| `bookmarks` | Search, open, rename, edit and delete bookmarks, and limit `/` commands to chosen folders. |
+| `bookmarks` | Search, open, add, edit, move and delete bookmarks, and limit `/` commands to chosen folders. |
 | `tabs` | List and switch to open tabs in `/tabs`, open results in a new tab or window, and know which page the palette was opened on. |
 | `history` | Search and open recently visited pages in `/history`. |
 | `scripting` | Show the palette on top of the current page when the shortcut is pressed. |
 | `activeTab` | Limits page access to the tab where the user pressed the shortcut; no other page is touched. |
 | `favicon` | Show site icons next to results. |
-| `storage` | Save settings and `/` commands (synced) and GitHub tokens and caches (this computer only). |
+| `storage` | Save settings, `/` commands and favorites (synced) and GitHub tokens and caches (this computer only). |
 | `https://github.com/*` (optional) | Asked for only when the user signs in to GitHub from the settings page. |
 
-**Data usage**: the extension handles browsing history, bookmarks and authentication tokens (GitHub tokens the user adds). None of it is sent to the developer or any third party. Bookmarks, tabs and history are read only in the browser. GitHub tokens are stored in `chrome.storage.local` on this computer, never synced, and only sent to GitHub's API to list the user's repositories. Tick the certifications that data is not sold, not used for unrelated purposes and not used for creditworthiness.
+**Data usage**: the extension handles browsing history, bookmarks and authentication tokens (GitHub tokens the user adds). None of it is sent to the developer or any third party. Bookmarks, tabs and history are read only in the browser. Favorites (the URLs of pages and the names of GitHub repos the user stars) are kept in Chrome sync storage, which syncs with the user's own Chrome profile. GitHub tokens are stored in `chrome.storage.local` on this computer, never synced, and only sent to GitHub's API to list the user's repositories. The settings page can export settings, commands and favorites to a file on the user's computer; tokens go into that file only when the user says yes to including them. Tick the certifications that data is not sold, not used for unrelated purposes and not used for creditworthiness.
 
-**Privacy policy URL**: required because the extension reads history and stores tokens. Publish a short page (for example on GitHub Pages) that says the above: what is read, that it stays in the browser, that only GitHub's API is contacted and only with the user's own token, and how to remove the data (remove the extension, or delete commands in its settings).
+**Privacy policy URL**: required because the extension reads history and stores tokens. Publish a short page (for example on GitHub Pages) that says the above: what is read, that it stays in the browser, that only GitHub's API is contacted and only with the user's own token, and how to remove the data (remove the extension, or delete commands and remove favorites in it).
 
 ### First submission
 
