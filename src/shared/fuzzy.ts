@@ -24,6 +24,7 @@ const MAX_GAP_PENALTY = 12;
 const PENALTY_LEADING = 0.4;
 const MAX_LEADING_PENALTY = 12;
 const MAX_START_CANDIDATES = 24;
+const MAX_PIECES = 3;
 
 /**
  * Tells whether a character is a letter or digit, so word boundaries can be
@@ -98,10 +99,23 @@ function matchFrom(lowerText: string, lowerQuery: string, start: number): number
 }
 
 /**
+ * Counts the runs of consecutive positions in a match, i.e. how many pieces
+ * the term was split into across the text.
+ */
+function countPieces(positions: number[]): number {
+  let pieces = positions.length > 0 ? 1 : 0;
+  for (let i = 1; i < positions.length; i++) {
+    if (positions[i] !== positions[i - 1] + 1) pieces++;
+  }
+  return pieces;
+}
+
+/**
  * Fuzzy-matches one query term against a text, case-insensitively. Tries
  * every occurrence of the query's first character as a starting point (up to
- * a cap) and keeps the best-scoring alignment. Returns null when the term is
- * not a subsequence of the text.
+ * a cap) and keeps the best-scoring alignment. Alignments that split the term
+ * into more than MAX_PIECES pieces are ignored, so scattered letters across a
+ * long title do not count. Returns null when no acceptable alignment exists.
  */
 export function fuzzyMatch(query: string, text: string): FuzzyMatch | null {
   if (query.length === 0) return { score: 0, positions: [] };
@@ -114,8 +128,10 @@ export function fuzzyMatch(query: string, text: string): FuzzyMatch | null {
   while (from !== -1 && candidates < MAX_START_CANDIDATES) {
     const positions = matchFrom(lowerText, lowerQuery, from);
     if (!positions) break;
-    const score = scorePositions(text, positions);
-    if (!best || score > best.score) best = { score, positions };
+    if (countPieces(positions) <= MAX_PIECES) {
+      const score = scorePositions(text, positions);
+      if (!best || score > best.score) best = { score, positions };
+    }
     candidates++;
     from = lowerText.indexOf(lowerQuery[0], from + 1);
   }

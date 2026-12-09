@@ -44,6 +44,21 @@ describe("fuzzyMatch", () => {
   });
 });
 
+describe("fuzzyMatch piece limit", () => {
+  it("rejects letters scattered across a long title", () => {
+    expect(fuzzyMatch("porter", "Repositories – Artifact Registry – acme-core – Google Cloud console")).toBeNull();
+    expect(fuzzyMatch("porter", "Postmark: Fast, Reliable Email Delivery Service | SMTP | API")).toBeNull();
+    expect(fuzzyMatch("porter", "acme-styx-snap – Cloud Storage – Google Cloud console")).toBeNull();
+  });
+
+  it("still matches whole words and short abbreviations", () => {
+    expect(fuzzyMatch("porter", "Porter Admin")).not.toBeNull();
+    expect(fuzzyMatch("porter", "Report Center")).not.toBeNull();
+    expect(fuzzyMatch("gha", "GitHub Actions")).not.toBeNull();
+    expect(fuzzyMatch("gcs", "Google Cloud Storage")).not.toBeNull();
+  });
+});
+
 describe("matchFields", () => {
   const fields = (title: string, url: string, path: string) => [
     { text: title, weight: 1 },
