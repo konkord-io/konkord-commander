@@ -22,7 +22,7 @@ export const DEFAULT_SETTINGS: Settings = {
   accent: "blue",
   density: "comfortable",
   showUrl: true,
-  showFolder: true,
+  showFolder: false,
   openMode: "newTab",
 };
 
