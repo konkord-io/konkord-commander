@@ -15,7 +15,7 @@ export interface PaletteHost {
   onClose(): void;
   openSettings?(): void;
   actions?(item: ResultItem): Promise<ActionDef[]>;
-  runAction?(item: ResultItem, actionId: string, value?: string): Promise<void>;
+  runAction?(item: ResultItem, actionId: string, value?: string, mode?: OpenMode): Promise<void>;
   commands?(): Promise<CommandInfo[]>;
 }
 
@@ -638,7 +638,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
       if (!host.runAction || !live) return;
       root.hidden = true;
       try {
-        await host.runAction(item, action.id, mode);
+        await host.runAction(item, action.id, undefined, mode);
       } finally {
         close();
       }

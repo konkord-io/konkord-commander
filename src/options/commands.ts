@@ -1,4 +1,3 @@
-import { clearRepoCache } from "../background/github/repos";
 import {
   cleanOwner,
   DEFAULT_REFRESH,
@@ -31,6 +30,7 @@ import {
   type GithubToken,
   type OwnerTokens,
 } from "../shared/tokens";
+import { request } from "../shared/messaging";
 import { IS_MAC } from "../shared/platform";
 import { formatShortcut, shortcutFromEvent } from "../shared/shortcut";
 import { el } from "../shared/dom";
@@ -589,7 +589,7 @@ async function submit(e: SubmitEvent): Promise<void> {
   } else {
     await removeCommandTokens(cmd.id);
   }
-  await clearRepoCache(cmd.id);
+  await request({ type: "clearRepoCache", commandId: cmd.id });
   closeEditor();
   await renderList();
 }
@@ -603,7 +603,7 @@ async function remove(): Promise<void> {
   if (!cmd || !confirm(`Delete /${cmd.prefix}?`)) return;
   await saveCommands(commands.filter((c) => c.id !== cmd.id));
   await removeCommandTokens(cmd.id);
-  await clearRepoCache(cmd.id);
+  await request({ type: "clearRepoCache", commandId: cmd.id });
   closeEditor();
 }
 

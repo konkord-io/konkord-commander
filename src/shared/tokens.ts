@@ -1,3 +1,5 @@
+import { readKey } from "./storage";
+
 export interface GithubToken {
   token: string;
   login: string;
@@ -19,7 +21,7 @@ const STORAGE_KEY = "githubTokens";
  * themselves sync.
  */
 async function loadAll(): Promise<Record<string, OwnerTokens>> {
-  const stored = (await chrome.storage.local.get(STORAGE_KEY))[STORAGE_KEY];
+  const stored = await readKey<unknown>("local", STORAGE_KEY);
   return stored && typeof stored === "object" ? (stored as Record<string, OwnerTokens>) : {};
 }
 

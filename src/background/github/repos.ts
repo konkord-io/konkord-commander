@@ -1,4 +1,5 @@
 import { fetchOwnerRepos, fetchOwnerType, type OwnerType, type RepoSummary } from "../../shared/github-api";
+import { readKey } from "../../shared/storage";
 import type { GithubCredential } from "../../shared/tokens";
 
 interface CacheEntry {
@@ -23,8 +24,7 @@ function cacheKey(commandId: string, owner: string): string {
  * Reads one owner's cache entry without touching the network.
  */
 async function readCache(commandId: string, owner: string): Promise<CacheEntry | undefined> {
-  const key = cacheKey(commandId, owner);
-  return (await chrome.storage.local.get(key))[key] as CacheEntry | undefined;
+  return readKey<CacheEntry>("local", cacheKey(commandId, owner));
 }
 
 /**

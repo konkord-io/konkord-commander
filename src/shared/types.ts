@@ -46,7 +46,7 @@ export interface Provider {
   search(query: string, limit: number, ctx: OpenContext): Promise<ResultItem[]>;
   open(item: ResultItem, mode: OpenMode, ctx: OpenContext): Promise<void>;
   actions?(item: ResultItem, ctx: OpenContext): Promise<ActionDef[]>;
-  runAction?(item: ResultItem, actionId: string, value: string | undefined, ctx: OpenContext): Promise<void>;
+  runAction?(item: ResultItem, actionId: string, value: string | undefined, mode: OpenMode | undefined, ctx: OpenContext): Promise<void>;
 }
 
 export interface SearchResponse {
@@ -73,5 +73,6 @@ export type RequestMessage =
   | { type: "open"; item: ResultItem; mode: OpenMode; ctx?: OpenContext }
   | { type: "openOptions" }
   | { type: "actions"; item: ResultItem; ctx?: OpenContext }
-  | { type: "runAction"; item: ResultItem; actionId: string; value?: string; ctx?: OpenContext }
+  | { type: "runAction"; item: ResultItem; actionId: string; value?: string; mode?: OpenMode; ctx?: OpenContext }
+  | { type: "clearRepoCache"; commandId?: string }
   | { type: "commands" };

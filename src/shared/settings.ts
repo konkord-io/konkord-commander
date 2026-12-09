@@ -1,3 +1,4 @@
+import { syncStore } from "./storage";
 import { OPEN_MODES, type OpenMode } from "./types";
 
 const THEMES = ["system", "light", "dark"] as const;
@@ -75,12 +76,13 @@ export function normalizeSettings(raw: unknown): Settings {
   };
 }
 
+const settingsStore = syncStore<Settings>(STORAGE_KEY, normalizeSettings);
+
 /**
  * Reads the settings synced with the Chrome profile.
  */
 export async function loadSettings(): Promise<Settings> {
-  const stored = await chrome.storage.sync.get(STORAGE_KEY);
-  return normalizeSettings(stored[STORAGE_KEY]);
+  return settingsStore.load();
 }
 
 /**
@@ -89,7 +91,7 @@ export async function loadSettings(): Promise<Settings> {
  */
 export async function saveSettings(change: Partial<Settings>): Promise<Settings> {
   const next = normalizeSettings({ ...(await loadSettings()), ...change });
-  await chrome.storage.sync.set({ [STORAGE_KEY]: next });
+  await settingsStore.save(next);
   return next;
 }
 
@@ -99,15 +101,7 @@ export async function saveSettings(change: Partial<Settings>): Promise<Settings>
  * function.
  */
 export function watchSettings(callback: (settings: Settings) => void): () => void {
-  /**
-   * Forwards a change of the stored settings, ignoring other keys and other
-   * storage areas.
-   */
-  const listener = (changes: Record<string, chrome.storage.StorageChange>, area: string): void => {
-    if (area === "sync" && STORAGE_KEY in changes) callback(normalizeSettings(changes[STORAGE_KEY].newValue));
-  };
-  chrome.storage.onChanged.addListener(listener);
-  return () => chrome.storage.onChanged.removeListener(listener);
+  return settingsStore.watch(callback);
 }
 
 /**

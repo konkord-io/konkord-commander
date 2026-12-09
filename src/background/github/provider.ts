@@ -3,7 +3,7 @@ import { refreshMs, type CommandConfig } from "../../shared/commands";
 import { matchFields, splitTerms } from "../../shared/fuzzy";
 import type { OwnerType, RepoSummary } from "../../shared/github-api";
 import { MOD_LABEL } from "../../shared/platform";
-import type { ActionDef, OpenMode, Provider, ResultItem } from "../../shared/types";
+import type { ActionDef, Provider, ResultItem } from "../../shared/types";
 import { faviconUrl } from "../../shared/favicon";
 import { openUrl } from "../open";
 import { loadRecent, recordOpen, REPO_RECENTS, type RecentOpen } from "../providers/recent";
@@ -272,7 +272,7 @@ export function createGithubProvider(cmd: CommandConfig): Provider {
      * the command's repo lists by dropping its cache and downloading them
      * again for every org.
      */
-    async runAction(item, actionId, value, ctx) {
+    async runAction(item, actionId, _value, mode, ctx) {
       if (actionId === "refresh") {
         await clearRepoCache(cmd.id);
         await repos();
@@ -282,13 +282,13 @@ export function createGithubProvider(cmd: CommandConfig): Provider {
       if (owner && actionId.startsWith(PAGE_ACTION_PREFIX)) {
         const page = (await pagesFor(owner)).find((p) => `${PAGE_ACTION_PREFIX}${p.id}` === actionId);
         if (!page) throw new Error(`Unknown page ${actionId}`);
-        await openUrl(page.url, (value as OpenMode | undefined) ?? "current", ctx);
+        await openUrl(page.url, mode ?? "current", ctx);
         return;
       }
       const path = OPEN_PATHS[actionId];
       if (!path) throw new Error(`Unknown action ${actionId}`);
       await recordOpen(item.id, REPO_RECENTS);
-      await openUrl(repoUrl(item.id, path), (value as OpenMode | undefined) ?? "current", ctx);
+      await openUrl(repoUrl(item.id, path), mode ?? "current", ctx);
     },
   };
 }

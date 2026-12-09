@@ -193,7 +193,7 @@ export const tabsProvider: Provider = {
    * window, bookmark it under Other bookmarks, or move it into the current
    * window and switch to it.
    */
-  async runAction(item, actionId, _value, ctx) {
+  async runAction(item, actionId, _value, _mode, ctx) {
     const tabId = Number(item.id);
     const tab = await chrome.tabs.get(tabId);
     if (actionId === "close") {

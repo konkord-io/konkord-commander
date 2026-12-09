@@ -1,3 +1,5 @@
+import { readKey } from "../../shared/storage";
+
 export interface RecentOpen {
   id: string;
   openedAt: number;
@@ -19,8 +21,7 @@ export function pushRecent(list: RecentOpen[], id: string, now: number, cap = MA
  * Reads one recent-opens list (bookmarks or repos), newest first.
  */
 export async function loadRecent(key = BOOKMARK_RECENTS): Promise<RecentOpen[]> {
-  const stored = await chrome.storage.local.get(key);
-  const list = stored[key];
+  const list = await readKey<unknown>("local", key);
   return Array.isArray(list) ? (list as RecentOpen[]) : [];
 }
 

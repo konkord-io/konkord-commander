@@ -1,5 +1,7 @@
 import type { ActionsResponse, CommandsResponse, OpenContext, RequestMessage, SearchResponse } from "../shared/types";
 import { CLOSE_OVERLAY, QUERY_KEY } from "../shared/messaging";
+import { readKey } from "../shared/storage";
+import { clearRepoCache } from "./github/repos";
 import { CHROME_COMMANDS } from "./chrome-commands";
 import { startDevReload } from "./dev-reload";
 import { watchBookmarks } from "./providers/bookmarks";
@@ -17,8 +19,7 @@ const OVERLAY_TABS_KEY = "overlayTabIds";
  * did, so the shortcut toggles that window like it toggles the overlay.
  */
 async function closeFallbackWindow(): Promise<boolean> {
-  const stored = await chrome.storage.session.get(FALLBACK_KEY);
-  const id = stored[FALLBACK_KEY] as number | undefined;
+  const id = await readKey<number>("session", FALLBACK_KEY);
   if (id == null) return false;
   await chrome.storage.session.remove(FALLBACK_KEY);
   try {
@@ -91,7 +92,7 @@ async function togglePalette(tab: chrome.tabs.Tab | undefined, query?: string): 
  * close the palette there.
  */
 async function rememberOverlayTab(tabId: number): Promise<void> {
-  const stored = (await chrome.storage.session.get(OVERLAY_TABS_KEY))[OVERLAY_TABS_KEY] as number[] | undefined;
+  const stored = await readKey<number[]>("session", OVERLAY_TABS_KEY);
   const tabs = new Set(stored ?? []);
   tabs.add(tabId);
   await chrome.storage.session.set({ [OVERLAY_TABS_KEY]: [...tabs] });
@@ -103,7 +104,7 @@ async function rememberOverlayTab(tabId: number): Promise<void> {
  * already gone ignore the message.
  */
 async function closeOverlaysExcept(activeTabId: number): Promise<void> {
-  const stored = (await chrome.storage.session.get(OVERLAY_TABS_KEY))[OVERLAY_TABS_KEY] as number[] | undefined;
+  const stored = await readKey<number[]>("session", OVERLAY_TABS_KEY);
   const others = (stored ?? []).filter((id) => id !== activeTabId);
   if (others.length === 0) return;
   await chrome.storage.session.set({ [OVERLAY_TABS_KEY]: (stored ?? []).filter((id) => id === activeTabId) });
@@ -139,6 +140,10 @@ async function handleMessage(
     await chrome.runtime.openOptionsPage();
     return { ok: true };
   }
+  if (msg.type === "clearRepoCache") {
+    await clearRepoCache(msg.commandId);
+    return { ok: true };
+  }
   if (msg.type === "commands") {
     return { commands: await listCommands() };
   }
@@ -149,7 +154,7 @@ async function handleMessage(
   if (msg.type === "runAction") {
     const provider = await getProvider(msg.item.providerId);
     if (!provider?.runAction) throw new Error("This result has no actions");
-    await provider.runAction(msg.item, msg.actionId, msg.value, ctx);
+    await provider.runAction(msg.item, msg.actionId, msg.value, msg.mode, ctx);
     return { ok: true };
   }
   if (msg.type === "search") {
@@ -204,8 +209,7 @@ chrome.action.onClicked.addListener((tab) => {
 });
 
 chrome.windows.onRemoved.addListener(async (id) => {
-  const stored = await chrome.storage.session.get(FALLBACK_KEY);
-  if (stored[FALLBACK_KEY] === id) await chrome.storage.session.remove(FALLBACK_KEY);
+  if ((await readKey<number>("session", FALLBACK_KEY)) === id) await chrome.storage.session.remove(FALLBACK_KEY);
 });
 
 chrome.runtime.onMessage.addListener((msg: RequestMessage, sender, sendResponse) => {

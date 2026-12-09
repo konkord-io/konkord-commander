@@ -1,4 +1,4 @@
-import paletteCss from "../ui/palette.css?inline";
+import { mountPaletteStyles } from "../ui/background-host";
 import "./options.css";
 import "./editor.css";
 import { createPalette, resultHints, type PaletteHandle } from "../ui/palette";
@@ -85,9 +85,7 @@ function wireControls(): void {
  */
 function mountPreview(container: HTMLElement, settings: Settings): PaletteHandle {
   const shadow = container.attachShadow({ mode: "open" });
-  const style = document.createElement("style");
-  style.textContent = paletteCss;
-  shadow.append(style);
+  mountPaletteStyles(shadow);
   const items = sampleItems();
   return createPalette(shadow, {
     variant: "preview",

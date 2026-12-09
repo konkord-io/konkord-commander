@@ -1,3 +1,4 @@
+import { syncStore } from "./storage";
 import { isShortcut, normalizeShortcut, reservedReason } from "./shortcut";
 
 const COMMAND_TYPES = ["bookmarks", "github"] as const;
@@ -173,19 +174,20 @@ export function newCommandId(): string {
   return `cmd-${crypto.randomUUID()}`;
 }
 
+const commandStore = syncStore<CommandConfig[]>(STORAGE_KEY, normalizeCommands);
+
 /**
  * Reads the custom commands synced with the Chrome profile.
  */
 export async function loadCommands(): Promise<CommandConfig[]> {
-  const stored = await chrome.storage.sync.get(STORAGE_KEY);
-  return normalizeCommands(stored[STORAGE_KEY]);
+  return commandStore.load();
 }
 
 /**
  * Saves the full list of custom commands.
  */
 export async function saveCommands(commands: CommandConfig[]): Promise<void> {
-  await chrome.storage.sync.set({ [STORAGE_KEY]: commands });
+  await commandStore.save(commands);
 }
 
 /**
@@ -193,13 +195,5 @@ export async function saveCommands(commands: CommandConfig[]): Promise<void> {
  * unsubscribe function.
  */
 export function watchCommands(callback: (commands: CommandConfig[]) => void): () => void {
-  /**
-   * Forwards a change of the stored commands, ignoring other keys and other
-   * storage areas.
-   */
-  const listener = (changes: Record<string, chrome.storage.StorageChange>, area: string): void => {
-    if (area === "sync" && STORAGE_KEY in changes) callback(normalizeCommands(changes[STORAGE_KEY].newValue));
-  };
-  chrome.storage.onChanged.addListener(listener);
-  return () => chrome.storage.onChanged.removeListener(listener);
+  return commandStore.watch(callback);
 }

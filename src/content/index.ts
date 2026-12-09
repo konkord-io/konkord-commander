@@ -1,8 +1,7 @@
-import css from "../ui/palette.css?inline";
+import { backgroundHost, mountPaletteStyles } from "../ui/background-host";
 import { createPalette } from "../ui/palette";
-import { CLOSE_KEY, CLOSE_OVERLAY, QUERY_KEY, request, SET_QUERY_KEY } from "../shared/messaging";
+import { CLOSE_KEY, CLOSE_OVERLAY, QUERY_KEY, SET_QUERY_KEY } from "../shared/messaging";
 import { loadSettings, watchSettings, type Settings } from "../shared/settings";
-import type { ActionsResponse, CommandsResponse, SearchResponse } from "../shared/types";
 
 const ISOLATED_EVENTS = ["keydown", "keyup", "keypress", "input", "beforeinput", "paste", "copy", "cut"];
 
@@ -23,9 +22,7 @@ function openOverlay(settings: Settings, initialQuery: string | undefined): () =
   const hostEl = document.createElement("div");
   hostEl.style.cssText = "all: initial; position: fixed; inset: 0; z-index: 2147483647;";
   const shadow = hostEl.attachShadow({ mode: "closed" });
-  const style = document.createElement("style");
-  style.textContent = css;
-  shadow.append(style);
+  mountPaletteStyles(shadow);
   for (const type of ISOLATED_EVENTS) {
     hostEl.addEventListener(type, (e) => e.stopPropagation());
   }
@@ -54,17 +51,8 @@ function openOverlay(settings: Settings, initialQuery: string | undefined): () =
     variant: "overlay",
     settings,
     initialQuery,
-    search: (query, seq) => request<SearchResponse>({ type: "search", query, seq }),
-    open: async (item, mode) => {
-      await request({ type: "open", item, mode });
-    },
+    ...backgroundHost(),
     onClose: teardown,
-    openSettings: () => void request({ type: "openOptions" }),
-    actions: async (item) => (await request<ActionsResponse>({ type: "actions", item })).actions,
-    runAction: async (item, actionId, value) => {
-      await request({ type: "runAction", item, actionId, value });
-    },
-    commands: async () => (await request<CommandsResponse>({ type: "commands" })).commands,
   });
   (globalThis as PaletteGlobal)[SET_QUERY_KEY] = (query) => palette.setQuery(query);
   const unwatchSettings = watchSettings((next) => palette.applySettings(next));
