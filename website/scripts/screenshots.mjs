@@ -1,5 +1,5 @@
 import { spawn, spawnSync } from "node:child_process";
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -7,6 +7,8 @@ import { chromium } from "playwright";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const OUT = join(ROOT, "website/static/img/screens");
+const STORE_OUT = join(ROOT, "branding/store");
+const STORE = process.argv.includes("--store");
 const SOURCE_PORT = 8791;
 const MOD = process.platform === "darwin" ? "Meta" : "Control";
 
@@ -194,6 +196,46 @@ async function shoot(ctx, sw) {
 }
 
 /**
+ * Takes the five Chrome Web Store screenshots: exactly 1280 × 800 at 1×
+ * scale, saved as JPEG so they have no alpha channel, numbered in the order
+ * the listing shows them.
+ */
+async function shootStore(ctx, sw) {
+  mkdirSync(STORE_OUT, { recursive: true });
+  const save = (page, name) => page.screenshot({ path: join(STORE_OUT, `${name}.jpg`), type: "jpeg", quality: 92 });
+
+  let page = await openPalette(ctx, sw, "https://acme.test/", "acme", true);
+  await save(page, "1-search");
+  await page.close();
+
+  page = await openPalette(ctx, sw, "https://acme.test/", "acme dash", true);
+  await page.keyboard.press(`${MOD}+KeyK`);
+  await page.waitForTimeout(500);
+  await save(page, "2-actions");
+  await page.close();
+
+  page = await openPalette(ctx, sw, "https://acme.test/", "/", true);
+  await save(page, "3-commands");
+  await page.close();
+
+  const extra = [];
+  for (const sub of ["docs", "status", "design", "dashboard"]) {
+    const tab = await ctx.newPage();
+    await tab.goto(`https://${sub}.acme.test/`);
+    extra.push(tab);
+  }
+  page = await openPalette(ctx, sw, "https://acme.test/", "/tabs ", true);
+  await save(page, "4-tabs");
+  await page.close();
+  for (const tab of extra) await tab.close();
+
+  page = await openPalette(ctx, sw, "https://acme.test/", "/ops ", true);
+  await page.waitForTimeout(800);
+  await save(page, "5-custom-source");
+  await page.close();
+}
+
+/**
  * Shows the settings preview in four accent colours and lays the four
  * captures out as one 2 × 2 image.
  */
@@ -236,8 +278,8 @@ async function main() {
       channel: "chromium",
       headless: true,
       colorScheme: "dark",
-      viewport: { width: 1280, height: 760 },
-      deviceScaleFactor: 2,
+      viewport: STORE ? { width: 1280, height: 800 } : { width: 1280, height: 760 },
+      deviceScaleFactor: STORE ? 1 : 2,
       args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`],
     });
     await ctx.route(/^https:\/\/([a-z]+\.)?(acme|octocat)\.test\//, (route) =>
@@ -246,8 +288,9 @@ async function main() {
     const sw = ctx.serviceWorkers()[0] ?? (await ctx.waitForEvent("serviceworker"));
     await seed(sw);
     await visitAll(ctx);
-    await shoot(ctx, sw);
-    console.log(`Screenshots saved to ${OUT}`);
+    if (STORE) await shootStore(ctx, sw);
+    else await shoot(ctx, sw);
+    console.log(`Screenshots saved to ${STORE ? STORE_OUT : OUT}`);
   } finally {
     await ctx?.close();
     source?.kill();
