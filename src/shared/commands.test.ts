@@ -44,6 +44,14 @@ describe("normalizeCommands", () => {
     expect(normalizeCommands(raw).map((c) => c.github?.refresh)).toEqual(["hour", "week", "hour"]);
   });
 
+  it("leaves archived repos out unless the command includes them", () => {
+    const raw = [
+      { id: "a", prefix: "gha", label: "A", type: "github", github: { owners: ["acme"] } },
+      { id: "b", prefix: "ghb", label: "B", type: "github", github: { owners: ["acme"], includeArchived: true } },
+    ];
+    expect(normalizeCommands(raw).map((c) => c.github?.includeArchived)).toEqual([false, true]);
+  });
+
   it("turns the choice into a refresh age", () => {
     expect(refreshMs("hour")).toBe(3_600_000);
     expect(refreshMs("day")).toBe(86_400_000);

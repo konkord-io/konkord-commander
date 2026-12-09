@@ -126,6 +126,16 @@ function ownerOf(item: ResultItem): string | null {
 export function createGithubProvider(cmd: CommandConfig): Provider {
   const owners = cmd.github?.owners ?? [];
   const maxAge = refreshMs(cmd.github?.refresh);
+  const includeArchived = cmd.github?.includeArchived === true;
+
+  /**
+   * Tells whether a repo may be listed: archived repos only when the
+   * command's "Include archived repos" setting is on. The cache keeps them
+   * either way, so turning it on needs no new download.
+   */
+  function shown(repo: RepoSummary): boolean {
+    return includeArchived || !repo.archived;
+  }
 
   /**
    * Fetches one owner's repos with the token saved for that owner in this
@@ -194,13 +204,13 @@ export function createGithubProvider(cmd: CommandConfig): Provider {
         void repos().catch(() => {});
         const known = cached.flatMap((list) => list ?? []);
         const ownerRows = owners.map((o, i) => ownerItem(cmd.id, o, types[i]));
-        const recentRows = pickRecentRepos(owners, known, recent, Math.min(limit, RECENT_LIMIT)).map((r) => ({
-          ...toItem(cmd.id, r),
-          group: RECENT_GROUP,
-        }));
+        const recentRows = pickRecentRepos(owners, known, recent, limit)
+          .filter(shown)
+          .slice(0, Math.min(limit, RECENT_LIMIT))
+          .map((r) => ({ ...toItem(cmd.id, r), group: RECENT_GROUP }));
         return [...ownerRows, ...recentRows];
       }
-      const all = await repos();
+      const all = (await repos()).filter(shown);
       return rankRepos(all, terms, limit).map((r) => toItem(cmd.id, r.repo, r.positions));
     },
 

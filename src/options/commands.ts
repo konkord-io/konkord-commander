@@ -418,6 +418,7 @@ async function openEditor(cmd: CommandConfig | null): Promise<void> {
   const draft: CommandConfig = cmd ?? { id: "", prefix: "", label: "", type: "github", github: { owners: [], refresh: DEFAULT_REFRESH } };
   const refresh = draft.github?.refresh ?? DEFAULT_REFRESH;
   for (const radio of form.querySelectorAll<HTMLInputElement>("input[name=refresh]")) radio.checked = radio.value === refresh;
+  byId<HTMLInputElement>("cmd-archived").checked = draft.github?.includeArchived === true;
   byId<HTMLInputElement>("cmd-prefix").value = draft.prefix;
   byId<HTMLInputElement>("cmd-label").value = draft.label;
   for (const radio of form.querySelectorAll<HTMLInputElement>("input[name=type]")) radio.checked = radio.value === draft.type;
@@ -522,7 +523,11 @@ function readDraft(): CommandConfig {
   if (shortcut) cmd.shortcut = shortcut;
   if (type === "github") {
     const refresh = (form.querySelector<HTMLInputElement>("input[name=refresh]:checked")?.value ?? DEFAULT_REFRESH) as RefreshInterval;
-    cmd.github = { owners: rows.map((r) => r.owner.trim().replace(/^@/, "")).filter(Boolean), refresh };
+    cmd.github = {
+      owners: rows.map((r) => r.owner.trim().replace(/^@/, "")).filter(Boolean),
+      refresh,
+      includeArchived: byId<HTMLInputElement>("cmd-archived").checked,
+    };
   } else {
     const checked = byId("cmd-folders").querySelectorAll<HTMLInputElement>("input:checked");
     cmd.bookmarks = { folderIds: [...checked].map((c) => c.value) };

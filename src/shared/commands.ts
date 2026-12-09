@@ -20,6 +20,7 @@ const REFRESH_MS: Record<RefreshInterval, number> = {
 export interface GithubCommandOptions {
   owners: string[];
   refresh: RefreshInterval;
+  includeArchived?: boolean;
 }
 
 /**
@@ -125,6 +126,7 @@ export function normalizeCommands(raw: unknown): CommandConfig[] {
       cmd.github = {
         owners: Array.isArray(g.owners) ? parseOwners(g.owners.join(" ")) : [],
         refresh: REFRESH_INTERVALS.includes(g.refresh as RefreshInterval) ? (g.refresh as RefreshInterval) : DEFAULT_REFRESH,
+        includeArchived: g.includeArchived === true,
       };
     } else {
       const b = (r.bookmarks ?? {}) as Record<string, unknown>;
