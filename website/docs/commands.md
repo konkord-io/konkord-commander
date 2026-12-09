@@ -1,0 +1,43 @@
+---
+title: Commands
+---
+
+# Commands
+
+A command searches one source. Type `/` in the palette to list your commands, keep typing to filter them, then press `tab` or `↵` to pick one. A query such as `/gha porter` searches straight away. Results with no prefix still come from all bookmarks.
+
+![The / command list](/img/screens/commands.png)
+
+## Built-in commands
+
+These are always there and are not listed in Settings.
+
+### /tabs
+
+`⌘⇧E` (`Ctrl+Shift+E`) lists open tabs grouped by window: this window first, most recently used first, and the tab you are on last. Typing searches all tabs by title and URL. `↵` switches to the tab and brings its window forward. `⌘K` closes the tab, closes the other unpinned tabs in its window, copies its URL, bookmarks it, or moves it to this window.
+
+![Open tabs grouped by window](/img/screens/tabs.png)
+
+### /history
+
+`⌘⇧Y` (`Ctrl+Shift+Y`) lists recently visited pages grouped by day (Today, Yesterday, …). Typing searches the last 30 days by title and URL. `↵` opens like a bookmark. `⌘K` copies the URL, bookmarks the page, or removes it from history.
+
+### /about
+
+Shows the logo, version and license, with rows that open the GitHub repository and the MIT License.
+
+The `/tabs` and `/history` shortcuts open the palette with the command already filled in. Pressing the other one while the palette is open switches to it, and pressing the same one again closes it. Change them at `chrome://extensions/shortcuts`.
+
+## Your own commands
+
+Set them up in **Settings → Commands**:
+
+- **Bookmark folders**, such as `/w` for your Work folder. Subfolders are included. Results can be a flat list or grouped under a heading per folder.
+- **[GitHub repos](github.md)**, such as `/gha` for `acme` and `acme-labs`, or `/ghl` for your own user. One command can cover several orgs and users, each with its own token.
+- **[Custom sources](custom-sources.md)**: your own service, through a small JSON protocol.
+
+## Command shortcuts
+
+Each command can have its own shortcut, such as `⌘1`, recorded in its editor. It works while the palette is open and jumps straight to the command, so `⌘⇧K` then `⌘1` starts a `/gha` search.
+
+A shortcut needs ⌘, ⌃ or ⌥ plus a letter or digit. Keys the palette or Chrome already uses (⌘K, ⌘T, ⌘W, copy and paste, …) and keys another command has are refused. The `/` list shows each command's shortcut.

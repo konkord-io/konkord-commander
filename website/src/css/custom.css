@@ -1,0 +1,104 @@
+:root,
+html[data-theme="dark"] {
+  --kc-bg: #0d0d10;
+  --kc-bg-raised: #15151a;
+  --kc-bg-card: #18181e;
+  --kc-line: rgba(255, 255, 255, 0.08);
+  --kc-line-strong: rgba(255, 255, 255, 0.14);
+  --kc-text: #f4efeb;
+  --kc-text-2: rgba(244, 239, 235, 0.66);
+  --kc-text-3: rgba(244, 239, 235, 0.44);
+  --kc-coral: #cc5a36;
+  --kc-coral-soft: #fcb98f;
+  --kc-coral-glow: rgba(204, 90, 54, 0.35);
+
+  --ifm-color-primary: #e8835f;
+  --ifm-color-primary-dark: #e46f45;
+  --ifm-color-primary-darker: #e26538;
+  --ifm-color-primary-darkest: #cc5a36;
+  --ifm-color-primary-light: #ec9779;
+  --ifm-color-primary-lighter: #eea186;
+  --ifm-color-primary-lightest: #fcb98f;
+
+  --ifm-background-color: var(--kc-bg);
+  --ifm-background-surface-color: var(--kc-bg-raised);
+  --ifm-font-color-base: var(--kc-text);
+  --ifm-color-emphasis-300: var(--kc-line-strong);
+  --ifm-toc-border-color: var(--kc-line);
+  --ifm-hr-border-color: var(--kc-line);
+  --ifm-font-family-base: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", system-ui, sans-serif;
+  --ifm-heading-font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", system-ui, sans-serif;
+  --ifm-font-family-monospace: "SF Mono", ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace;
+  --ifm-heading-font-weight: 650;
+  --ifm-code-font-size: 88%;
+  --ifm-code-background: rgba(255, 255, 255, 0.07);
+  --ifm-code-border-radius: 6px;
+  --ifm-navbar-background-color: rgba(13, 13, 16, 0.72);
+  --ifm-navbar-shadow: none;
+  --ifm-footer-background-color: var(--kc-bg);
+  --ifm-menu-color-background-active: rgba(232, 131, 95, 0.12);
+  --ifm-table-stripe-background: rgba(255, 255, 255, 0.025);
+  --ifm-table-border-color: var(--kc-line);
+  --docusaurus-highlighted-code-line-bg: rgba(255, 255, 255, 0.08);
+  color-scheme: dark;
+}
+
+body {
+  -webkit-font-smoothing: antialiased;
+}
+
+.navbar {
+  border-bottom: 1px solid var(--kc-line);
+  -webkit-backdrop-filter: saturate(180%) blur(16px);
+  backdrop-filter: saturate(180%) blur(16px);
+}
+
+.navbar__title {
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.footer--dark {
+  --ifm-footer-background-color: var(--kc-bg);
+  border-top: 1px solid var(--kc-line);
+}
+
+.footer__title {
+  color: var(--kc-text);
+}
+
+.footer__link-item,
+.footer__copyright {
+  color: var(--kc-text-3);
+}
+
+.footer__link-item:hover {
+  color: var(--kc-coral-soft);
+}
+
+.markdown h1,
+.markdown h2 {
+  letter-spacing: -0.02em;
+}
+
+.markdown img {
+  display: block;
+  margin: 1.5rem 0;
+  border-radius: 14px;
+  border: 1px solid var(--kc-line);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+}
+
+.markdown kbd,
+kbd {
+  border: 1px solid var(--kc-line-strong);
+  border-bottom-width: 2px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.05);
+  box-shadow: none;
+  color: var(--kc-text);
+}
+
+.table-of-contents__link--active {
+  color: var(--kc-coral-soft);
+}

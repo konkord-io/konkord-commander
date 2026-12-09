@@ -1,0 +1,35 @@
+---
+title: Settings
+---
+
+# Settings
+
+Open the settings with **⚙ Settings** in the palette footer, or right-click the toolbar icon and choose **Options**. They sync with your Chrome profile and apply immediately, even to an open palette.
+
+## Appearance
+
+![Accent colours](/img/screens/accents.png)
+
+- **Theme:** System, Light or Dark.
+- **Accent colour:** Konkord (the default: the logo's coral, with warm brown dark mode and cream light mode), blue, purple, pink, orange or green, each with its own tinted background, or graphite for neutral grey.
+- **Density:** comfortable or compact rows.
+- **Width:** small, normal or wide palette. Long folder paths on the right wrap onto two lines and drop the leading "Bookmarks bar" when they still do not fit.
+- **Blur page:** blurs the page behind the palette. On by default.
+- **Dim page:** how dark the page behind the palette gets, 60% by default. Light mode dims three quarters as much.
+- **Transparency:** how much of the page shows through the palette, from 0% (solid) to 60%. 15% by default.
+
+The preview at the top shows the palette over a sample page with your choices. **Reset to defaults** at the bottom puts every Appearance setting back, after asking.
+
+## Results
+
+- **Open with ↵:** same tab, new tab (the default) or new window. `⌘↵` and `⇧↵` follow it, and the palette footer shows what each key does.
+- **Show details:** the line under each title, such as the URL or a description.
+- **Show info:** the info on the right, such as folder, window, time or Private.
+
+Hidden text is still searched. Press `⌘.` (`Ctrl+.`) in the palette to cycle between the four combinations.
+
+## Export and import
+
+The **Export/Import** tab saves your settings, commands and favorites to a `.json` file, or loads them from one, for example on another computer.
+
+When you have GitHub tokens, **Export…** asks whether to put them in the file; they are stored there as plain text. **Import…** says what the file holds and replaces your settings, commands and favorites after you confirm. Tokens in the file replace yours; without them, the tokens you already have are kept for commands that are in the file.

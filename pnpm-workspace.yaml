@@ -1,8 +1,20 @@
 packages:
   - "."
+  - "website"
 
 catalog:
+  "@docusaurus/core": ^3.10.2
+  "@docusaurus/module-type-aliases": ^3.10.2
+  "@docusaurus/preset-classic": ^3.10.2
+  "@docusaurus/tsconfig": ^3.10.2
+  "@docusaurus/types": ^3.10.2
+  "@mdx-js/react": ^3.1.0
   "@types/chrome": ^0.3.10
+  clsx: ^2.1.1
+  playwright: ^1.65.2
+  prism-react-renderer: ^2.4.1
+  react: ^19.3.1
+  react-dom: ^19.3.1
   typescript: ^7.0.2
   vite: ^8.4.2
   vitest: ^5.1.2

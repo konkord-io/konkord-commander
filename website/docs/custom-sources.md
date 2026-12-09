@@ -1,8 +1,16 @@
+---
+title: Custom sources
+---
+
 # Custom sources
 
 A custom source lets a `/` command search your own service. You give the command an address and, if needed, a token. Konkord Commander asks the address what the source can do, sends what is typed to the source's search address, and shows the results and their actions.
 
-Try it with the example server, which needs only Node:
+![A custom source with grouped results](/img/screens/custom-source.png)
+
+Saving the command asks Chrome for access to the source's site and checks that the source answers; the **Test** button in the command editor runs the same check at any time. The token is sent as a Bearer token, only to that site, and kept on this computer.
+
+Try it with the example server from the repository root, which needs only Node:
 
 ```sh
 node examples/custom-source/server.mjs

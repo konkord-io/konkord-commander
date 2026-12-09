@@ -1,0 +1,31 @@
+---
+title: GitHub repos
+---
+
+# GitHub repos
+
+A GitHub command searches the repositories of one or more orgs and users, such as `/gha` for `acme` and `acme-labs`.
+
+## Search and open
+
+`↵` opens the repo page. `⌘K` opens its issues, pull requests or Actions, or copies its SSH or HTTPS clone URL, repo URL or `owner/name`.
+
+Before you type, a command lists its orgs and users under **Orgs and users**, then the repos you recently opened through it under **Recently opened**. `↵` on an org or user opens its main page. `⌘K` opens its other pages:
+
+- **Orgs:** Repositories, Projects, Packages, Teams, People, Security, Insights, Settings.
+- **Users:** Repositories, Projects, Packages, Stars, plus your account Settings when the token is yours.
+
+## Repo lists
+
+Repo lists are cached on this computer. Each GitHub command has an **Update repo list** setting: every hour (the default), every day, or every week. Once the cached list is older than that, the next search fetches a fresh one in the background. `⌘K` on an org or user → **Refresh repo list** downloads the lists again right away. Saving a command clears its cache.
+
+Archived repos are left out unless the command has **Include archived repos** turned on.
+
+## Tokens
+
+Each org or user in a GitHub command has its own token, so orgs that need different tokens can still share one command. In the command editor, a new org row starts with the token of the row above it, a checked token is also given to rows that have none yet, and the org suggestions show which orgs each token can see.
+
+- **Paste a token:** a classic token with the `repo` and `read:org` scopes, or a fine-grained token with read access to repository metadata. For orgs with SAML single sign-on, authorize the token for each org on GitHub. If you don't, the palette shows the link to do it.
+- **Sign in with GitHub:** uses GitHub's device flow, once the extension is built with the client ID of an OAuth App that has **Enable Device Flow** turned on. The first sign-in asks for access to `github.com`, because the sign-in endpoints don't allow cross-origin calls.
+
+Tokens are kept in the extension's local storage, which only the extension's own pages and service worker can read; the palette script running inside web pages cannot. They are never synced: your commands sync to your other computers, and there the list in Settings shows which orgs still need a token. Tokens are sent only to GitHub's API.

@@ -1,0 +1,215 @@
+import Link from "@docusaurus/Link";
+import useBaseUrl from "@docusaurus/useBaseUrl";
+import Layout from "@theme/Layout";
+import type { ReactNode } from "react";
+import styles from "./index.module.css";
+
+const REPO = "https://github.com/konkord-io/konkord-commander";
+
+interface Feature {
+  keys: string;
+  title: string;
+  text: string;
+}
+
+const FEATURES: Feature[] = [
+  { keys: "⌘⇧K", title: "Bookmarks, instantly", text: "Fuzzy search across titles, URLs and folders. Recents and favorites are there before you type." },
+  { keys: "/tabs", title: "Tabs and history", text: "Jump to any open tab in any window, or reopen a page from the last 30 days." },
+  { keys: "/gh", title: "GitHub repos", text: "Search every repo in your orgs and open its issues, pull requests or Actions in one keystroke." },
+  { keys: "/ops", title: "Your own services", text: "Point a command at any service that speaks a small JSON protocol: runbooks, dashboards, deploys." },
+  { keys: "⌘K", title: "Actions on everything", text: "Edit, copy, move, close or call. Every result has its actions one shortcut away." },
+  { keys: "⌘⇧S", title: "Favorites", text: "Star what you use most. Favorites rank first and sync with your Chrome profile." },
+];
+
+interface Showcase {
+  image: string;
+  alt: string;
+  eyebrow: string;
+  title: string;
+  text: string;
+  link: { to: string; label: string };
+}
+
+const SHOWCASES: Showcase[] = [
+  {
+    image: "/img/screens/actions.png",
+    alt: "The ⌘K actions menu for a bookmark",
+    eyebrow: "⌘K",
+    title: "Find it, then do something with it",
+    text: "Press ⌘K on any result for what you can do with it: edit or move a bookmark, copy a clone URL, close a tab, add a favorite. Type to filter the actions, esc to go back.",
+    link: { to: "/docs/using-the-palette#actions-with-k", label: "Using the palette" },
+  },
+  {
+    image: "/img/screens/tabs.png",
+    alt: "Open tabs grouped by window",
+    eyebrow: "/tabs · /history",
+    title: "Every tab, every window",
+    text: "Open tabs grouped by window, most recently used first. Switch, close, or pull a tab into this window. History is a keystroke away too, grouped by day.",
+    link: { to: "/docs/commands", label: "Built-in commands" },
+  },
+  {
+    image: "/img/screens/custom-source.png",
+    alt: "A custom source with grouped results and status",
+    eyebrow: "Custom sources",
+    title: "Bring your own backend",
+    text: "Give a command an address and a token. Your service returns results, groups and actions: open a dashboard, copy an ID, or restart a service after a confirmation.",
+    link: { to: "/docs/custom-sources", label: "Read the protocol" },
+  },
+  {
+    image: "/img/screens/accents.png",
+    alt: "The palette in several accent colours",
+    eyebrow: "Settings",
+    title: "Make it yours",
+    text: "Seven accent colours with matching backgrounds, light and dark, density, width, blur, dimming and transparency. Everything syncs and applies instantly.",
+    link: { to: "/docs/settings", label: "All settings" },
+  },
+];
+
+/**
+ * Renders a shortcut such as "⌘⇧K" as one key cap per symbol, or a "/command"
+ * as a single cap.
+ */
+function Keys({ value, large = false }: { value: string; large?: boolean }): ReactNode {
+  const caps = value.startsWith("/") ? [value] : Array.from(value);
+  return (
+    <span className={styles.keys}>
+      {caps.map((cap, i) => (
+        <kbd key={i} className={large ? styles.capLarge : styles.cap}>
+          {cap}
+        </kbd>
+      ))}
+    </span>
+  );
+}
+
+/**
+ * The opening section: headline, the palette shortcut, the two calls to
+ * action and the main screenshot with its coral glow.
+ */
+function Hero(): ReactNode {
+  return (
+    <header className={styles.hero}>
+      <div className={styles.heroGlow} aria-hidden />
+      <div className={styles.heroInner}>
+        <p className={styles.eyebrow}>Command palette for Chrome</p>
+        <h1 className={styles.heroTitle}>
+          Your whole browser,
+          <br />
+          <span className={styles.heroAccent}>one keystroke away.</span>
+        </h1>
+        <p className={styles.heroText}>
+          Konkord Commander puts a Spotlight-style palette on top of any page. Search bookmarks, tabs, history, GitHub repos and your own services, and act on them without touching the mouse.
+        </p>
+        <div className={styles.heroKeys}>
+          <Keys value="⌘⇧K" large />
+        </div>
+        <div className={styles.ctas}>
+          <Link className={styles.ctaPrimary} to="/docs/">
+            Get started
+          </Link>
+          <Link className={styles.ctaSecondary} href={REPO}>
+            View on GitHub
+          </Link>
+        </div>
+      </div>
+      <div className={styles.heroShot}>
+        <img src={useBaseUrl("/img/screens/hero.png")} alt="Konkord Commander searching bookmarks over a web page" />
+      </div>
+    </header>
+  );
+}
+
+/**
+ * The grid of six short feature cards, each led by its shortcut or command.
+ */
+function FeatureGrid(): ReactNode {
+  return (
+    <section className={styles.section}>
+      <h2 className={styles.sectionTitle}>Built for the keyboard</h2>
+      <p className={styles.sectionText}>Everything you reach for in a day, behind a few keys.</p>
+      <div className={styles.grid}>
+        {FEATURES.map((f) => (
+          <div key={f.title} className={styles.card}>
+            <Keys value={f.keys} />
+            <h3>{f.title}</h3>
+            <p>{f.text}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/**
+ * One wide row pairing a screenshot with its explanation; every other row
+ * puts the image on the right.
+ */
+function ShowcaseRow({ item, flip }: { item: Showcase; flip: boolean }): ReactNode {
+  return (
+    <div className={flip ? `${styles.showcase} ${styles.showcaseFlip}` : styles.showcase}>
+      <div className={styles.showcaseShot}>
+        <img src={useBaseUrl(item.image)} alt={item.alt} loading="lazy" />
+      </div>
+      <div className={styles.showcaseText}>
+        <p className={styles.eyebrow}>{item.eyebrow}</p>
+        <h2>{item.title}</h2>
+        <p>{item.text}</p>
+        <Link to={item.link.to}>{item.link.label} →</Link>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The privacy promise, short, with a link to the full Privacy page.
+ */
+function PrivacyBand(): ReactNode {
+  return (
+    <section className={styles.band}>
+      <h2>Private by design</h2>
+      <div className={styles.bandGrid}>
+        <p>
+          <strong>No account, no analytics.</strong> Nothing is sent to us or to third parties.
+        </p>
+        <p>
+          <strong>Your data stays yours.</strong> Bookmarks, tabs and history are read only in your browser.
+        </p>
+        <p>
+          <strong>Tokens stay local.</strong> They never sync and go only to GitHub or the source you set up.
+        </p>
+      </div>
+      <Link to="/docs/privacy">Privacy and permissions →</Link>
+    </section>
+  );
+}
+
+/**
+ * The product front page of the site.
+ */
+export default function Home(): ReactNode {
+  return (
+    <Layout description="A keyboard-first command palette for Chrome: search bookmarks, tabs, history, GitHub repos and your own services.">
+      <main className={styles.page}>
+        <Hero />
+        <FeatureGrid />
+        <section className={styles.section}>
+          {SHOWCASES.map((item, i) => (
+            <ShowcaseRow key={item.title} item={item} flip={i % 2 === 1} />
+          ))}
+        </section>
+        <PrivacyBand />
+        <section className={styles.finalCta}>
+          <h2>Press ⌘⇧K and start typing.</h2>
+          <div className={styles.ctas}>
+            <Link className={styles.ctaPrimary} to="/docs/">
+              Get started
+            </Link>
+            <Link className={styles.ctaSecondary} to="/docs/shortcuts">
+              Keyboard shortcuts
+            </Link>
+          </div>
+        </section>
+      </main>
+    </Layout>
+  );
+}

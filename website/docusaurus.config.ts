@@ -1,0 +1,70 @@
+import type * as Preset from "@docusaurus/preset-classic";
+import type { Config } from "@docusaurus/types";
+import { themes as prismThemes } from "prism-react-renderer";
+
+const REPO = "https://github.com/konkord-io/konkord-commander";
+
+const config: Config = {
+  title: "Konkord Commander",
+  tagline: "A keyboard-first command palette for Chrome",
+  favicon: "img/favicon.png",
+  url: process.env.SITE_URL ?? "http://localhost:3000",
+  baseUrl: "/",
+  organizationName: "konkord-io",
+  projectName: "konkord-commander",
+  trailingSlash: false,
+  onBrokenLinks: "throw",
+  markdown: { format: "detect", hooks: { onBrokenMarkdownLinks: "throw" } },
+  i18n: { defaultLocale: "en", locales: ["en"] },
+  presets: [
+    [
+      "classic",
+      {
+        docs: {
+          sidebarPath: "./sidebars.ts",
+          editUrl: `${REPO}/edit/main/website/`,
+        },
+        blog: false,
+        theme: { customCss: "./src/css/custom.css" },
+      } satisfies Preset.Options,
+    ],
+  ],
+  themeConfig: {
+    image: "img/social-card.png",
+    colorMode: { defaultMode: "dark", disableSwitch: true, respectPrefersColorScheme: false },
+    navbar: {
+      title: "Konkord Commander",
+      logo: { alt: "Konkord Commander", src: "img/logo.png" },
+      items: [
+        { type: "docSidebar", sidebarId: "docs", position: "left", label: "Docs" },
+        { to: "/docs/custom-sources", label: "Custom sources", position: "left" },
+        { href: REPO, label: "GitHub", position: "right" },
+      ],
+    },
+    footer: {
+      style: "dark",
+      links: [
+        {
+          title: "Docs",
+          items: [
+            { label: "Getting started", to: "/docs/" },
+            { label: "Commands", to: "/docs/commands" },
+            { label: "Keyboard shortcuts", to: "/docs/shortcuts" },
+          ],
+        },
+        {
+          title: "Project",
+          items: [
+            { label: "GitHub", href: REPO },
+            { label: "Privacy", to: "/docs/privacy" },
+            { label: "MIT License", href: `${REPO}/blob/main/LICENSE` },
+          ],
+        },
+      ],
+      copyright: `© ${new Date().getFullYear()} Konkord Commander contributors`,
+    },
+    prism: { theme: prismThemes.vsDark, darkTheme: prismThemes.vsDark, additionalLanguages: ["json", "http", "bash"] },
+  } satisfies Preset.ThemeConfig,
+};
+
+export default config;

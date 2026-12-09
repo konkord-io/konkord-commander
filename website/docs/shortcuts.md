@@ -1,0 +1,32 @@
+---
+title: Keyboard shortcuts
+---
+
+# Keyboard shortcuts
+
+On Windows and Linux, use `Ctrl` where a Mac uses `⌘`.
+
+## Anywhere in Chrome
+
+| Key | Action |
+| --- | --- |
+| `⌘⇧K` | Open or close the palette |
+| `⌘⇧E` | Open `/tabs` |
+| `⌘⇧Y` | Open `/history` |
+
+Change these at `chrome://extensions/shortcuts`. They take priority over a page's own shortcuts: on github.com, for example, `⌘⇧K` opens Konkord Commander instead of GitHub's command palette in command mode. If you use that key on a site, give Konkord Commander another one.
+
+## In the palette
+
+| Key | Action |
+| --- | --- |
+| `↑` `↓`, `Ctrl+N` `Ctrl+P` | Move the selection |
+| `↵` | Open, as set in **Open with ↵** |
+| `⌘↵` | Open in the same tab or a new tab, whichever `↵` does not |
+| `⇧↵` | Open in a new window |
+| `⌘K` | Actions for the selected result |
+| `⌘⇧S` | Add to or remove from favorites |
+| `⌘.` | Cycle what each row shows |
+| `/` | List your commands; `tab` or `↵` picks one |
+| Your command shortcuts, such as `⌘1` | Jump to that command |
+| `esc` | Go back one step, or close |

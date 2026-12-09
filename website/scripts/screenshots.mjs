@@ -1,0 +1,258 @@
+import { spawn, spawnSync } from "node:child_process";
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { chromium } from "playwright";
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+const OUT = join(ROOT, "website/static/img/screens");
+const SOURCE_PORT = 8791;
+const MOD = process.platform === "darwin" ? "Meta" : "Control";
+
+const SITES = {
+  "acme.test": ["Acme — Build faster", "#cc5a36"],
+  "dashboard.acme.test": ["Overview · Acme Dashboard", "#0969da"],
+  "docs.acme.test": ["API reference · Acme Docs", "#8250df"],
+  "status.acme.test": ["All systems operational · Acme Status", "#1a7f37"],
+  "deploy.acme.test": ["Pipelines · Acme Platform", "#bf3989"],
+  "design.acme.test": ["Components · Acme Design", "#d4a72c"],
+  "octocat.test": ["Octocat's guide to Git", "#24292f"],
+};
+
+/**
+ * Builds the sample page for one made-up site: its own title, and a round
+ * favicon in the site's colour so the palette shows real site icons.
+ */
+function samplePage(host) {
+  const [title, colour] = SITES[host] ?? SITES["acme.test"];
+  const icon = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="${colour}"/><circle cx="16" cy="16" r="7" fill="#fff" opacity=".9"/></svg>`)}`;
+  return SAMPLE_PAGE.replace("<title></title>", `<title>${title}</title><link rel="icon" href="${icon}">`);
+}
+
+const SAMPLE_PAGE = `<!doctype html><html><head><meta charset="utf-8"><title></title><style>
+body{margin:0;font:16px/1.5 -apple-system,system-ui,sans-serif;background:#f6f4f1;color:#1f2328}
+header{display:flex;align-items:center;gap:12px;padding:18px 48px;background:#1f2328;color:#fff}
+header b{font-size:20px}header nav{margin-left:auto;display:flex;gap:28px;color:#c9d1d9}
+.dot{width:26px;height:26px;border-radius:50%;background:#cc5a36}
+main{padding:72px 48px}h1{font:700 64px/1.05 Georgia,serif;margin:0 0 16px}
+p.lead{font-size:22px;color:#57606a;max-width:640px}.btn{display:inline-block;margin-top:24px;padding:14px 26px;border-radius:10px;background:#0969da;color:#fff;font-weight:700}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:28px;margin-top:64px}
+.card{height:220px;border-radius:16px}.c1{background:#7aa2f7}.c2{background:#e0a458}.c3{background:#6cc4a1}
+</style></head><body><header><span class="dot"></span><b>acme.test</b><nav><span>Products</span><span>Docs</span><span>Pricing</span><span>Blog</span></nav></header>
+<main><h1>Build faster with Acme</h1><p class="lead">Everything your team needs to ship, in one place. Start in minutes, scale to millions.</p><span class="btn">Get started</span>
+<div class="cards"><div class="card c1"></div><div class="card c2"></div><div class="card c3"></div></div></main></body></html>`;
+
+const BOOKMARKS = {
+  Work: [
+    ["Acme Dashboard", "https://dashboard.acme.test/"],
+    ["Acme API reference", "https://docs.acme.test/api"],
+    ["Acme status", "https://status.acme.test/"],
+    ["Deploys – Acme Platform", "https://deploy.acme.test/pipelines"],
+    ["Acme design system", "https://design.acme.test/components"],
+  ],
+  Reading: [
+    ["Octocat's guide to Git", "https://octocat.test/guides/git"],
+    ["Release notes – Acme CLI", "https://docs.acme.test/cli/releases"],
+  ],
+};
+
+/**
+ * Builds the extension into a fresh temporary folder, running pnpm from the
+ * workspace root, and returns a copy that may reach any site so the palette
+ * can be injected into the sample pages.
+ */
+function buildExtension(scratch) {
+  const dist = join(scratch, "dist");
+  const result = spawnSync("pnpm", ["build"], { cwd: ROOT, stdio: "inherit", env: { ...process.env, KONKORD_OUT_DIR: dist } });
+  if (result.status !== 0) throw new Error("Extension build failed");
+  const ext = join(scratch, "ext");
+  cpSync(dist, ext, { recursive: true });
+  const manifest = JSON.parse(readFileSync(join(ext, "manifest.json"), "utf8"));
+  manifest.host_permissions = ["<all_urls>"];
+  writeFileSync(join(ext, "manifest.json"), JSON.stringify(manifest));
+  return ext;
+}
+
+/**
+ * Starts the example custom source on a spare port and resolves once it
+ * listens; the caller stops it with kill().
+ */
+function startSource() {
+  const child = spawn(process.execPath, [join(ROOT, "examples/custom-source/server.mjs")], { env: { ...process.env, PORT: String(SOURCE_PORT) } });
+  return new Promise((resolveStart, reject) => {
+    child.stdout.on("data", (d) => String(d).includes("source on") && resolveStart(child));
+    child.on("exit", (code) => reject(new Error(`Example source exited with ${code}`)));
+  });
+}
+
+/**
+ * Fills the profile with made-up bookmarks, commands and settings through
+ * the extension's service worker.
+ */
+async function seed(sw) {
+  await sw.evaluate(
+    async ({ bookmarks, port }) => {
+      const folders = {};
+      for (const [name, items] of Object.entries(bookmarks)) {
+        const folder = await chrome.bookmarks.create({ parentId: "1", title: name });
+        folders[name] = folder.id;
+        for (const [title, url] of items) await chrome.bookmarks.create({ parentId: folder.id, title, url });
+      }
+      await chrome.storage.sync.set({
+        settings: { theme: "dark", accent: "konkord", showUrl: true, showFolder: true },
+        commands: [
+          { id: "work", prefix: "w", label: "Work", type: "bookmarks", bookmarks: { folderIds: [folders.Work], grouped: false }, shortcut: "Meta+1" },
+          { id: "gha", prefix: "gha", label: "Acme repos", type: "github", github: { owners: ["acme"], includeArchived: false, refresh: "hour" }, shortcut: "Meta+2" },
+          { id: "ops", prefix: "ops", label: "Acme Ops", type: "custom", custom: { url: `http://localhost:${port}/konkord` } },
+        ],
+      });
+      await chrome.storage.local.set({ githubTokens: { ops: { source: { token: "dev-token", login: "", method: "token" } } } });
+    },
+    { bookmarks: BOOKMARKS, port: SOURCE_PORT },
+  );
+}
+
+/**
+ * Opens a sample page, shows the palette on it as the shortcut would, and
+ * types the given text into the search field. Every shot but the hero uses
+ * a narrower window, so the palette fills most of the image.
+ */
+async function openPalette(ctx, sw, url, query, wide = false) {
+  const page = await ctx.newPage();
+  if (!wide) await page.setViewportSize({ width: 900, height: 600 });
+  await page.goto(url);
+  const tabId = await sw.evaluate(async (u) => (await chrome.tabs.query({ url: u }))[0].id, url);
+  await sw.evaluate((id) => chrome.scripting.executeScript({ target: { tabId: id }, files: ["content.js"] }), tabId);
+  await page.waitForTimeout(500);
+  if (query) await page.keyboard.type(query, { delay: 15 });
+  await page.waitForTimeout(700);
+  return page;
+}
+
+/**
+ * Visits every bookmarked page once so Chrome stores their favicons, then
+ * closes the start tab and the visits.
+ */
+async function visitAll(ctx) {
+  const start = ctx.pages();
+  const page = await ctx.newPage();
+  for (const items of Object.values(BOOKMARKS)) {
+    for (const [, url] of items) {
+      await page.goto(url);
+      await page.waitForTimeout(250);
+    }
+  }
+  await page.close();
+  for (const p of start) await p.close();
+}
+
+/**
+ * Takes every screenshot the site uses and saves them to static/img/screens.
+ */
+async function shoot(ctx, sw) {
+  const save = (page, name) => page.screenshot({ path: join(OUT, `${name}.png`) });
+
+  let page = await openPalette(ctx, sw, "https://acme.test/", "acme", true);
+  await save(page, "hero");
+  await page.setViewportSize({ width: 1200, height: 630 });
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: join(ROOT, "website/static/img/social-card.png") });
+  await page.close();
+
+  page = await openPalette(ctx, sw, "https://acme.test/", "acme dash");
+  await page.keyboard.press(`${MOD}+KeyK`);
+  await page.waitForTimeout(500);
+  await save(page, "actions");
+  await page.close();
+
+  page = await openPalette(ctx, sw, "https://acme.test/", "/");
+  await save(page, "commands");
+  await page.close();
+
+  page = await openPalette(ctx, sw, "https://acme.test/", "");
+  await save(page, "search");
+  await page.close();
+
+  const extra = [];
+  for (const sub of ["docs", "status", "design", "dashboard"]) {
+    const tab = await ctx.newPage();
+    await tab.goto(`https://${sub}.acme.test/`);
+    extra.push(tab);
+  }
+  page = await openPalette(ctx, sw, "https://acme.test/", "/tabs ");
+  await save(page, "tabs");
+  await page.close();
+  for (const tab of extra) await tab.close();
+
+  page = await openPalette(ctx, sw, "https://acme.test/", "/ops ");
+  await page.waitForTimeout(800);
+  await save(page, "custom-source");
+  await page.close();
+
+  await shootAccents(ctx, sw);
+}
+
+/**
+ * Shows the settings preview in four accent colours and lays the four
+ * captures out as one 2 × 2 image.
+ */
+async function shootAccents(ctx, sw) {
+  const extId = new URL(sw.url()).host;
+  const opt = await ctx.newPage();
+  await opt.setViewportSize({ width: 900, height: 1000 });
+  await opt.goto(`chrome-extension://${extId}/options.html#appearance`);
+  const shots = [];
+  for (const [accent, theme] of [["konkord", "dark"], ["blue", "dark"], ["purple", "dark"], ["green", "light"]]) {
+    await sw.evaluate(async (s) => chrome.storage.sync.set({ settings: { ...(await chrome.storage.sync.get("settings")).settings, ...s } }), { accent, theme });
+    await opt.waitForTimeout(400);
+    const file = join(OUT, `_accent-${accent}.png`);
+    await opt.locator("#preview").screenshot({ path: file });
+    shots.push(file);
+  }
+  await opt.close();
+  const sheet = await ctx.newPage();
+  await sheet.setViewportSize({ width: 1400, height: 900 });
+  const imgs = shots.map((f) => `<img src="data:image/png;base64,${readFileSync(f).toString("base64")}">`).join("");
+  await sheet.setContent(`<style>body{margin:0;padding:24px;background:#0d0d10;display:grid;grid-template-columns:1fr 1fr;gap:20px}img{width:100%;border-radius:14px}</style>${imgs}`);
+  await sheet.waitForTimeout(300);
+  await sheet.screenshot({ path: join(OUT, "accents.png"), fullPage: true });
+  await sheet.close();
+  for (const f of shots) rmSync(f);
+}
+
+/**
+ * Runs the whole capture and always stops the example source and removes
+ * the temporary build and browser profile, even when a step fails.
+ */
+async function main() {
+  const scratch = mkdtempSync(join(tmpdir(), "konkord-shots-"));
+  let source;
+  let ctx;
+  try {
+    const ext = buildExtension(scratch);
+    source = await startSource();
+    ctx = await chromium.launchPersistentContext(join(scratch, "profile"), {
+      channel: "chromium",
+      headless: true,
+      colorScheme: "dark",
+      viewport: { width: 1280, height: 760 },
+      deviceScaleFactor: 2,
+      args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`],
+    });
+    await ctx.route(/^https:\/\/([a-z]+\.)?(acme|octocat)\.test\//, (route) =>
+      route.fulfill({ contentType: "text/html; charset=utf-8", body: samplePage(new URL(route.request().url()).hostname) }),
+    );
+    const sw = ctx.serviceWorkers()[0] ?? (await ctx.waitForEvent("serviceworker"));
+    await seed(sw);
+    await visitAll(ctx);
+    await shoot(ctx, sw);
+    console.log(`Screenshots saved to ${OUT}`);
+  } finally {
+    await ctx?.close();
+    source?.kill();
+    rmSync(scratch, { recursive: true, force: true });
+  }
+}
+
+await main();

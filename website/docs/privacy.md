@@ -1,0 +1,31 @@
+---
+title: Privacy
+---
+
+# Privacy
+
+Konkord Commander has no account, no server of its own and no analytics. Nothing is sent to the developer or third parties.
+
+## What it handles
+
+- **Bookmarks, tabs and history** are read only in your browser, to search and open them.
+- **Settings, `/` commands and favorites** (page URLs and repo names) sync with your own Chrome profile.
+- **GitHub tokens** stay on this computer and are sent only to GitHub's API.
+- **Custom source commands** send what you type in them, with the token you gave, only to the server you configured.
+- **Exported settings files** include tokens only if you choose to.
+
+Your data is not sold, not used for unrelated purposes, and not used to decide creditworthiness.
+
+## Permissions
+
+| Permission | Why |
+| --- | --- |
+| `bookmarks` | Search, open, add, edit, move and delete bookmarks, and limit `/` commands to chosen folders. |
+| `tabs` | List and switch to open tabs in `/tabs`, open results in a new tab or window, and know which page the palette was opened on. |
+| `history` | Search and open recently visited pages in `/history`. |
+| `scripting` | Show the palette on top of the current page when the shortcut is pressed. |
+| `activeTab` | Limits page access to the tab where you pressed the shortcut. |
+| `favicon` | Show site icons next to results. |
+| `storage` | Save settings, `/` commands and favorites (synced) and GitHub tokens and caches (this computer only). |
+| `https://github.com/*` (optional) | Asked for only when you sign in to GitHub from the settings page. |
+| `https://*/*`, `http://localhost/*` (optional) | Asked for one site at a time, only when you add a custom source command pointing to that site. |

@@ -4,3 +4,5 @@ release/
 *.zip
 .DS_Store
 .claude/worktrees/
+website/build/
+website/.docusaurus/
