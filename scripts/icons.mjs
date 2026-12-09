@@ -8,6 +8,7 @@ const outDir = join(root, "public", "icons");
 const EDGE_TO_EDGE = [16, 32, 48];
 const STORE_SIZE = 128;
 const STORE_ARTWORK = 96;
+const ABOUT_LOGO = 96;
 
 /**
  * Runs ImageMagick with the given arguments, stopping with a hint when it
@@ -45,7 +46,17 @@ function storeIcon() {
   ]);
 }
 
+/**
+ * Writes the logo the /about card shows, edge to edge at twice its 48px
+ * display size so it stays sharp on high-density screens. It is bundled
+ * into the palette, so pages never load extension files for it.
+ */
+function aboutLogo() {
+  magick([source, "-trim", "+repage", "-filter", "Lanczos", "-resize", `${ABOUT_LOGO}x${ABOUT_LOGO}`, "-strip", join(root, "src", "ui", "logo.png")]);
+}
+
 mkdirSync(outDir, { recursive: true });
 for (const size of EDGE_TO_EDGE) edgeToEdge(size);
 storeIcon();
-console.log(`[icons] wrote ${[...EDGE_TO_EDGE, STORE_SIZE].map((s) => `icon-${s}.png`).join(", ")} to public/icons`);
+aboutLogo();
+console.log(`[icons] wrote ${[...EDGE_TO_EDGE, STORE_SIZE].map((s) => `icon-${s}.png`).join(", ")} to public/icons and logo.png to src/ui`);

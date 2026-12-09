@@ -4,7 +4,8 @@ import { el } from "../shared/dom";
 import { IS_MAC, MOD_LABEL } from "../shared/platform";
 import { formatShortcut, shortcutFromEvent } from "../shared/shortcut";
 import { applySettingsTo, OPEN_MODE_LABELS, resolveOpenMode, type Settings } from "../shared/settings";
-import type { ActionDef, OpenMode, ResultItem, SearchResponse } from "../shared/types";
+import type { ActionDef, InfoCard, OpenMode, ResultItem, SearchResponse } from "../shared/types";
+import logoUrl from "./logo.png?inline";
 
 export interface PaletteHost {
   variant: "overlay" | "window" | "preview";
@@ -38,7 +39,7 @@ const COPIED_CLOSE_MS = 600;
 const LOADING_DELAY_MS = 180;
 const SLOW_LOADING_MS = 2500;
 const SLOW_LOADING_TEXT = "Still loading… The first search downloads the full repo list, which takes a moment for large orgs.";
-const TYPE_LABELS: Record<CommandInfo["type"], string> = { bookmarks: "Bookmarks", github: "GitHub", tabs: "Built-in", history: "Built-in" };
+const TYPE_LABELS: Record<CommandInfo["type"], string> = { bookmarks: "Bookmarks", github: "GitHub", tabs: "Built-in", history: "Built-in", about: "Built-in" };
 
 const HINTS: Record<View["kind"], [string, string][]> = {
   results: [],
@@ -108,6 +109,21 @@ function renderHighlighted(container: HTMLElement, text: string, positions: numb
     }
     i = j;
   }
+}
+
+/**
+ * Builds the card a source can show above its results, such as /about's
+ * logo, name, version and license line. It is not a result, so it cannot
+ * be selected.
+ */
+function renderCard(card: InfoCard): HTMLLIElement {
+  const li = el("li", "bp-card");
+  li.setAttribute("role", "presentation");
+  const logo = el("img", "bp-card-logo");
+  logo.src = logoUrl;
+  logo.alt = "";
+  li.append(logo, el("div", "bp-card-title", card.title), el("div", "bp-card-sub", card.subtitle), el("div", "bp-card-note", card.note));
+  return li;
 }
 
 /**
@@ -350,6 +366,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   let commands: CommandInfo[] = [];
   let emptyText: string | undefined;
   let message: string | undefined;
+  let card: InfoCard | undefined;
   let loadingTimer: ReturnType<typeof setTimeout> | undefined;
 
   /**
@@ -431,7 +448,8 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   }
 
   /**
-   * Draws the search results, with a small header above each group of
+   * Draws the search results, under the source's card when it has one
+   * (such as /about's), with a small header above each group of
    * results that share a group name, and keeps the selection on the result
    * that was just edited when there is one. Headers are not selectable.
    * With no results it shows the source's message (such as "Unknown
@@ -439,6 +457,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
    */
   function renderResults(): void {
     list.textContent = "";
+    if (card) list.append(renderCard(card));
     let group: string | undefined;
     items.forEach((item, i) => {
       if (item.group && item.group !== group) {
@@ -468,6 +487,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     placeholder = response.placeholder;
     emptyText = response.emptyText;
     message = response.message;
+    card = response.card;
     const hintsChanged = enterLabel !== response.enterLabel;
     enterLabel = response.enterLabel;
     if (view.kind !== "results") return;

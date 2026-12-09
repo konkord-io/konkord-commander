@@ -4,12 +4,13 @@ import type { Provider } from "../../shared/types";
 import { createGithubProvider } from "../github/provider";
 import { bookmarksProvider, createBookmarksProvider } from "./bookmarks";
 import { CHROME_COMMANDS } from "../chrome-commands";
+import { aboutProvider } from "./about";
 import { historyProvider } from "./history";
 import { tabsProvider } from "./tabs";
 
 const defaultProvider: Provider = bookmarksProvider;
 
-const BUILTINS: { provider: Provider; info: Omit<CommandInfo, "shortcutLabel">; command: string }[] = [
+const BUILTINS: { provider: Provider; info: Omit<CommandInfo, "shortcutLabel">; command?: string }[] = [
   {
     provider: tabsProvider,
     info: { id: tabsProvider.id, prefix: BUILTIN_PREFIXES[0], label: "Open tabs", type: BUILTIN_PREFIXES[0] },
@@ -19,6 +20,10 @@ const BUILTINS: { provider: Provider; info: Omit<CommandInfo, "shortcutLabel">; 
     provider: historyProvider,
     info: { id: historyProvider.id, prefix: BUILTIN_PREFIXES[1], label: "Browser history", type: BUILTIN_PREFIXES[1] },
     command: CHROME_COMMANDS.history,
+  },
+  {
+    provider: aboutProvider,
+    info: { id: aboutProvider.id, prefix: BUILTIN_PREFIXES[2], label: "About Konkord Commander", type: BUILTIN_PREFIXES[2] },
   },
 ];
 
@@ -57,7 +62,7 @@ watchCommands((commands) => {
 
 /**
  * Lists every provider: the default bookmark search, one per configured
- * command, and the built-in /tabs and /history.
+ * command, and the built-in /tabs, /history and /about.
  */
 function all(): Provider[] {
   return [defaultProvider, ...custom, ...BUILTINS.map((b) => b.provider)];
@@ -88,7 +93,7 @@ export async function getProvider(id: string): Promise<Provider | undefined> {
 export async function listCommands(): Promise<CommandInfo[]> {
   await ready;
   const keys = new Map((await chrome.commands.getAll()).map((c) => [c.name, c.shortcut]));
-  const builtins = BUILTINS.map((b): CommandInfo => ({ ...b.info, shortcutLabel: keys.get(b.command) || undefined }));
+  const builtins = BUILTINS.map((b): CommandInfo => ({ ...b.info, shortcutLabel: (b.command && keys.get(b.command)) || undefined }));
   return [...commandInfos, ...builtins];
 }
 

@@ -43,7 +43,7 @@ export interface CommandConfig {
   shortcut?: string;
 }
 
-export const BUILTIN_PREFIXES = ["tabs", "history"] as const;
+export const BUILTIN_PREFIXES = ["tabs", "history", "about"] as const;
 export type BuiltinType = (typeof BUILTIN_PREFIXES)[number];
 
 export interface CommandInfo {

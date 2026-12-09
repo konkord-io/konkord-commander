@@ -37,6 +37,12 @@ export interface ActionDef {
   busyLabel?: string;
 }
 
+export interface InfoCard {
+  title: string;
+  subtitle: string;
+  note: string;
+}
+
 export interface Provider {
   id: string;
   label: string;
@@ -44,6 +50,7 @@ export interface Provider {
   placeholder: string;
   emptyText?: string;
   enterLabel?: string;
+  card?: InfoCard;
   search(query: string, limit: number, ctx: OpenContext): Promise<ResultItem[]>;
   open(item: ResultItem, mode: OpenMode, ctx: OpenContext): Promise<void>;
   actions?(item: ResultItem, ctx: OpenContext): Promise<ActionDef[]>;
@@ -58,6 +65,7 @@ export interface SearchResponse {
   emptyText?: string;
   enterLabel?: string;
   message?: string;
+  card?: InfoCard;
   items: ResultItem[];
 }
 

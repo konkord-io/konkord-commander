@@ -223,6 +223,40 @@
   user-select: none;
 }
 
+.bp-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 18px 16px 14px;
+  list-style: none;
+  text-align: center;
+  user-select: none;
+}
+
+.bp-card-logo {
+  width: 48px;
+  height: 48px;
+  margin-bottom: 8px;
+}
+
+.bp-card-title {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.bp-card-sub {
+  font-size: var(--bp-sub-size);
+  color: var(--bp-text-2);
+}
+
+.bp-card-note {
+  max-width: 420px;
+  margin-top: 6px;
+  font-size: var(--bp-sub-size);
+  color: var(--bp-text-3);
+}
+
 .bp-group:first-child {
   padding-top: 4px;
 }

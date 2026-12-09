@@ -23,6 +23,7 @@ describe("validateCommand", () => {
     const cmd: CommandConfig = { id: "c1", prefix: "tabs", label: "Mine", type: "bookmarks", bookmarks: { folderIds: ["1"] } };
     expect(validateCommand(cmd, [])).toMatch(/built into/);
     expect(validateCommand({ ...cmd, prefix: "history" }, [])).toMatch(/built into/);
+    expect(validateCommand({ ...cmd, prefix: "about" }, [])).toMatch(/built into/);
   });
 
   it("accepts a well-formed command", () => {

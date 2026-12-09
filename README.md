@@ -34,6 +34,7 @@ Two commands are built in and are not listed in Settings:
 
 - **`/tabs`** (`⌘⇧E`, Ctrl+Shift+E elsewhere) lists open tabs grouped by window, this window first, most recently used first, and the tab you are on last. Typing searches all tabs by title and URL. `↵` switches to the tab and brings its window forward. `⌘K` closes the tab, closes the other unpinned tabs in its window, copies its URL, bookmarks it, or moves it to this window.
 - **`/history`** (`⌘⇧Y`, Ctrl+Shift+Y elsewhere) lists recently visited pages grouped by day (Today, Yesterday, …). Typing fuzzy-searches the last 30 days by title and URL. `↵` opens like a bookmark. `⌘K` copies the URL, bookmarks the page, or removes it from history.
+- **`/about`** shows the logo, version and license, with rows that open the GitHub repository and the MIT License.
 
 Their shortcuts open the palette with the command already filled in; pressing the other one while the palette is open switches to it, and pressing the same one again closes it. Change them at `chrome://extensions/shortcuts`. They need Chrome's `tabs` and `history` permissions.
 
@@ -99,3 +100,7 @@ See [RELEASE.md](RELEASE.md) for publishing to the Chrome Web Store: the one-tim
 4. Add its fields to the command editor in `options.html` and `src/options/commands.ts`.
 
 Providers are rebuilt whenever commands change, so a new command works in the palette without a reload.
+
+## License
+
+[MIT](LICENSE) © 2026 Konkord Commander contributors.

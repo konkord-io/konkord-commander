@@ -178,6 +178,7 @@ async function handleMessage(
       placeholder: provider.placeholder,
       emptyText: provider.emptyText,
       enterLabel: provider.enterLabel,
+      card: provider.card,
       items,
     };
   }
