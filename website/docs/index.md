@@ -10,7 +10,11 @@ Konkord Commander is a Chrome extension that opens a Finder/Spotlight-style comm
 
 ## Install
 
-Konkord Commander is not in the Chrome Web Store yet. Until it is, [build it and load it unpacked](development/building.md): it takes a minute and needs only Node and pnpm.
+Open [Konkord Commander in the Chrome Web Store](https://chromewebstore.google.com/detail/konkord-commander) and choose **Add to Chrome**. It needs Chrome 123 or later.
+
+Pin it to the toolbar from the puzzle-piece menu if you want its icon at hand; the keyboard shortcut works either way.
+
+Want to build it yourself? See [Build and load](development/building.md).
 
 ## Open the palette
 

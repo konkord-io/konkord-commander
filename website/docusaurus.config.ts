@@ -3,6 +3,7 @@ import type { Config } from "@docusaurus/types";
 import { themes as prismThemes } from "prism-react-renderer";
 
 const REPO = "https://github.com/konkord-io/konkord-commander";
+const STORE_URL = "https://chromewebstore.google.com/detail/konkord-commander";
 
 const config: Config = {
   title: "Konkord Commander",
@@ -16,6 +17,7 @@ const config: Config = {
   onBrokenLinks: "throw",
   markdown: { format: "detect", hooks: { onBrokenMarkdownLinks: "throw" } },
   i18n: { defaultLocale: "en", locales: ["en"] },
+  customFields: { storeUrl: STORE_URL },
   presets: [
     [
       "classic",

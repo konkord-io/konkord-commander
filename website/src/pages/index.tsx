@@ -1,10 +1,9 @@
 import Link from "@docusaurus/Link";
+import useDocusaurusContext from "@docusaurus/useDocusaurusContext";
 import useBaseUrl from "@docusaurus/useBaseUrl";
 import Layout from "@theme/Layout";
 import type { ReactNode } from "react";
 import styles from "./index.module.css";
-
-const REPO = "https://github.com/konkord-io/konkord-commander";
 
 interface Feature {
   keys: string;
@@ -83,6 +82,31 @@ function Keys({ value, large = false }: { value: string; large?: boolean }): Rea
 }
 
 /**
+ * Reads the Chrome Web Store listing address from the site config, so it is
+ * set in one place.
+ */
+function useStoreUrl(): string {
+  return String(useDocusaurusContext().siteConfig.customFields?.storeUrl ?? "");
+}
+
+/**
+ * The two calls to action used on the page: install from the Chrome Web
+ * Store, or read the docs.
+ */
+function Ctas(): ReactNode {
+  return (
+    <div className={styles.ctas}>
+      <Link className={styles.ctaPrimary} href={useStoreUrl()}>
+        Add to Chrome
+      </Link>
+      <Link className={styles.ctaSecondary} to="/docs/">
+        Read the docs
+      </Link>
+    </div>
+  );
+}
+
+/**
  * The opening section: headline, the palette shortcut, the two calls to
  * action and the main screenshot with its coral glow.
  */
@@ -103,14 +127,7 @@ function Hero(): ReactNode {
         <div className={styles.heroKeys}>
           <Keys value="⌘⇧K" large />
         </div>
-        <div className={styles.ctas}>
-          <Link className={styles.ctaPrimary} to="/docs/">
-            Get started
-          </Link>
-          <Link className={styles.ctaSecondary} href={REPO}>
-            View on GitHub
-          </Link>
-        </div>
+        <Ctas />
       </div>
       <div className={styles.heroShot}>
         <img src={useBaseUrl("/img/screens/hero.png")} alt="Konkord Commander searching bookmarks over a web page" />
@@ -200,14 +217,7 @@ export default function Home(): ReactNode {
         <PrivacyBand />
         <section className={styles.finalCta}>
           <h2>Press ⌘⇧K and start typing.</h2>
-          <div className={styles.ctas}>
-            <Link className={styles.ctaPrimary} to="/docs/">
-              Get started
-            </Link>
-            <Link className={styles.ctaSecondary} to="/docs/shortcuts">
-              Keyboard shortcuts
-            </Link>
-          </div>
+          <Ctas />
         </section>
       </main>
     </Layout>

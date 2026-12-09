@@ -5,8 +5,9 @@
 1. In the [developer dashboard](https://chrome.google.com/webstore/devconsole), sign in with the account that should own the listing (one publisher per account, ever; use a team account). Pay the fee and turn on 2-step verification.
 2. Invite other releasers with **Invite member** (role **Item manager**).
 3. **Store listing** tab: description, category Productivity, at least one 1280×800 screenshot, a 440×280 promo tile. Images from `branding/logo.png`.
-4. **Privacy** tab: paste the answers below, and add a privacy policy URL (a short page saying the same).
+4. **Privacy** tab: paste the answers below, and add the website's Privacy page (`/docs/privacy`) as the privacy policy URL.
 5. Submit the first version as **Unlisted**, install it from the store, check it, then make it **Public**.
+6. Copy the listing's address (it ends in the extension ID) into `STORE_URL` in `website/docusaurus.config.ts` and into the store link in `website/docs/index.md`, so **Add to Chrome** and the Install section point to it.
 
 ## Every release
 
