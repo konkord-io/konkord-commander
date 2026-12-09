@@ -21,8 +21,8 @@
   --bp-accent: #0a64d8;
   --bp-accent-text: light-dark(#0a64d8, #4c9bff);
 
-  --bp-row-h: 44px;
-  --bp-row-h-single: 34px;
+  --bp-row-h: 52px;
+  --bp-row-h-single: 40px;
   --bp-input-size: 22px;
   --bp-search-pad: 14px 16px;
   --bp-title-size: 13.5px;
@@ -71,12 +71,8 @@
 }
 
 .bp-root[data-density="compact"] {
-  --bp-row-h: 36px;
-  --bp-row-h-single: 28px;
-  --bp-input-size: 18px;
-  --bp-search-pad: 10px 14px;
-  --bp-title-size: 13px;
-  --bp-sub-size: 11px;
+  --bp-row-h: 44px;
+  --bp-row-h-single: 34px;
 }
 
 .bp-root *,
@@ -256,11 +252,6 @@
   height: 18px;
   flex: none;
   border-radius: 3px;
-}
-
-.bp-root[data-density="compact"] .bp-icon {
-  width: 16px;
-  height: 16px;
 }
 
 .bp-text {
