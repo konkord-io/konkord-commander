@@ -99,8 +99,16 @@
         <p class="opt-intro">Type a command such as <kbd>/gha</kbd> in the palette to search one source. Typing <kbd>/</kbd> lists them all.</p>
         <div class="opt-card" id="commands-list"></div>
         <form class="opt-card opt-editor" id="command-editor" hidden novalidate>
+          <div class="opt-row opt-editor-head">
+            <span class="opt-editor-title" id="cmd-title">New command</span>
+            <div class="opt-segmented" role="radiogroup" aria-label="Searches" id="cmd-type">
+              <label><input type="radio" name="type" value="github" />GitHub repos</label>
+              <label><input type="radio" name="type" value="bookmarks" />Bookmark folders</label>
+            </div>
+          </div>
+          <div class="opt-group-label">Command</div>
           <div class="opt-row">
-            <label class="opt-label" for="cmd-prefix">Command</label>
+            <label class="opt-label" for="cmd-prefix">Prefix</label>
             <span class="opt-prefix-field"><span aria-hidden="true">/</span><input id="cmd-prefix" name="prefix" autocomplete="off" spellcheck="false" placeholder="gha" maxlength="16" /></span>
           </div>
           <div class="opt-row">
@@ -110,31 +118,25 @@
           <div class="opt-row">
             <span class="opt-text">
               <span class="opt-label" id="cmd-shortcut-l">Shortcut</span>
-              <span class="opt-note">Jumps to this command while Konkord Commander is open.</span>
+              <span class="opt-note">Jumps here while the palette is open.</span>
             </span>
             <span class="opt-buttons">
               <button type="button" class="opt-button opt-shortcut" id="cmd-shortcut" aria-labelledby="cmd-shortcut-l cmd-shortcut">Record shortcut</button>
               <button type="button" class="opt-button" id="cmd-shortcut-clear" hidden>Clear</button>
             </span>
           </div>
-          <div class="opt-row">
-            <span class="opt-label" id="cmd-type-l">Searches</span>
-            <div class="opt-segmented" role="radiogroup" aria-labelledby="cmd-type-l" id="cmd-type">
-              <label><input type="radio" name="type" value="github" />GitHub repos</label>
-              <label><input type="radio" name="type" value="bookmarks" />Bookmark folders</label>
-            </div>
-            <span class="opt-value" id="cmd-type-fixed" hidden></span>
-          </div>
           <div data-type="github">
+            <div class="opt-group-label">GitHub</div>
             <div class="opt-row opt-row-stack">
               <span class="opt-text">
                 <span class="opt-label">Orgs and users</span>
-                <span class="opt-note">Each one is searched with its own GitHub token, so orgs that need different tokens can share a command. Tokens stay on this computer and are never synced. Use a classic token with the <code>repo</code> and <code>read:org</code> scopes, or a fine-grained token with read access to repository metadata. For orgs with single sign-on, authorize the token for them on GitHub.</span>
+                <span class="opt-note">Each org or user is searched with its own token, kept only on this computer.</span>
+                <details class="opt-help">
+                  <summary>Which token do I need?</summary>
+                  <span class="opt-note">A classic token with the <code>repo</code> and <code>read:org</code> scopes, or a fine-grained token with read access to repository metadata. For orgs with single sign-on, authorize the token for them on GitHub.</span>
+                </details>
               </span>
               <div class="opt-orgs" id="cmd-orgs"></div>
-              <span class="opt-buttons">
-                <button type="button" class="opt-button" id="cmd-add-org">Add org or user</button>
-              </span>
               <div class="opt-chips" id="cmd-owner-suggestions"></div>
               <div class="opt-device" id="cmd-device" hidden>
                 <span class="opt-note" id="cmd-device-status">Waiting for you to approve…</span>
@@ -148,7 +150,7 @@
             <div class="opt-row">
               <span class="opt-text">
                 <span class="opt-label" id="cmd-refresh-l">Update repo list</span>
-                <span class="opt-note">Searches use the list saved on this computer. Once it is older than this, the next search fetches a fresh one in the background. Saving the command always fetches a fresh list.</span>
+                <span class="opt-note">How old the saved repo list may get before it is fetched again.</span>
               </span>
               <div class="opt-segmented" role="radiogroup" aria-labelledby="cmd-refresh-l" id="cmd-refresh">
                 <label><input type="radio" name="refresh" value="hour" />Hourly</label>
@@ -159,12 +161,13 @@
             <label class="opt-row">
               <span class="opt-text">
                 <span class="opt-label">Include archived repos</span>
-                <span class="opt-note">Archived repos are left out of searches and recent repos unless this is on.</span>
+                <span class="opt-note">Off: archived repos are left out.</span>
               </span>
               <input type="checkbox" role="switch" class="opt-switch" id="cmd-archived" />
             </label>
           </div>
           <div data-type="bookmarks">
+            <div class="opt-group-label">Bookmarks</div>
             <div class="opt-row opt-row-stack">
               <span class="opt-text">
                 <span class="opt-label">Folders</span>

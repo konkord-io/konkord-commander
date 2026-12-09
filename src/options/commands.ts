@@ -299,12 +299,31 @@ function addRow(owner = "", token?: GithubToken | null): void {
 }
 
 /**
- * Shows the orgs each token in the editor belongs to, plus the token's own
- * user, as chips under a line explaining them. Clicking one adds it as a
- * row with that token, or removes it when it is already listed.
+ * Draws the add-row under the org rows: "Add", one chip per account a
+ * token can reach that is not in the command yet (adds it with that
+ * token), and "Other…" for typing any org or user name.
+ */
+function renderAddRow(found: { name: string; token: GithubToken }[], errors: string[]): void {
+  const box = byId("cmd-owner-suggestions");
+  box.textContent = "";
+  box.append(el("span", "opt-label opt-add-label", "Add"));
+  for (const { name, token } of found) {
+    if (rows.some((r) => r.owner.toLowerCase() === name.toLowerCase())) continue;
+    const chip = button(name, () => addRow(name, token), "opt-chip");
+    chip.title = `Add ${name} with the token for @${token.login}`;
+    box.append(chip);
+  }
+  box.append(button("Other…", () => addRow(), "opt-chip opt-chip-other"));
+  for (const message of errors) box.append(el("span", "opt-note opt-bad", message));
+}
+
+/**
+ * Finds the accounts each token in the editor can reach (the token's own
+ * user and its orgs) and offers the ones not in the command yet in the
+ * add-row. The row is drawn at once and filled in when GitHub answers.
  */
 async function renderSuggestions(): Promise<void> {
-  const box = byId("cmd-owner-suggestions");
+  if (!byId("cmd-owner-suggestions").hasChildNodes()) renderAddRow([], []);
   const tokens = [...new Map(rows.filter((r) => r.token).map((r) => [r.token!.token, r.token!])).values()];
   const found: { name: string; token: GithubToken }[] = [];
   const errors: string[] = [];
@@ -323,21 +342,7 @@ async function renderSuggestions(): Promise<void> {
       errors.push((err as Error).message);
     }
   }
-  box.textContent = "";
-  if (found.length) box.append(el("span", "opt-note opt-chips-label", "Accounts your tokens can reach. Highlighted ones are in this command; click to add or remove:"));
-  for (const { name, token } of found) {
-    const listed = rows.find((r) => r.owner.toLowerCase() === name.toLowerCase());
-    const chip = button(name, () => {
-      if (listed) rows = rows.filter((r) => r !== listed);
-      else addRow(name, token);
-      renderRows();
-      void renderSuggestions();
-    }, "opt-chip");
-    chip.title = listed ? `Remove ${name}` : `Add ${name} with the token for @${token.login}`;
-    chip.setAttribute("aria-pressed", String(Boolean(listed)));
-    box.append(chip);
-  }
-  for (const message of errors) box.append(el("span", "opt-note opt-bad", message));
+  renderAddRow(found, errors);
 }
 
 /**
@@ -421,7 +426,8 @@ function showTypeFields(type: CommandType): void {
 /**
  * Opens the editor for an existing command, or for a new one when given
  * null, with one row per org holding the token saved for it. The type can
- * only be chosen for a new command; an existing one shows it as text.
+ * only be chosen for a new command; an existing one names it in the
+ * editor's header instead.
  */
 async function openEditor(cmd: CommandConfig | null): Promise<void> {
   editing = cmd;
@@ -437,9 +443,8 @@ async function openEditor(cmd: CommandConfig | null): Promise<void> {
   byId<HTMLInputElement>("cmd-label").value = draft.label;
   for (const radio of form.querySelectorAll<HTMLInputElement>("input[name=type]")) radio.checked = radio.value === draft.type;
   byId("cmd-type").hidden = !!cmd;
-  const fixedType = byId("cmd-type-fixed");
-  fixedType.hidden = !cmd;
-  fixedType.textContent = draft.type === "github" ? "GitHub repos" : "Bookmark folders";
+  form.querySelector("details.opt-help")?.removeAttribute("open");
+  byId("cmd-title").textContent =!cmd ? "New command" : cmd.type === "github" ? "GitHub command" : "Bookmark command";
   shortcut = draft.shortcut;
   stopRecording();
   renderRows();
@@ -622,7 +627,6 @@ export async function initCommands(): Promise<void> {
   const form = byId<HTMLFormElement>("command-editor");
   form.addEventListener("submit", (e) => void submit(e));
   byId("cmd-type").addEventListener("change", (e) => showTypeFields((e.target as HTMLInputElement).value as CommandType));
-  byId("cmd-add-org").addEventListener("click", () => addRow());
   byId("cmd-device-cancel").addEventListener("click", cancelDeviceFlow);
   byId("cmd-cancel").addEventListener("click", closeEditor);
   byId("cmd-delete").addEventListener("click", () => void remove());
