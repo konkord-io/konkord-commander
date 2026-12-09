@@ -21,7 +21,11 @@ export interface Settings {
   showUrl: boolean;
   showFolder: boolean;
   openMode: OpenMode;
+  blurPage: boolean;
+  dimPage: number;
 }
+
+export const DIM_MAX = 90;
 
 export const DEFAULT_SETTINGS: Settings = {
   theme: "system",
@@ -31,7 +35,18 @@ export const DEFAULT_SETTINGS: Settings = {
   showUrl: true,
   showFolder: false,
   openMode: "newTab",
+  blurPage: true,
+  dimPage: 60,
 };
+
+/**
+ * Keeps the Dim page value a whole percentage from 0 to DIM_MAX, falling
+ * back to the default for anything else.
+ */
+function dimPercent(value: unknown): number {
+  if (typeof value !== "number" || !Number.isFinite(value)) return DEFAULT_SETTINGS.dimPage;
+  return Math.min(DIM_MAX, Math.max(0, Math.round(value)));
+}
 
 export interface OpenModifiers {
   primary: boolean;
@@ -80,6 +95,8 @@ export function normalizeSettings(raw: unknown): Settings {
     showUrl: typeof r.showUrl === "boolean" ? r.showUrl : DEFAULT_SETTINGS.showUrl,
     showFolder: typeof r.showFolder === "boolean" ? r.showFolder : DEFAULT_SETTINGS.showFolder,
     openMode: oneOf(r.openMode, OPEN_MODES, DEFAULT_SETTINGS.openMode),
+    blurPage: typeof r.blurPage === "boolean" ? r.blurPage : DEFAULT_SETTINGS.blurPage,
+    dimPage: dimPercent(r.dimPage),
   };
 }
 
@@ -123,4 +140,6 @@ export function applySettingsTo(el: HTMLElement, settings: Settings): void {
   el.dataset.width = settings.width;
   el.dataset.showUrl = String(settings.showUrl);
   el.dataset.showFolder = String(settings.showFolder);
+  el.dataset.blurPage = String(settings.blurPage);
+  el.style.setProperty("--bp-dim", String(settings.dimPage / 100));
 }

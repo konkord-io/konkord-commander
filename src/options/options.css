@@ -203,3 +203,21 @@ label.opt-row {
   border-radius: 12px;
   background: linear-gradient(135deg, #6d8fd6, #b38bd8 50%, #e7a0a5);
 }
+
+.opt-range {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.opt-range input {
+  width: 180px;
+  accent-color: var(--opt-focus);
+}
+
+.opt-range output {
+  min-width: 3ch;
+  font-variant-numeric: tabular-nums;
+  color: var(--opt-text-2);
+  text-align: right;
+}

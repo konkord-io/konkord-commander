@@ -67,6 +67,23 @@
               <label><input type="radio" name="width" value="wide" />Wide</label>
             </div>
           </div>
+          <label class="opt-row">
+            <span class="opt-text">
+              <span class="opt-label">Blur page</span>
+              <span class="opt-note">Softens the page behind the palette.</span>
+            </span>
+            <input type="checkbox" role="switch" class="opt-switch" data-setting="blurPage" />
+          </label>
+          <div class="opt-row">
+            <span class="opt-text">
+              <label class="opt-label" for="dim-page">Dim page</label>
+              <span class="opt-note">How dark the page behind the palette gets. Light mode dims a little less.</span>
+            </span>
+            <span class="opt-range">
+              <input type="range" id="dim-page" min="0" max="90" step="5" data-setting="dimPage" />
+              <output id="dim-page-value" for="dim-page"></output>
+            </span>
+          </div>
         </div>
       </section>
 

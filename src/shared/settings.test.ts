@@ -11,8 +11,15 @@ describe("normalizeSettings", () => {
   });
 
   it("keeps valid values", () => {
-    const s = { theme: "dark", accent: "green", density: "compact", width: "wide", showUrl: false, showFolder: false, openMode: "current" };
+    const s = { theme: "dark", accent: "green", density: "compact", width: "wide", showUrl: false, showFolder: false, openMode: "current", blurPage: false, dimPage: 30 };
     expect(normalizeSettings(s)).toEqual(s);
+  });
+
+  it("keeps Dim page a whole percentage within range", () => {
+    expect(normalizeSettings({ dimPage: 140 }).dimPage).toBe(90);
+    expect(normalizeSettings({ dimPage: -5 }).dimPage).toBe(0);
+    expect(normalizeSettings({ dimPage: 42.6 }).dimPage).toBe(43);
+    expect(normalizeSettings({ dimPage: "dark" }).dimPage).toBe(60);
   });
 
   it("replaces invalid or missing fields with defaults", () => {

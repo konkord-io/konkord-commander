@@ -55,6 +55,11 @@ function syncControls(settings: Settings): void {
   for (const input of document.querySelectorAll<HTMLInputElement>("input[type=checkbox][data-setting]")) {
     input.checked = Boolean(settings[input.dataset.setting as keyof Settings]);
   }
+  for (const input of document.querySelectorAll<HTMLInputElement>("input[type=range][data-setting]")) {
+    if (document.activeElement !== input) input.value = String(settings[input.dataset.setting as keyof Settings]);
+  }
+  const dim = document.getElementById("dim-page-value");
+  if (dim) dim.textContent = `${settings.dimPage}%`;
   const note = document.getElementById("open-mode-note");
   if (note) {
     const [, primary, shift] = resultHints(settings.openMode);
@@ -77,6 +82,14 @@ function wireControls(): void {
   for (const input of document.querySelectorAll<HTMLInputElement>("input[type=checkbox][data-setting]")) {
     const key = input.dataset.setting as keyof Settings;
     input.addEventListener("change", () => void saveSettings({ [key]: input.checked } as Partial<Settings>));
+  }
+  for (const input of document.querySelectorAll<HTMLInputElement>("input[type=range][data-setting]")) {
+    const key = input.dataset.setting as keyof Settings;
+    input.addEventListener("input", () => {
+      const dim = document.getElementById("dim-page-value");
+      if (dim && key === "dimPage") dim.textContent = `${input.value}%`;
+    });
+    input.addEventListener("change", () => void saveSettings({ [key]: Number(input.value) } as Partial<Settings>));
   }
 }
 
