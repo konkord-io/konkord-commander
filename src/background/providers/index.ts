@@ -3,8 +3,22 @@ import { parseQuery, type ParsedQuery } from "../../shared/query";
 import type { Provider } from "../../shared/types";
 import { createGithubProvider } from "../github/provider";
 import { bookmarksProvider, createBookmarksProvider } from "./bookmarks";
+import { HISTORY_PREFIX, historyProvider } from "./history";
+import { TABS_PREFIX, tabsProvider } from "./tabs";
 
 export const defaultProvider: Provider = bookmarksProvider;
+
+export const TABS_COMMAND = "open-tabs";
+export const HISTORY_COMMAND = "open-history";
+
+const BUILTINS: { provider: Provider; info: Omit<CommandInfo, "shortcutLabel">; command: string }[] = [
+  { provider: tabsProvider, info: { id: tabsProvider.id, prefix: TABS_PREFIX, label: "Open tabs", type: "tabs" }, command: TABS_COMMAND },
+  {
+    provider: historyProvider,
+    info: { id: historyProvider.id, prefix: HISTORY_PREFIX, label: "Browser history", type: "history" },
+    command: HISTORY_COMMAND,
+  },
+];
 
 let custom: Provider[] = [];
 let commandInfos: CommandInfo[] = [];
@@ -39,10 +53,11 @@ watchCommands((commands) => {
 });
 
 /**
- * Lists every provider: the default bookmark search plus one per command.
+ * Lists every provider: the default bookmark search, one per configured
+ * command, and the built-in /tabs and /history.
  */
 function all(): Provider[] {
-  return [defaultProvider, ...custom];
+  return [defaultProvider, ...custom, ...BUILTINS.map((b) => b.provider)];
 }
 
 /**
@@ -63,9 +78,22 @@ export async function getProvider(id: string): Promise<Provider | undefined> {
 }
 
 /**
- * Lists the configured commands for the palette's "/" menu.
+ * Lists the commands for the palette's "/" menu: the configured ones, then
+ * the built-in ones with the Chrome shortcut that opens each directly, as
+ * Chrome shows it (the person may have changed or removed it).
  */
 export async function listCommands(): Promise<CommandInfo[]> {
   await ready;
-  return commandInfos;
+  const keys = new Map((await chrome.commands.getAll()).map((c) => [c.name, c.shortcut]));
+  const builtins = BUILTINS.map((b): CommandInfo => ({ ...b.info, shortcutLabel: keys.get(b.command) || undefined }));
+  return [...commandInfos, ...builtins];
+}
+
+/**
+ * Gives the query a built-in Chrome shortcut opens the palette with, such
+ * as "/tabs " for the open-tabs shortcut, or undefined for any other.
+ */
+export function queryForCommand(command: string): string | undefined {
+  const builtin = BUILTINS.find((b) => b.command === command);
+  return builtin ? `/${builtin.info.prefix} ` : undefined;
 }

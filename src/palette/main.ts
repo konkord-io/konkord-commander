@@ -23,7 +23,8 @@ async function main(): Promise<void> {
   const palette = createPalette(app, {
     variant: "window",
     settings: await loadSettings(),
-    search: (query, seq) => request<SearchResponse>({ type: "search", query, seq }),
+    initialQuery: new URLSearchParams(location.search).get("q") ?? undefined,
+    search: (query, seq) => request<SearchResponse>({ type: "search", query, seq, ctx: { tabId } }),
     open: async (item, mode) => {
       await request({ type: "open", item, mode, ctx: { tabId } });
       window.close();
@@ -32,7 +33,7 @@ async function main(): Promise<void> {
       setTimeout(() => window.close(), 0);
     },
     openSettings: () => void request({ type: "openOptions" }),
-    actions: async (item) => (await request<ActionsResponse>({ type: "actions", item })).actions,
+    actions: async (item) => (await request<ActionsResponse>({ type: "actions", item, ctx: { tabId } })).actions,
     runAction: async (item, actionId, value) => {
       await request({ type: "runAction", item, actionId, value, ctx: { tabId } });
     },

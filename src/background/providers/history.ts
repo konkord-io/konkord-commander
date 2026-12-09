@@ -1,0 +1,158 @@
+import { matchFields, splitTerms } from "../../shared/fuzzy";
+import type { ActionDef, Provider, ResultItem } from "../../shared/types";
+import { faviconUrl } from "../favicon";
+import { openUrl } from "../open";
+
+export const HISTORY_PROVIDER_ID = "builtin:history";
+export const HISTORY_PREFIX = "history";
+
+const RECENT_DAYS = 30;
+const POOL_SIZE = 5000;
+const POOL_TTL_MS = 60_000;
+const DAY_MS = 86_400_000;
+const TITLE_WEIGHT = 1;
+const URL_WEIGHT = 0.5;
+
+let pool: { at: number; items: Promise<chrome.history.HistoryItem[]> } | null = null;
+
+/**
+ * Loads the most recently visited pages of the last 30 days, newest first,
+ * keeping the list for a minute so typing does not ask Chrome again on
+ * every key. Visits and removals clear it.
+ */
+function recentPages(): Promise<chrome.history.HistoryItem[]> {
+  if (!pool || Date.now() - pool.at > POOL_TTL_MS) {
+    pool = {
+      at: Date.now(),
+      items: chrome.history.search({ text: "", startTime: Date.now() - RECENT_DAYS * DAY_MS, maxResults: POOL_SIZE }),
+    };
+  }
+  return pool.items;
+}
+
+/**
+ * Forgets the cached history list, so the next search sees new visits and
+ * removals.
+ */
+function dropPool(): void {
+  pool = null;
+}
+
+/**
+ * Names the day a visit happened for group headers: "Today", "Yesterday",
+ * or a short date such as "Mon 7 Dec", relative to now.
+ */
+export function dayLabel(time: number, now: number = Date.now()): string {
+  const start = new Date(now);
+  start.setHours(0, 0, 0, 0);
+  if (time >= start.getTime()) return "Today";
+  if (time >= start.getTime() - DAY_MS) return "Yesterday";
+  return new Date(time).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
+}
+
+/**
+ * Formats a visit's time of day for the right side of its row.
+ */
+function timeOfDay(time: number): string {
+  return new Date(time).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+}
+
+/**
+ * Converts a history entry into a palette row, keyed by its URL.
+ */
+function toItem(entry: chrome.history.HistoryItem, detail: string, group: string | undefined, positions: number[][] = [[], []]): ResultItem {
+  const url = entry.url ?? "";
+  return {
+    id: url,
+    providerId: HISTORY_PROVIDER_ID,
+    title: entry.title || url,
+    subtitle: url,
+    detail,
+    iconUrl: url ? faviconUrl(url) : undefined,
+    titleMatches: entry.title ? positions[0] : [],
+    subtitleMatches: positions[1],
+    detailMatches: [],
+    plainFields: true,
+    group,
+  };
+}
+
+/**
+ * Lists recently visited pages grouped by day, newest first; typing ranks
+ * the last 30 days of history by fuzzy match on title and URL, newer
+ * visits winning ties.
+ */
+async function search(query: string, limit: number): Promise<ResultItem[]> {
+  const pages = (await recentPages()).filter((p) => p.url && !p.url.startsWith(chrome.runtime.getURL("")));
+  const terms = splitTerms(query);
+  if (terms.length === 0) {
+    return pages.slice(0, limit).map((p) => {
+      const at = p.lastVisitTime ?? 0;
+      return toItem(p, timeOfDay(at), dayLabel(at));
+    });
+  }
+  const ranked: { page: chrome.history.HistoryItem; positions: number[][]; score: number }[] = [];
+  for (const page of pages) {
+    const m = matchFields(terms, [
+      { text: page.title ?? "", weight: TITLE_WEIGHT },
+      { text: page.url ?? "", weight: URL_WEIGHT },
+    ]);
+    if (m) ranked.push({ page, positions: m.positions, score: m.score });
+  }
+  ranked.sort((a, b) => b.score - a.score || (b.page.lastVisitTime ?? 0) - (a.page.lastVisitTime ?? 0));
+  return ranked.slice(0, limit).map(({ page, positions }) => toItem(page, dayLabel(page.lastVisitTime ?? 0), undefined, positions));
+}
+
+/**
+ * Keeps the cached history list fresh when pages are visited or removed.
+ */
+export function watchHistory(): void {
+  chrome.history.onVisited.addListener(dropPool);
+  chrome.history.onVisitRemoved.addListener(dropPool);
+}
+
+/**
+ * The built-in /history command: searches recently visited pages, opens
+ * the chosen one, and offers page actions in the ⌘K menu.
+ */
+export const historyProvider: Provider = {
+  id: HISTORY_PROVIDER_ID,
+  label: "History",
+  prefix: HISTORY_PREFIX,
+  placeholder: "Search history",
+  emptyText: "No pages visited in the last 30 days.",
+  search,
+
+  /**
+   * Opens the page in the tab, new tab or new window the keys asked for.
+   */
+  async open(item, mode, ctx) {
+    await openUrl(item.id, mode, ctx);
+  },
+
+  /**
+   * Lists the page actions for the ⌘K menu.
+   */
+  async actions(item): Promise<ActionDef[]> {
+    return [
+      { id: "copyUrl", label: "Copy URL", kind: "copy", text: item.id },
+      { id: "bookmark", label: "Bookmark page", kind: "run", busyLabel: "Bookmarking…" },
+      { id: "remove", label: "Remove from history", kind: "run", busyLabel: "Removing…", danger: true },
+    ];
+  },
+
+  /**
+   * Runs a page action: bookmark it under Other bookmarks, or remove every
+   * visit to it from Chrome's history.
+   */
+  async runAction(item, actionId) {
+    if (actionId === "bookmark") {
+      await chrome.bookmarks.create({ title: item.title, url: item.id });
+    } else if (actionId === "remove") {
+      await chrome.history.deleteUrl({ url: item.id });
+      dropPool();
+    } else {
+      throw new Error(`Unknown action ${actionId}`);
+    }
+  },
+};

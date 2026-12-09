@@ -1,0 +1,218 @@
+import { matchFields, splitTerms } from "../../shared/fuzzy";
+import type { ActionDef, OpenContext, Provider, ResultItem } from "../../shared/types";
+import { faviconUrl } from "../favicon";
+
+export const TABS_PROVIDER_ID = "builtin:tabs";
+export const TABS_PREFIX = "tabs";
+
+const TITLE_WEIGHT = 1;
+const URL_WEIGHT = 0.5;
+
+interface TabWindow {
+  id: number;
+  label: string;
+  current: boolean;
+}
+
+/**
+ * Finds the browser window the person is working in: the window of the tab
+ * the palette was opened from, or else the last focused normal window, so
+ * the fallback popup window never counts as it.
+ */
+async function currentWindowId(ctx: OpenContext): Promise<number | undefined> {
+  if (ctx.tabId != null) {
+    const tab = await chrome.tabs.get(ctx.tabId).catch(() => null);
+    if (tab) return tab.windowId;
+  }
+  const win = await chrome.windows.getLastFocused({ windowTypes: ["normal"] }).catch(() => null);
+  return win?.id;
+}
+
+/**
+ * Orders tabs by when they were last used, newest first; a tab without a
+ * timestamp counts as oldest.
+ */
+function byLastUsed(a: chrome.tabs.Tab, b: chrome.tabs.Tab): number {
+  return (b.lastAccessed ?? 0) - (a.lastAccessed ?? 0);
+}
+
+/**
+ * Names the windows for group headers: the current window first as
+ * "This window", the others as "Window 2", "Window 3", … in order of their
+ * most recently used tab. Each label carries its tab count.
+ */
+export function labelWindows(tabs: chrome.tabs.Tab[], currentId: number | undefined): Map<number, TabWindow> {
+  const latest = new Map<number, number>();
+  const counts = new Map<number, number>();
+  for (const t of tabs) {
+    latest.set(t.windowId, Math.max(latest.get(t.windowId) ?? 0, t.lastAccessed ?? 0));
+    counts.set(t.windowId, (counts.get(t.windowId) ?? 0) + 1);
+  }
+  const ids = [...latest.keys()].sort((a, b) => {
+    if (a === currentId) return -1;
+    if (b === currentId) return 1;
+    return (latest.get(b) ?? 0) - (latest.get(a) ?? 0);
+  });
+  const out = new Map<number, TabWindow>();
+  let n = 1;
+  for (const id of ids) {
+    const count = counts.get(id) ?? 0;
+    const current = id === currentId;
+    const name = current ? "This window" : `Window ${++n}`;
+    out.set(id, { id, current, label: `${name} · ${count} ${count === 1 ? "tab" : "tabs"}` });
+  }
+  return out;
+}
+
+/**
+ * Describes a tab's state for the right side of its row: whether it is the
+ * tab you are on, pinned, playing sound or muted.
+ */
+function tabFlags(tab: chrome.tabs.Tab, currentTabId: number | undefined): string {
+  return [
+    tab.id === currentTabId && "Current tab",
+    tab.pinned && "Pinned",
+    tab.mutedInfo?.muted ? "Muted" : tab.audible && "Playing",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+/**
+ * Converts a tab into a palette row, with match positions for title and URL.
+ */
+function toItem(tab: chrome.tabs.Tab, detail: string, group: string | undefined, positions: number[][] = [[], []]): ResultItem {
+  const url = tab.url || tab.pendingUrl || "";
+  return {
+    id: String(tab.id),
+    providerId: TABS_PROVIDER_ID,
+    title: tab.title || url,
+    subtitle: url,
+    detail,
+    iconUrl: url ? faviconUrl(url) : undefined,
+    titleMatches: positions[0],
+    subtitleMatches: positions[1],
+    detailMatches: [],
+    plainFields: true,
+    group,
+  };
+}
+
+/**
+ * Lists every open tab in normal windows, grouped by window (this window
+ * first) with the most recently used tab first and the tab you are on
+ * last. Typing ranks all tabs by fuzzy match on title and URL in one list,
+ * naming the window on the right.
+ */
+async function search(query: string, limit: number, ctx: OpenContext): Promise<ResultItem[]> {
+  const [tabs, currentId] = await Promise.all([chrome.tabs.query({ windowType: "normal" }), currentWindowId(ctx)]);
+  const windows = labelWindows(tabs, currentId);
+  const currentTab = tabs.find((t) => t.windowId === currentId && t.active)?.id;
+  const terms = splitTerms(query);
+  if (terms.length === 0) {
+    const order = [...windows.keys()];
+    return tabs
+      .slice()
+      .sort((a, b) => {
+        const w = order.indexOf(a.windowId) - order.indexOf(b.windowId);
+        if (w !== 0) return w;
+        if (a.id === currentTab) return 1;
+        if (b.id === currentTab) return -1;
+        return byLastUsed(a, b);
+      })
+      .map((t) => toItem(t, tabFlags(t, currentTab), windows.get(t.windowId)?.label));
+  }
+  const ranked: { tab: chrome.tabs.Tab; positions: number[][]; score: number }[] = [];
+  for (const tab of tabs) {
+    const m = matchFields(terms, [
+      { text: tab.title ?? "", weight: TITLE_WEIGHT },
+      { text: tab.url || tab.pendingUrl || "", weight: URL_WEIGHT },
+    ]);
+    if (m) ranked.push({ tab, positions: m.positions, score: m.score });
+  }
+  ranked.sort((a, b) => b.score - a.score || byLastUsed(a.tab, b.tab));
+  return ranked.slice(0, limit).map(({ tab, positions }) => {
+    const where = windows.get(tab.windowId);
+    const detail = [where && !where.current ? where.label.split(" · ")[0] : "", tabFlags(tab, currentTab)].filter(Boolean).join(" · ");
+    return toItem(tab, detail, undefined, positions);
+  });
+}
+
+/**
+ * Switches to a tab and brings its window to the front.
+ */
+async function focusTab(tabId: number): Promise<void> {
+  const tab = await chrome.tabs.update(tabId, { active: true });
+  if (tab?.windowId != null) await chrome.windows.update(tab.windowId, { focused: true });
+}
+
+/**
+ * The built-in /tabs command: searches open tabs across windows, switches
+ * to the chosen one, and offers tab actions in the ⌘K menu.
+ */
+export const tabsProvider: Provider = {
+  id: TABS_PROVIDER_ID,
+  label: "Tabs",
+  prefix: TABS_PREFIX,
+  placeholder: "Search open tabs",
+  emptyText: "No open tabs.",
+  enterLabel: "Switch to tab",
+  search,
+
+  /**
+   * Switches to the chosen tab; the open-mode keys do not apply to tabs.
+   */
+  async open(item) {
+    await focusTab(Number(item.id));
+  },
+
+  /**
+   * Lists the tab actions for the ⌘K menu. Move to this window is offered
+   * only for tabs in another window.
+   */
+  async actions(item, ctx): Promise<ActionDef[]> {
+    const tab = await chrome.tabs.get(Number(item.id)).catch(() => null);
+    if (!tab) return [];
+    const current = await currentWindowId(ctx);
+    const actions: ActionDef[] = [
+      { id: "close", label: "Close tab", kind: "run", busyLabel: "Closing…" },
+      {
+        id: "closeOthers",
+        label: "Close other tabs in this tab's window",
+        kind: "confirm",
+        confirmLabel: "Close the other tabs in this window (pinned tabs stay)",
+        danger: true,
+      },
+      { id: "copyUrl", label: "Copy URL", kind: "copy", text: tab.url ?? "" },
+      { id: "bookmark", label: "Bookmark tab", kind: "run", busyLabel: "Bookmarking…" },
+    ];
+    if (tab.windowId !== current) actions.push({ id: "move", label: "Move to this window", kind: "run", busyLabel: "Moving…" });
+    return actions;
+  },
+
+  /**
+   * Runs a tab action: close it, close the other unpinned tabs in its
+   * window, bookmark it under Other bookmarks, or move it into the current
+   * window and switch to it.
+   */
+  async runAction(item, actionId, _value, ctx) {
+    const tabId = Number(item.id);
+    const tab = await chrome.tabs.get(tabId);
+    if (actionId === "close") {
+      await chrome.tabs.remove(tabId);
+    } else if (actionId === "closeOthers") {
+      const others = await chrome.tabs.query({ windowId: tab.windowId, pinned: false });
+      const ids = others.map((t) => t.id).filter((id): id is number => id != null && id !== tabId);
+      if (ids.length) await chrome.tabs.remove(ids);
+    } else if (actionId === "bookmark") {
+      await chrome.bookmarks.create({ title: tab.title || tab.url, url: tab.url });
+    } else if (actionId === "move") {
+      const windowId = await currentWindowId(ctx);
+      if (windowId == null) throw new Error("No browser window to move the tab to.");
+      await chrome.tabs.move(tabId, { windowId, index: -1 });
+      await focusTab(tabId);
+    } else {
+      throw new Error(`Unknown action ${actionId}`);
+    }
+  },
+};

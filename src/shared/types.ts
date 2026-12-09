@@ -40,9 +40,10 @@ export interface Provider {
   prefix?: string;
   placeholder: string;
   emptyText?: string;
-  search(query: string, limit: number): Promise<ResultItem[]>;
+  enterLabel?: string;
+  search(query: string, limit: number, ctx: OpenContext): Promise<ResultItem[]>;
   open(item: ResultItem, mode: OpenMode, ctx: OpenContext): Promise<void>;
-  actions?(item: ResultItem): Promise<ActionDef[]>;
+  actions?(item: ResultItem, ctx: OpenContext): Promise<ActionDef[]>;
   runAction?(item: ResultItem, actionId: string, value: string | undefined, ctx: OpenContext): Promise<void>;
 }
 
@@ -52,6 +53,7 @@ export interface SearchResponse {
   providerLabel: string;
   placeholder: string;
   emptyText?: string;
+  enterLabel?: string;
   items: ResultItem[];
 }
 
@@ -64,9 +66,9 @@ export interface ActionsResponse {
 }
 
 export type RequestMessage =
-  | { type: "search"; query: string; seq: number }
+  | { type: "search"; query: string; seq: number; ctx?: OpenContext }
   | { type: "open"; item: ResultItem; mode: OpenMode; ctx?: OpenContext }
   | { type: "openOptions" }
-  | { type: "actions"; item: ResultItem }
+  | { type: "actions"; item: ResultItem; ctx?: OpenContext }
   | { type: "runAction"; item: ResultItem; actionId: string; value?: string; ctx?: OpenContext }
   | { type: "commands" };

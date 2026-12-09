@@ -30,6 +30,13 @@ Commands search one source each. You set them up yourself in **Settings → Comm
 - **GitHub repos**, such as `/gha` for `acme` and `acme-labs`, `/ghk` for `konkord-io`, or `/ghl` for your own user. One command can cover several orgs and users, each searched with its own GitHub token.
 - **Bookmark folders**, such as `/w` for your Work folder. Subfolders are included.
 
+Two commands are built in and are not listed in Settings:
+
+- **`/tabs`** (`⌘⇧E`, Ctrl+Shift+E elsewhere) lists open tabs grouped by window, this window first, most recently used first, and the tab you are on last. Typing searches all tabs by title and URL. `↵` switches to the tab and brings its window forward. `⌘K` closes the tab, closes the other unpinned tabs in its window, copies its URL, bookmarks it, or moves it to this window.
+- **`/history`** (`⌘⇧Y`, Ctrl+Shift+Y elsewhere) lists recently visited pages grouped by day (Today, Yesterday, …). Typing fuzzy-searches the last 30 days by title and URL. `↵` opens like a bookmark. `⌘K` copies the URL, bookmarks the page, or removes it from history.
+
+Their shortcuts open the palette with the command already filled in; pressing the other one while the palette is open switches to it, and pressing the same one again closes it. Change them at `chrome://extensions/shortcuts`. They need Chrome's `tabs` and `history` permissions.
+
 Each command can also have its own **shortcut**, such as `⌘1`, recorded in its editor. It works while the palette is open and jumps straight to the command, so `⌘⇧K` then `⌘1` starts a `/gha` search. A shortcut needs ⌘, ⌃ or ⌥ plus a letter or digit. Keys the palette or Chrome already uses (⌘K, ⌘T, ⌘W, copy and paste, …) and keys another command has are refused. The `/` list shows each command's shortcut.
 
 Type `/` in the palette to list your commands. Keep typing to filter them, then press `tab` or `↵` to pick one. A query such as `/gha porter` searches straight away. Results with no prefix still come from all bookmarks.

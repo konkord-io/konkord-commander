@@ -40,12 +40,16 @@ export interface CommandConfig {
   shortcut?: string;
 }
 
+export const BUILTIN_PREFIXES = ["tabs", "history"] as const;
+export type BuiltinType = (typeof BUILTIN_PREFIXES)[number];
+
 export interface CommandInfo {
   id: string;
   prefix: string;
   label: string;
-  type: CommandType;
+  type: CommandType | BuiltinType;
   shortcut?: string;
+  shortcutLabel?: string;
 }
 
 const STORAGE_KEY = "commands";
@@ -75,6 +79,9 @@ export function parseOwners(text: string): string[] {
 export function validateCommand(cmd: CommandConfig, others: CommandConfig[]): string | null {
   if (!PREFIX_RE.test(cmd.prefix)) {
     return "The prefix must be 1–16 lowercase letters, digits or dashes, starting with a letter or digit.";
+  }
+  if ((BUILTIN_PREFIXES as readonly string[]).includes(cmd.prefix)) {
+    return `/${cmd.prefix} is built into Konkord Commander.`;
   }
   if (others.some((o) => o.id !== cmd.id && o.prefix === cmd.prefix)) {
     return `/${cmd.prefix} is already used by another command.`;

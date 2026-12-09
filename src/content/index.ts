@@ -5,17 +5,24 @@ import { loadSettings, watchSettings, type Settings } from "../shared/settings";
 import type { ActionsResponse, CommandsResponse, SearchResponse } from "../shared/types";
 
 const TOGGLE_KEY = "__konkordClose";
+const SET_QUERY_KEY = "__konkordSetQuery";
+const QUERY_KEY = "__konkordQuery";
 const ISOLATED_EVENTS = ["keydown", "keyup", "keypress", "input", "beforeinput", "paste", "copy", "cut"];
 
-type PaletteGlobal = typeof globalThis & { [TOGGLE_KEY]?: () => void };
+type PaletteGlobal = typeof globalThis & {
+  [TOGGLE_KEY]?: () => void;
+  [SET_QUERY_KEY]?: (query: string) => boolean;
+  [QUERY_KEY]?: string | null;
+};
 
 /**
  * Mounts the overlay palette inside a closed shadow root at the top of the
  * page so page CSS cannot reach it, stops key events from leaking to the
- * page's own shortcuts, follows settings changes while open, and returns a
- * function that removes it again and restores focus.
+ * page's own shortcuts, follows settings changes while open, starts with
+ * the given query when a shortcut handed one over, and returns a function
+ * that removes it again and restores focus.
  */
-function openOverlay(settings: Settings): () => void {
+function openOverlay(settings: Settings, initialQuery: string | undefined): () => void {
   const hostEl = document.createElement("div");
   hostEl.style.cssText = "all: initial; position: fixed; inset: 0; z-index: 2147483647;";
   const shadow = hostEl.attachShadow({ mode: "closed" });
@@ -42,12 +49,14 @@ function openOverlay(settings: Settings): () => void {
     unwatch();
     hostEl.remove();
     delete (globalThis as PaletteGlobal)[TOGGLE_KEY];
+    delete (globalThis as PaletteGlobal)[SET_QUERY_KEY];
     previouslyFocused?.focus?.({ preventScroll: true });
   };
 
   const palette = createPalette(shadow, {
     variant: "overlay",
     settings,
+    initialQuery,
     search: (query, seq) => request<SearchResponse>({ type: "search", query, seq }),
     open: async (item, mode) => {
       await request({ type: "open", item, mode });
@@ -60,6 +69,7 @@ function openOverlay(settings: Settings): () => void {
     },
     commands: async () => (await request<CommandsResponse>({ type: "commands" })).commands,
   });
+  (globalThis as PaletteGlobal)[SET_QUERY_KEY] = (query) => palette.setQuery(query);
   const unwatchSettings = watchSettings((next) => palette.applySettings(next));
   const onVisibility = (): void => {
     if (document.visibilityState === "hidden") palette.destroy();
@@ -84,13 +94,18 @@ function openOverlay(settings: Settings): () => void {
 /**
  * Entry point run on every injection: closes the overlay if it is open in
  * this page, otherwise loads the settings and opens it, so the shortcut
- * toggles. A placeholder hook covers the short settings load, so a second
+ * toggles. When a shortcut handed over a query (such as "/tabs ") and the
+ * open overlay shows something else, it switches to that query instead of
+ * closing. A placeholder hook covers the short settings load, so a second
  * press in that moment cancels instead of opening a second overlay.
  */
 function toggle(): void {
   const g = globalThis as PaletteGlobal;
+  const query = g[QUERY_KEY] ?? undefined;
+  delete g[QUERY_KEY];
   const close = g[TOGGLE_KEY];
   if (close) {
+    if (query && g[SET_QUERY_KEY]?.(query)) return;
     close();
     return;
   }
@@ -102,7 +117,7 @@ function toggle(): void {
   g[TOGGLE_KEY] = pending;
   void loadSettings().then((settings) => {
     if (cancelled || g[TOGGLE_KEY] !== pending) return;
-    g[TOGGLE_KEY] = openOverlay(settings);
+    g[TOGGLE_KEY] = openOverlay(settings, query);
   });
 }
 

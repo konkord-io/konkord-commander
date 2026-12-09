@@ -2,7 +2,8 @@ import type { ActionsResponse, CommandsResponse, RequestMessage, SearchResponse 
 import { CLOSE_OVERLAY } from "../shared/messaging";
 import { startDevReload } from "./dev-reload";
 import { watchBookmarks } from "./providers/bookmarks";
-import { getProvider, listCommands, resolveQuery } from "./providers/index";
+import { watchHistory } from "./providers/history";
+import { getProvider, listCommands, queryForCommand, resolveQuery } from "./providers/index";
 
 const COMMAND = "toggle-palette";
 const RESULT_LIMIT = 50;
@@ -33,7 +34,7 @@ async function closeFallbackWindow(): Promise<boolean> {
  * browser window. Used on pages where Chrome forbids script injection, such
  * as chrome:// pages, the New Tab page and the Web Store.
  */
-async function openFallbackWindow(tab: chrome.tabs.Tab | undefined): Promise<void> {
+async function openFallbackWindow(tab: chrome.tabs.Tab | undefined, query?: string): Promise<void> {
   if (await closeFallbackWindow()) return;
   const parent = await chrome.windows.getLastFocused().catch(() => null);
   const left = parent?.left != null && parent.width != null
@@ -44,6 +45,7 @@ async function openFallbackWindow(tab: chrome.tabs.Tab | undefined): Promise<voi
     : undefined;
   const url = new URL(chrome.runtime.getURL("palette.html"));
   if (tab?.id != null) url.searchParams.set("tabId", String(tab.id));
+  if (query) url.searchParams.set("q", query);
   const win = await chrome.windows.create({
     url: url.toString(),
     type: "popup",
@@ -59,19 +61,28 @@ async function openFallbackWindow(tab: chrome.tabs.Tab | undefined): Promise<voi
 /**
  * Shows or hides the palette for a tab: injects the overlay content script,
  * which toggles itself if already present, and falls back to the popup
- * window when injection is not allowed.
+ * window when injection is not allowed. A query, such as "/tabs " from the
+ * open-tabs shortcut, is handed to the overlay first so it opens with that
+ * command filled in.
  */
-async function togglePalette(tab: chrome.tabs.Tab | undefined): Promise<void> {
+async function togglePalette(tab: chrome.tabs.Tab | undefined, query?: string): Promise<void> {
   const target = tab ?? (await chrome.tabs.query({ active: true, lastFocusedWindow: true }))[0];
   if (target?.id == null) {
-    await openFallbackWindow(undefined);
+    await openFallbackWindow(undefined, query);
     return;
   }
   try {
+    await chrome.scripting.executeScript({
+      target: { tabId: target.id },
+      func: (q: string | null) => {
+        (globalThis as { __konkordQuery?: string | null }).__konkordQuery = q;
+      },
+      args: [query ?? null],
+    });
     await chrome.scripting.executeScript({ target: { tabId: target.id }, files: ["content.js"] });
     await rememberOverlayTab(target.id);
   } catch {
-    await openFallbackWindow(target);
+    await openFallbackWindow(target, query);
   }
 }
 
@@ -132,7 +143,7 @@ async function handleMessage(
   }
   if (msg.type === "actions") {
     const provider = await getProvider(msg.item.providerId);
-    return { actions: (await provider?.actions?.(msg.item)) ?? [] };
+    return { actions: (await provider?.actions?.(msg.item, msg.ctx ?? { tabId: sender.tab?.id })) ?? [] };
   }
   if (msg.type === "runAction") {
     const provider = await getProvider(msg.item.providerId);
@@ -142,13 +153,14 @@ async function handleMessage(
   }
   if (msg.type === "search") {
     const { provider, rest } = await resolveQuery(msg.query);
-    const items = await provider.search(rest, RESULT_LIMIT);
+    const items = await provider.search(rest, RESULT_LIMIT, msg.ctx ?? { tabId: sender.tab?.id });
     return {
       seq: msg.seq,
       providerId: provider.id,
       providerLabel: provider.label,
       placeholder: provider.placeholder,
       emptyText: provider.emptyText,
+      enterLabel: provider.enterLabel,
       items,
     };
   }
@@ -161,10 +173,15 @@ async function handleMessage(
 
 void lockLocalStorage();
 watchBookmarks();
+watchHistory();
 if (__KONKORD_RELOAD_PORT__ != null) startDevReload(__KONKORD_RELOAD_PORT__);
 
 chrome.commands.onCommand.addListener((command, tab) => {
   if (command === COMMAND) void togglePalette(tab);
+  else {
+    const query = queryForCommand(command);
+    if (query) void togglePalette(tab, query);
+  }
 });
 
 chrome.tabs.onActivated.addListener(({ tabId }) => {

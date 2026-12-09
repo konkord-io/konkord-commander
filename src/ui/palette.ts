@@ -7,6 +7,7 @@ import type { ActionDef, OpenMode, ResultItem, SearchResponse } from "../shared/
 export interface PaletteHost {
   variant: "overlay" | "window" | "preview";
   settings: Settings;
+  initialQuery?: string;
   search(query: string, seq: number): Promise<SearchResponse>;
   open(item: ResultItem, mode: OpenMode): Promise<void>;
   onClose(): void;
@@ -19,6 +20,7 @@ export interface PaletteHost {
 export interface PaletteHandle {
   destroy(): void;
   applySettings(settings: Settings): void;
+  setQuery(query: string): boolean;
 }
 
 type View =
@@ -36,7 +38,7 @@ const COPIED_CLOSE_MS = 600;
 const LOADING_DELAY_MS = 180;
 const SLOW_LOADING_MS = 2500;
 const SLOW_LOADING_TEXT = "Still loading… The first search downloads the full repo list, which takes a moment for large orgs.";
-const TYPE_LABELS: Record<CommandInfo["type"], string> = { bookmarks: "Bookmarks", github: "GitHub" };
+const TYPE_LABELS: Record<CommandInfo["type"], string> = { bookmarks: "Bookmarks", github: "GitHub", tabs: "Built-in", history: "Built-in" };
 
 const HINTS: Record<View["kind"], [string, string][]> = {
   results: [],
@@ -187,7 +189,8 @@ function renderCommandRow(cmd: CommandInfo, index: number, positions: number[]):
   renderHighlighted(title, cmd.label, positions);
   const type = el("div", "bp-detail", TYPE_LABELS[cmd.type]);
   li.append(prefix, title, type);
-  if (cmd.shortcut) li.append(el("kbd", "bp-shortcut", formatShortcut(cmd.shortcut, IS_MAC)));
+  const keys = cmd.shortcutLabel || (cmd.shortcut ? formatShortcut(cmd.shortcut, IS_MAC) : "");
+  if (keys) li.append(el("kbd", "bp-shortcut", keys));
   return li;
 }
 
@@ -267,7 +270,9 @@ async function copyText(text: string, scratch: HTMLElement): Promise<void> {
  * preview) and drives its four views: search results, the ⌘K actions list
  * for the selected result, a text prompt for actions such as Rename, and a
  * confirmation for destructive actions. The preview variant never takes
- * focus, opens results, shows actions or closes.
+ * focus, opens results, shows actions or closes. It starts with the host's
+ * initial query, such as "/tabs ", and the returned setQuery switches to
+ * another one, returning false when that query is already showing.
  */
 export function createPalette(container: HTMLElement | ShadowRoot, host: PaletteHost): PaletteHandle {
   const live = host.variant !== "preview";
@@ -323,6 +328,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   let busy = false;
   let placeholder = input.placeholder;
   let providerLabel = scope.textContent ?? "";
+  let enterLabel: string | undefined;
   let savedQuery = "";
   let reselectId: string | null = null;
   let commands: CommandInfo[] = [];
@@ -330,11 +336,16 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   let loadingTimer: ReturnType<typeof setTimeout> | undefined;
 
   /**
-   * Shows the key hints for the current view in the footer.
+   * Shows the key hints for the current view in the footer. Results show
+   * the open-mode keys, unless the source has its own ↵ action (such as
+   * /tabs switching to a tab), which then is the only ↵ hint.
    */
   function setHints(kind: View["kind"]): void {
     hintsBox.textContent = "";
-    for (const [key, label] of kind === "results" ? resultHints(settings.openMode) : HINTS[kind]) {
+    const results: [string, string][] = enterLabel
+      ? [["↵", enterLabel], [`${MOD}K`, "Actions"], ["esc", "Close"]]
+      : resultHints(settings.openMode);
+    for (const [key, label] of kind === "results" ? results : HINTS[kind]) {
       const hint = el("span", "bp-hint");
       hint.append(el("kbd", "bp-kbd", key), document.createTextNode(label));
       hintsBox.append(hint);
@@ -435,7 +446,10 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     providerLabel = response.providerLabel;
     placeholder = response.placeholder;
     emptyText = response.emptyText;
+    const hintsChanged = enterLabel !== response.enterLabel;
+    enterLabel = response.enterLabel;
     if (view.kind !== "results") return;
+    if (hintsChanged) setHints("results");
     scope.textContent = providerLabel;
     syncFocusHint();
     renderResults();
@@ -818,6 +832,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     input.focus();
   }
   syncFocusHint();
+  if (host.initialQuery) input.value = host.initialQuery;
   void runSearch();
   void host
     .commands?.()
@@ -833,6 +848,13 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
       settings = next;
       applySettingsTo(root, next);
       if (view.kind === "results") setHints("results");
+    },
+    setQuery: (query) => {
+      if (closed || (view.kind === "results" && input.value === query)) return false;
+      input.value = query;
+      leaveCommands();
+      if (live) input.focus();
+      return true;
     },
   };
 }

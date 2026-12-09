@@ -13,10 +13,11 @@ const SHORTCUT_RE = /^(?:(?:Ctrl|Alt|Shift|Meta)\+)+(?:[A-Z]|[0-9])$/;
  * Keys the palette or Chrome already uses, written as stored shortcuts.
  * Meta stands for ⌘ on Mac; the Ctrl forms cover Windows and Linux.
  * Includes the palette's own keys (⌘K, ⌃N, ⌃P), text editing in the search
- * field, and browser keys a page cannot take over (new tab, close tab, …).
+ * field, browser keys a page cannot take over (new tab, close tab, …), and
+ * the extension's own default Chrome shortcuts (⌘⇧K, ⌘⇧E, ⌘⇧Y).
  */
 const RESERVED_KEYS = ["K", "A", "C", "V", "X", "Z", "T", "W", "N", "Q", "R", "L", "F"];
-const RESERVED_SHIFT_KEYS = ["Z", "T", "W", "N"];
+const RESERVED_SHIFT_KEYS = ["Z", "T", "W", "N", "K", "E", "Y"];
 const RESERVED = new Set([
   "Ctrl+P",
   ...["Meta", "Ctrl"].flatMap((mod) => [
