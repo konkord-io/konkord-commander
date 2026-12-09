@@ -108,7 +108,14 @@
   animation: bp-fade 120ms ease-out;
 }
 
-.bp-overlay[data-blur-page="false"] {
+.bp-preview {
+  padding: 64px 56px;
+  background: var(--bp-scrim);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+}
+
+.bp-root[data-blur-page="false"] {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }

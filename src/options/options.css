@@ -199,9 +199,9 @@ label.opt-row {
 
 .opt-preview {
   display: block;
-  padding: 24px;
+  overflow: hidden;
   border-radius: 12px;
-  background: linear-gradient(135deg, #6d8fd6, #b38bd8 50%, #e7a0a5);
+  background: #f7f5f2 url("/preview-page.svg") top left / cover no-repeat;
 }
 
 .opt-range {
