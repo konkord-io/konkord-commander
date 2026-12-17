@@ -7,6 +7,7 @@ import { bookmarksProvider, createBookmarksProvider } from "./bookmarks";
 import { CHROME_COMMANDS } from "../chrome-commands";
 import { aboutProvider } from "./about";
 import { historyProvider } from "./history";
+import { settingsProvider } from "./settings";
 import { tabsProvider } from "./tabs";
 
 const defaultProvider: Provider = bookmarksProvider;
@@ -21,6 +22,10 @@ const BUILTINS: { provider: Provider; info: Omit<CommandInfo, "shortcutLabel">; 
     provider: historyProvider,
     info: { id: historyProvider.id, prefix: BUILTIN_PREFIXES[1], label: "Browser history", type: BUILTIN_PREFIXES[1] },
     command: CHROME_COMMANDS.history,
+  },
+  {
+    provider: settingsProvider,
+    info: { id: settingsProvider.id, prefix: BUILTIN_PREFIXES[3], label: "Konkord Commander settings", type: BUILTIN_PREFIXES[3] },
   },
   {
     provider: aboutProvider,

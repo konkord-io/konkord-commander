@@ -4,7 +4,7 @@ title: Settings
 
 # Settings
 
-Open the settings with **⚙ Settings** in the palette footer, or right-click the toolbar icon and choose **Options**. They sync with your Chrome profile and apply immediately, even to an open palette.
+Open the settings with `⌘;` (`Ctrl+;`) or **⚙ Settings** in the palette footer, with `/settings` to jump straight to a tab, or by right-clicking the toolbar icon and choosing **Options**. They sync with your Chrome profile and apply immediately, even to an open palette.
 
 ## Appearance
 
@@ -30,7 +30,16 @@ Hidden text is still searched. Press `⌘.` (`Ctrl+.`) in the palette to cycle b
 
 ## History
 
-The **History** tab keeps pages out of `/history`. Write one regular expression per line under **Exclude pages**; a page is left out when its URL matches any of them, ignoring case. For example, `github\.com/[^/]+/[^/]+/pull/` hides GitHub pull requests but keeps the repos and their pull request lists.
+The **History** tab sets how `/history` sorts what you type for, and which pages it leaves out.
+
+**Sort results** picks the order while you type (before you type, pages are always listed by day, newest first):
+
+- **Frecency** (the default): good matches you visit often and recently come first. Your habits reorder close matches, but never lift a poor match above a much better one.
+- **Best match:** the best match on title and URL comes first; the newest visit breaks ties.
+- **URL first:** matches in the URL count most, and the shortest URL wins, so sites and repos come before their subpages.
+- **Most recent:** every page that matches all your words, newest visit first.
+
+Under **Exclude pages**, write one regular expression per line under **Exclude pages**; a page is left out when its URL matches any of them, ignoring case. For example, `github\.com/[^/]+/[^/]+/pull/` hides GitHub pull requests but keeps the repos and their pull request lists.
 
 Each line shows how many of your pages from the last 30 days it hides, or why it is not a valid regular expression. Lines that are not valid are ignored, so a typo never breaks the search. The filters only hide pages in `/history`; your Chrome history is not changed.
 

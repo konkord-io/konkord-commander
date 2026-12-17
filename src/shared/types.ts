@@ -1,5 +1,6 @@
 import type { CommandInfo } from "./commands";
 import type { Favorite } from "./favorites";
+import type { SettingsTab } from "./settings-tabs";
 
 export const OPEN_MODES = ["current", "newTab", "newWindow"] as const;
 export type OpenMode = (typeof OPEN_MODES)[number];
@@ -117,7 +118,7 @@ export interface ActionsResponse {
 export type RequestMessage =
   | { type: "search"; query: string; seq: number; ctx?: OpenContext }
   | { type: "open"; item: ResultItem; mode: OpenMode; ctx?: OpenContext }
-  | { type: "openOptions" }
+  | { type: "openOptions"; tab?: SettingsTab }
   | { type: "actions"; item: ResultItem; ctx?: OpenContext }
   | { type: "runAction"; item: ResultItem; actionId: string; value?: string; mode?: OpenMode; ctx?: OpenContext }
   | { type: "clearRepoCache"; commandId?: string }

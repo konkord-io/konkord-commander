@@ -27,6 +27,7 @@ Change these at `chrome://extensions/shortcuts`. They take priority over a page'
 | `⌘K` | Actions for the selected result |
 | `⌘⇧S` | Add to or remove from favorites |
 | `⌘.` | Cycle what each row shows |
+| `⌘;` | Open the settings (on keyboards where `;` is `⇧,`, such as Norwegian, that is `⌘⇧,`) |
 | `/` | List your commands; `tab` or `↵` picks one |
 | Your command shortcuts, such as `⌘1` | Jump to that command |
 | `esc` | Go back one step, or close |

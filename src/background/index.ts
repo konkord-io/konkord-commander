@@ -9,6 +9,7 @@ import { actionsWithFavorite, FAVORITE_ACTION_ID, searchWithFavorites, toggleFav
 import { watchBookmarks } from "./providers/bookmarks";
 import { watchHistory } from "./providers/history";
 import { getProvider, listCommands, queryForCommand, resolveQuery } from "./providers/index";
+import { openOptionsPage } from "./options-page";
 
 const RESULT_LIMIT = 50;
 const WINDOW_HEIGHT = 480;
@@ -140,7 +141,7 @@ async function handleMessage(
 ): Promise<SearchResponse | ActionsResponse | CommandsResponse | RunActionResponse> {
   const ctx: OpenContext = ("ctx" in msg && msg.ctx) || { tabId: sender.tab?.id };
   if (msg.type === "openOptions") {
-    await chrome.runtime.openOptionsPage();
+    await openOptionsPage(msg.tab);
     return { ok: true };
   }
   if (msg.type === "clearRepoCache") {

@@ -1,6 +1,7 @@
 import { BUILTIN_PREFIXES } from "../../shared/commands";
 import { urlOfFavoriteKey, type Favorite } from "../../shared/favorites";
-import { rankByFields, splitTerms, TITLE_WEIGHT, URL_WEIGHT } from "../../shared/fuzzy";
+import { splitTerms } from "../../shared/fuzzy";
+import { rankHistory } from "../../shared/history-rank";
 import { excludeTest, HISTORY_DAYS, HISTORY_POOL_SIZE } from "../../shared/history-filters";
 import { loadSettings } from "../../shared/settings";
 import type { ActionDef, Provider, ResultItem } from "../../shared/types";
@@ -67,9 +68,9 @@ function toItem(entry: chrome.history.HistoryItem, detail: string, group: string
 
 /**
  * Lists recently visited pages grouped by day, newest first; typing ranks
- * the last 30 days of history by fuzzy match on title and URL, newer
- * visits winning ties. Pages whose URL matches one of the exclude filters
- * from the History settings are left out.
+ * the last 30 days of history with the sort strategy chosen in the History
+ * settings (Frecency, Best match, URL first or Most recent). Pages whose
+ * URL matches one of the History exclude filters are left out.
  */
 async function search(query: string, limit: number): Promise<ResultItem[]> {
   const [all, settings] = await Promise.all([recentPages(), loadSettings()]);
@@ -82,15 +83,7 @@ async function search(query: string, limit: number): Promise<ResultItem[]> {
       return toItem(p, timeOfDay(at), dayLabel(at));
     });
   }
-  const ranked = rankByFields(
-    pages,
-    terms,
-    (p) => [
-      { text: p.title ?? "", weight: TITLE_WEIGHT },
-      { text: p.url ?? "", weight: URL_WEIGHT },
-    ],
-    { limit, tieBreak: (a, b) => (b.lastVisitTime ?? 0) - (a.lastVisitTime ?? 0) },
-  );
+  const ranked = rankHistory(pages, terms, settings.historySort, limit);
   return ranked.map(({ item: page, positions }) => toItem(page, dayLabel(page.lastVisitTime ?? 0), undefined, positions));
 }
 

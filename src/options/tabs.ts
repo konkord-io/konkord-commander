@@ -1,5 +1,7 @@
-const TABS = ["appearance", "commands", "history", "backup"] as const;
-type Tab = (typeof TABS)[number];
+import { SETTINGS_TABS, type SettingsTab } from "../shared/settings-tabs";
+
+const TABS = SETTINGS_TABS.map((t) => t.id);
+type Tab = SettingsTab;
 
 /**
  * Reads the tab named in the address (options.html#commands), falling back

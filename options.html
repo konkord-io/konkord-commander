@@ -275,7 +275,21 @@
       <div class="opt-panel" role="tabpanel" id="panel-history" aria-labelledby="tab-history" hidden>
       <section class="opt-group" aria-labelledby="history-h">
         <h2 id="history-h">History</h2>
-        <p class="opt-intro"><code>/history</code> leaves out pages whose URL matches one of these regular expressions. One per line, case is ignored.</p>
+        <p class="opt-intro">How <code>/history</code> orders what you type for, and which pages it leaves out.</p>
+        <div class="opt-card">
+          <div class="opt-row">
+            <span class="opt-text">
+              <span class="opt-label" id="history-sort-l">Sort results</span>
+              <span class="opt-note" id="history-sort-note"></span>
+            </span>
+            <div class="opt-segmented" role="radiogroup" aria-labelledby="history-sort-l" data-setting="historySort">
+              <label><input type="radio" name="historySort" value="frecency" />Frecency</label>
+              <label><input type="radio" name="historySort" value="match" />Best match</label>
+              <label><input type="radio" name="historySort" value="url" />URL first</label>
+              <label><input type="radio" name="historySort" value="recent" />Most recent</label>
+            </div>
+          </div>
+        </div>
         <div class="opt-card">
           <div class="opt-row opt-row-stack">
             <label class="opt-text" for="history-excludes">

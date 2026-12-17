@@ -41,7 +41,7 @@ const COPIED_CLOSE_MS = 600;
 const LOADING_DELAY_MS = 180;
 const SLOW_LOADING_MS = 2500;
 const SLOW_LOADING_TEXT = "Still loading… The first search downloads the full repo list, which takes a moment for large orgs.";
-const TYPE_LABELS: Record<CommandInfo["type"], string> = { bookmarks: "Bookmarks", github: "GitHub", custom: "Custom", tabs: "Built-in", history: "Built-in", about: "Built-in" };
+const TYPE_LABELS: Record<CommandInfo["type"], string> = { bookmarks: "Bookmarks", github: "GitHub", custom: "Custom", tabs: "Built-in", history: "Built-in", settings: "Built-in", about: "Built-in" };
 
 const HINTS: Record<View["kind"], [string, string][]> = {
   results: [],
@@ -313,6 +313,16 @@ function isLayoutChord(e: KeyboardEvent): boolean {
 }
 
 /**
+ * Tells whether a key event is the platform's ⌘; / Ctrl+; chord that opens
+ * the settings page. Shift is allowed, since ";" is Shift+, on keyboards
+ * such as the Norwegian one.
+ */
+function isSettingsChord(e: KeyboardEvent): boolean {
+  const mod = IS_MAC ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey;
+  return mod && !e.altKey && e.key === ";";
+}
+
+/**
  * Tells whether a key event is the platform's ⌘K / Ctrl+K actions chord.
  */
 function isActionsChord(e: KeyboardEvent): boolean {
@@ -384,8 +394,9 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   footer.append(hintsBox);
   if (host.openSettings) {
     const button = el("button", "bp-settings", "⚙ Settings");
+    button.append(el("kbd", "bp-kbd", `${MOD_LABEL};`));
     button.type = "button";
-    button.title = "Open Konkord Commander settings";
+    button.title = `Open Konkord Commander settings (${MOD_LABEL};)`;
     button.addEventListener("mousedown", (e) => e.preventDefault());
     button.addEventListener("click", () => {
       host.openSettings?.();
@@ -997,6 +1008,10 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
       e.preventDefault();
       if (view.kind === "results" && items[selected]?.favoriteKey) void toggleFavorite(items[selected]);
       else if (view.kind === "actions" && view.item.favoriteKey) void toggleFavorite(view.item);
+    } else if (isSettingsChord(e) && live && host.openSettings) {
+      e.preventDefault();
+      host.openSettings();
+      close();
     } else if (isLayoutChord(e) && live) {
       e.preventDefault();
       cycleRowLayout();
