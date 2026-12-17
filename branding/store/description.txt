@@ -1,0 +1,25 @@
+Konkord Commander opens a command palette on top of the page you are on. Press ⌘⇧K (Ctrl+Shift+K on Windows and Linux), type a few letters, and open the bookmark, tab, page or repository you were looking for, without reaching for the mouse or digging through folders.
+
+Everything happens in one search field, and every result can be acted on from the keyboard: open it in a new tab, the same tab or a new window, copy its URL, edit it, or close it.
+
+WHAT YOU CAN SEARCH
+• Bookmarks: fuzzy search across all your folders, with each site's icon and the folder it lives in. Add, edit, move and delete bookmarks right from the palette.
+• Open tabs: type /tabs to jump to any open tab, or close the ones you no longer need.
+• History: type /history to find a page you visited earlier.
+• GitHub: add a / command for your organisations or user and search their repositories. Open a repo's issues, pull requests or Actions, or copy its clone URL.
+• Your own services: connect a custom source, a small JSON endpoint you run, and search it like everything else.
+
+MADE FOR THE KEYBOARD
+• ⌘K shows every action for the selected result.
+• / commands narrow the search to one bookmark folder, one GitHub account or one source, each with its own shortcut.
+• Favorites keep the results you use most at the top.
+• ⌘. switches between showing titles, descriptions and details.
+
+LOOKS THE WAY YOU WANT
+• Light or dark theme, accent colours, density, transparency and background blur.
+• Export and import your settings and commands.
+
+PRIVATE BY DESIGN
+Konkord Commander has no servers, no accounts and no analytics. Your bookmarks, tabs and history never leave your browser. It only talks to GitHub or a custom source when you set one up yourself, and asks for access to that one site at that moment.
+
+Documentation: https://commander.konkord.io
