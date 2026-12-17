@@ -6,7 +6,6 @@ import {
   HISTORY_POOL_SIZE,
   splitExcludes,
 } from "../shared/history-filters";
-import { HISTORY_SORT_NOTES } from "../shared/history-rank";
 import { saveSettings, type Settings } from "../shared/settings";
 import { byId } from "./dom";
 
@@ -50,18 +49,15 @@ async function renderStatus(list: HTMLElement, text: string): Promise<void> {
 }
 
 /**
- * Wires the History tab: explains the chosen sort strategy (the radio
- * buttons themselves are saved like every other setting), shows the saved
- * exclude filters, checks each line as you type, and saves the list
- * shortly after typing stops. Returns a hook the page calls when settings
- * change, which updates the explanation and refreshes the filters unless
- * you are editing them.
+ * Wires the History tab's exclude filters (the sort strategy radio buttons
+ * are saved like every other setting): shows the saved filters, checks
+ * each line as you type, and saves the list shortly after typing stops.
+ * Returns a hook the page calls when settings change, which refreshes the
+ * filters unless you are editing them.
  */
 export function initHistory(settings: Settings): { applySettings(next: Settings): void } {
   const input = byId<HTMLTextAreaElement>("history-excludes");
   const status = byId<HTMLElement>("history-excludes-status");
-  const sortNote = byId<HTMLElement>("history-sort-note");
-  sortNote.textContent = HISTORY_SORT_NOTES[settings.historySort];
   input.placeholder = EXCLUDE_EXAMPLE;
   input.value = settings.historyExcludes.join("\n");
   void renderStatus(status, input.value);
@@ -75,12 +71,10 @@ export function initHistory(settings: Settings): { applySettings(next: Settings)
 
   return {
     /**
-     * Shows the new sort strategy's explanation and filters changed on
-     * another computer or by an import, leaving the text alone while it has
-     * focus so typing is never interrupted.
+     * Shows filters changed on another computer or by an import, leaving
+     * the text alone while it has focus so typing is never interrupted.
      */
     applySettings(next) {
-      sortNote.textContent = HISTORY_SORT_NOTES[next.historySort];
       if (document.activeElement === input) return;
       const text = next.historyExcludes.join("\n");
       if (splitExcludes(input.value).join("\n") === text) return;

@@ -3,13 +3,6 @@ import { rankByFields, TITLE_WEIGHT, URL_WEIGHT, type FuzzyField, type Ranked } 
 export const HISTORY_SORTS = ["frecency", "match", "url", "recent"] as const;
 export type HistorySort = (typeof HISTORY_SORTS)[number];
 
-export const HISTORY_SORT_NOTES: Record<HistorySort, string> = {
-  frecency: "Good matches you visit often and recently come first.",
-  match: "The best match on title and URL comes first; the newest visit breaks ties.",
-  url: "Matches in the URL count most, and the shortest URL wins, so sites and repos come before their subpages.",
-  recent: "Every page that matches all your words, newest visit first.",
-};
-
 export interface HistoryPage {
   title?: string;
   url?: string;

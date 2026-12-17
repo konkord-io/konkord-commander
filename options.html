@@ -280,14 +280,38 @@
           <div class="opt-row">
             <span class="opt-text">
               <span class="opt-label" id="history-sort-l">Sort results</span>
-              <span class="opt-note" id="history-sort-note"></span>
+              <span class="opt-note">The order of matches while you type. Before you type, pages are listed by day, newest first.</span>
             </span>
-            <div class="opt-segmented" role="radiogroup" aria-labelledby="history-sort-l" data-setting="historySort">
-              <label><input type="radio" name="historySort" value="frecency" />Frecency</label>
-              <label><input type="radio" name="historySort" value="match" />Best match</label>
-              <label><input type="radio" name="historySort" value="url" />URL first</label>
-              <label><input type="radio" name="historySort" value="recent" />Most recent</label>
-            </div>
+          </div>
+          <div class="opt-choices" role="radiogroup" aria-labelledby="history-sort-l" data-setting="historySort">
+            <label class="opt-row opt-choice">
+              <input type="radio" name="historySort" value="frecency" />
+              <span class="opt-text">
+                <span class="opt-label">Frecency <span class="opt-tag">Default</span></span>
+                <span class="opt-note">Good matches rank higher the more often and the more recently you visited them. A page you open every day beats one you saw once, but a poor match never beats a clearly better one.</span>
+              </span>
+            </label>
+            <label class="opt-row opt-choice">
+              <input type="radio" name="historySort" value="match" />
+              <span class="opt-text">
+                <span class="opt-label">Best match</span>
+                <span class="opt-note">Ranks by how well your words match the page title and URL, with the title counting most. When two pages match equally well, the newest visit comes first.</span>
+              </span>
+            </label>
+            <label class="opt-row opt-choice">
+              <input type="radio" name="historySort" value="url" />
+              <span class="opt-text">
+                <span class="opt-label">URL first</span>
+                <span class="opt-note">Ranks by how well your words match the URL and prefers the shortest one, so <code>github.com/acme/porter</code> comes before its pull requests and other subpages.</span>
+              </span>
+            </label>
+            <label class="opt-row opt-choice">
+              <input type="radio" name="historySort" value="recent" />
+              <span class="opt-text">
+                <span class="opt-label">Most recent</span>
+                <span class="opt-note">Every page that matches all your words, newest visit first, however well it matches. For finding something you just had open.</span>
+              </span>
+            </label>
           </div>
         </div>
         <div class="opt-card">

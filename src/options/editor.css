@@ -427,3 +427,30 @@ kbd,
   white-space: nowrap;
   font-family: ui-monospace, "SF Mono", Menlo, monospace;
 }
+
+.opt-choice {
+  align-items: flex-start;
+  gap: 12px;
+  border-top: 0.5px solid var(--opt-divider);
+  cursor: pointer;
+}
+
+.opt-choice input {
+  flex: none;
+  margin: 2px 0 0;
+  accent-color: var(--opt-focus);
+}
+
+.opt-choice:has(input:checked) .opt-label {
+  font-weight: 600;
+}
+
+.opt-tag {
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--opt-seg-bg);
+  color: var(--opt-text-2);
+  font-size: 10.5px;
+  font-weight: 500;
+}
