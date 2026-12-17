@@ -30,7 +30,7 @@ Hidden text is still searched. Press `⌘.` (`Ctrl+.`) in the palette to cycle b
 
 ## History
 
-The **History** tab sets how `/history` sorts what you type for, and which pages it leaves out.
+The **History** tab sets how `/history` sorts what you type for, which pages it stacks together, and which pages it leaves out.
 
 **Sort results** picks the order while you type (before you type, pages are always listed by day, newest first):
 
@@ -39,7 +39,16 @@ The **History** tab sets how `/history` sorts what you type for, and which pages
 - **URL first:** matches in the URL count most, and the shortest URL wins, so sites and repos come before their subpages.
 - **Most recent:** every page that matches all your words, newest visit first.
 
-Under **Exclude pages**, write one regular expression per line under **Exclude pages**; a page is left out when its URL matches any of them, ignoring case. For example, `github\.com/[^/]+/[^/]+/pull/` hides GitHub pull requests but keeps the repos and their pull request lists.
+Under **Stacks**, **Add stack** gives a stack a name and a regular expression. In `/history`, the pages whose URL matches it fold into one row, ignoring case. The row shows the newest page (or, while you type, the best match), the stack's name and how many pages it holds, with card edges beneath it. `↵` or `→` opens the stack right where it is, with its pages indented below. `↵` on a page opens it, and `↵` on the stack's row, or `←` anywhere in it, folds it again.
+
+- Before you type, each day gets its own stacks, so a stack under **Today** only holds pages from today.
+- While you type, the pages that match fold into their stacks the same way.
+- A part of the expression in parentheses makes one stack per value. With `github\.com/([^/]+/[^/]+)/pull/` named "Pull requests", you get "Pull requests · acme/porter" and "Pull requests · acme/api".
+- A page goes into the first stack it matches, and a stack with only one page shows as a plain page.
+
+Each stack shows how many of your pages from the last 30 days it gathers, or why its expression is not valid. Stacks that are not valid are ignored.
+
+Under **Exclude pages**, write one regular expression per line; a page is left out when its URL matches any of them, ignoring case. For example, `github\.com/[^/]+/[^/]+/pull/` hides GitHub pull requests but keeps the repos and their pull request lists.
 
 Each line shows how many of your pages from the last 30 days it hides, or why it is not a valid regular expression. Lines that are not valid are ignored, so a typo never breaks the search. The filters only hide pages in `/history`; your Chrome history is not changed.
 

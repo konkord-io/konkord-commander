@@ -6,8 +6,18 @@ import {
   HISTORY_POOL_SIZE,
   splitExcludes,
 } from "../shared/history-filters";
+import {
+  compileStackRules,
+  MAX_HISTORY_STACKS,
+  MAX_STACK_NAME,
+  normalizeStackRules,
+  STACK_EXAMPLE_NAME,
+  STACK_EXAMPLE_PATTERN,
+  stackOf,
+  type StackRule,
+} from "../shared/history-stacks";
 import { saveSettings, type Settings } from "../shared/settings";
-import { byId } from "./dom";
+import { button, byId } from "./dom";
 
 const SAVE_DELAY_MS = 500;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -49,15 +59,142 @@ async function renderStatus(list: HTMLElement, text: string): Promise<void> {
 }
 
 /**
- * Wires the History tab's exclude filters (the sort strategy radio buttons
- * are saved like every other setting): shows the saved filters, checks
- * each line as you type, and saves the list shortly after typing stops.
- * Returns a hook the page calls when settings change, which refreshes the
- * filters unless you are editing them.
+ * Tells what each stack rule would gather from the last 30 days, in the
+ * order /history applies them (a page joins the first rule it matches):
+ * how many pages, and into how many stacks when the pattern has a group.
+ * A rule whose pattern does not compile gets the browser's error instead.
+ */
+async function stackCounts(rules: StackRule[]): Promise<string[]> {
+  const trimmed = rules.map((r) => ({ name: r.name, pattern: r.pattern.trim() }));
+  const compiled = compileStackRules(trimmed).map((r, i) => (trimmed[i].pattern ? r : { ...r, regex: null, error: null }));
+  const urls = compiled.some((r) => r.regex) ? await loadRecentUrls() : [];
+  const pages = compiled.map(() => 0);
+  const stacks = compiled.map(() => new Set<string>());
+  for (const url of urls) {
+    const stack = stackOf(url, compiled);
+    if (!stack) continue;
+    const i = Number(stack.key.slice(0, stack.key.indexOf(":")));
+    pages[i] += 1;
+    stacks[i].add(stack.key);
+  }
+  return compiled.map((r, i) => {
+    if (r.error) return `Not valid: ${r.error}`;
+    if (!r.regex) return "";
+    const n = pages[i] === 1 ? "1 page" : `${pages[i]} pages`;
+    return stacks[i].size > 1 ? `Stacks ${n} into ${stacks[i].size} stacks` : `Stacks ${n}`;
+  });
+}
+
+/**
+ * Wires the History tab's stack editor: one row per stack with its name,
+ * its URL pattern and what it would gather from recent history, plus Add
+ * stack and Remove. Saves the stacks shortly after an edit. Returns a
+ * hook the page calls when settings change, which shows stacks changed
+ * elsewhere unless you are editing them.
+ */
+function initStacks(settings: Settings): (next: Settings) => void {
+  const box = byId<HTMLElement>("history-stacks");
+  const add = byId<HTMLButtonElement>("history-add-stack");
+  let rows: StackRule[] = settings.historyStacks.map((r) => ({ ...r }));
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const statuses: HTMLElement[] = [];
+
+  /**
+   * Shows each row's count or error under its fields.
+   */
+  const refreshStatus = async (): Promise<void> => {
+    const texts = await stackCounts(rows);
+    texts.forEach((text, i) => {
+      const status = statuses[i];
+      if (!status) return;
+      status.textContent = text;
+      status.classList.toggle("opt-bad", text.startsWith("Not valid"));
+      status.classList.toggle("opt-good", !!text && !text.startsWith("Not valid"));
+    });
+  };
+
+  /**
+   * Saves the stacks that have a pattern, shortly after the last edit.
+   */
+  const save = (): void => {
+    clearTimeout(timer);
+    timer = setTimeout(() => void saveSettings({ historyStacks: normalizeStackRules(rows) }), SAVE_DELAY_MS);
+  };
+
+  /**
+   * Builds one text field of a stack row that updates the row as you type.
+   */
+  const field = (row: StackRule, key: keyof StackRule, className: string, label: string, placeholder: string): HTMLInputElement => {
+    const input = el("input", `opt-input ${className}`);
+    input.value = row[key];
+    input.placeholder = placeholder;
+    input.spellcheck = false;
+    input.autocomplete = "off";
+    if (key === "name") input.maxLength = MAX_STACK_NAME;
+    input.setAttribute("aria-label", label);
+    input.addEventListener("input", () => {
+      row[key] = input.value;
+      void refreshStatus();
+      save();
+    });
+    return input;
+  };
+
+  /**
+   * Draws every stack row, and hides Add stack once the list is full.
+   */
+  const render = (): void => {
+    statuses.length = 0;
+    box.replaceChildren(
+      ...rows.map((row, i) => {
+        const item = el("div", "opt-stack");
+        const line = el("div", "opt-stack-line");
+        line.append(
+          field(row, "name", "opt-stack-name", "Stack name", i === 0 ? STACK_EXAMPLE_NAME : "Name"),
+          field(row, "pattern", "opt-stack-pattern", "URL pattern (regular expression)", i === 0 ? STACK_EXAMPLE_PATTERN : "URL pattern"),
+          button("Remove", () => {
+            rows = rows.filter((r) => r !== row);
+            render();
+            save();
+          }, "opt-button opt-danger"),
+        );
+        const status = el("span", "opt-note opt-stack-status");
+        status.setAttribute("aria-live", "polite");
+        statuses.push(status);
+        item.append(line, status);
+        return item;
+      }),
+    );
+    add.hidden = rows.length >= MAX_HISTORY_STACKS;
+    void refreshStatus();
+  };
+
+  add.addEventListener("click", () => {
+    rows.push({ name: "", pattern: "" });
+    render();
+    box.querySelector<HTMLInputElement>(".opt-stack:last-child .opt-stack-name")?.focus();
+  });
+  render();
+
+  return (next) => {
+    if (box.contains(document.activeElement)) return;
+    if (JSON.stringify(normalizeStackRules(rows)) === JSON.stringify(next.historyStacks)) return;
+    rows = next.historyStacks.map((r) => ({ ...r }));
+    render();
+  };
+}
+
+/**
+ * Wires the History tab's stacks and exclude filters (the sort strategy
+ * radio buttons are saved like every other setting): shows the saved
+ * filters, checks each line as you type, and saves the list shortly after
+ * typing stops. Returns a hook the page calls when settings change, which
+ * refreshes the stacks and filters unless you are editing them.
  */
 export function initHistory(settings: Settings): { applySettings(next: Settings): void } {
   const input = byId<HTMLTextAreaElement>("history-excludes");
   const status = byId<HTMLElement>("history-excludes-status");
+  const applyStacks = initStacks(settings);
   input.placeholder = EXCLUDE_EXAMPLE;
   input.value = settings.historyExcludes.join("\n");
   void renderStatus(status, input.value);
@@ -71,10 +208,12 @@ export function initHistory(settings: Settings): { applySettings(next: Settings)
 
   return {
     /**
-     * Shows filters changed on another computer or by an import, leaving
-     * the text alone while it has focus so typing is never interrupted.
+     * Shows stacks and filters changed on another computer or by an
+     * import, leaving them alone while you edit them so typing is never
+     * interrupted.
      */
     applySettings(next) {
+      applyStacks(next);
       if (document.activeElement === input) return;
       const text = next.historyExcludes.join("\n");
       if (splitExcludes(input.value).join("\n") === text) return;

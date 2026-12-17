@@ -1,5 +1,6 @@
 import { MAX_HISTORY_EXCLUDES, MAX_EXCLUDE_LENGTH } from "./history-filters";
 import { HISTORY_SORTS, type HistorySort } from "./history-rank";
+import { normalizeStackRules, type StackRule } from "./history-stacks";
 import { syncStore } from "./storage";
 import { OPEN_MODES, type OpenMode } from "./types";
 
@@ -28,6 +29,7 @@ export interface Settings {
   transparency: number;
   historyExcludes: string[];
   historySort: HistorySort;
+  historyStacks: StackRule[];
 }
 
 export const APPEARANCE_KEYS = ["theme", "accent", "density", "width", "blurPage", "dimPage", "transparency"] as const;
@@ -76,6 +78,7 @@ export const DEFAULT_SETTINGS: Settings = {
   transparency: 15,
   historyExcludes: [],
   historySort: "frecency",
+  historyStacks: [],
 };
 
 /**
@@ -152,6 +155,7 @@ export function normalizeSettings(raw: unknown): Settings {
     transparency: percent(r.transparency, TRANSPARENCY_MAX, DEFAULT_SETTINGS.transparency),
     historyExcludes: excludeList(r.historyExcludes),
     historySort: oneOf(r.historySort, HISTORY_SORTS, DEFAULT_SETTINGS.historySort),
+    historyStacks: normalizeStackRules(r.historyStacks),
   };
 }
 

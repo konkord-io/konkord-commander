@@ -21,6 +21,14 @@ export interface ResultItem {
   glyph?: string;
   favoriteKey?: string;
   favorite?: boolean;
+  stack?: StackInfo;
+  inStack?: string;
+}
+
+export interface StackInfo {
+  name: string;
+  count: number;
+  items: ResultItem[];
 }
 
 export interface OpenContext {

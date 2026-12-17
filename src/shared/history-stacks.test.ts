@@ -1,0 +1,114 @@
+import { describe, expect, it } from "vitest";
+import { compileStackRules, foldIntoStacks, normalizeStackRules, stackOf } from "./history-stacks";
+import { normalizeSettings } from "./settings";
+
+const PRS = { name: "Pull requests", pattern: "github\\.com/([^/]+/[^/]+)/pull/" };
+const DOCS = { name: "Docs", pattern: "docs\\.acme\\.test/" };
+
+type Page = { url: string; day?: string };
+
+/**
+ * Folds pages with the given rules and describes the outcome as short
+ * strings, a stack as "name ×count", to keep the expectations readable.
+ */
+function fold(pages: Page[], rules = [PRS, DOCS]): string[] {
+  return foldIntoStacks(pages, (p) => p.url, (p) => p.day, compileStackRules(rules)).map((f) =>
+    f.kind === "item" ? f.item.url : `${f.name} ×${f.items.length}`,
+  );
+}
+
+describe("stackOf", () => {
+  it("names a stack after the rule and the captured part of the URL", () => {
+    const rules = compileStackRules([PRS]);
+    expect(stackOf("https://github.com/acme/porter/pull/12", rules)?.name).toBe("Pull requests · acme/porter");
+    expect(stackOf("https://github.com/acme/porter/issues/3", rules)).toBeNull();
+  });
+
+  it("makes one stack for a rule without a capture group", () => {
+    const rules = compileStackRules([DOCS]);
+    expect(stackOf("https://docs.acme.test/a", rules)).toEqual(stackOf("https://docs.acme.test/b", rules));
+  });
+
+  it("puts a page in the first rule that matches it", () => {
+    const rules = compileStackRules([{ name: "All acme", pattern: "acme" }, PRS]);
+    expect(stackOf("https://github.com/acme/porter/pull/1", rules)?.name).toBe("All acme");
+  });
+
+  it("skips rules that do not compile", () => {
+    const rules = compileStackRules([{ name: "Broken", pattern: "(" }, DOCS]);
+    expect(rules[0].error).toBeTruthy();
+    expect(stackOf("https://docs.acme.test/a", rules)?.name).toBe("Docs");
+  });
+});
+
+describe("foldIntoStacks", () => {
+  it("folds matching pages into a stack where its first page was", () => {
+    expect(
+      fold([
+        { url: "https://acme.test/" },
+        { url: "https://github.com/acme/porter/pull/2" },
+        { url: "https://docs.acme.test/a" },
+        { url: "https://github.com/acme/porter/pull/1" },
+        { url: "https://docs.acme.test/b" },
+      ]),
+    ).toEqual(["https://acme.test/", "Pull requests · acme/porter ×2", "Docs ×2"]);
+  });
+
+  it("makes one stack per captured repo", () => {
+    expect(
+      fold([
+        { url: "https://github.com/acme/porter/pull/2" },
+        { url: "https://github.com/acme/api/pull/9" },
+        { url: "https://github.com/acme/porter/pull/1" },
+        { url: "https://github.com/acme/api/pull/8" },
+      ]),
+    ).toEqual(["Pull requests · acme/porter ×2", "Pull requests · acme/api ×2"]);
+  });
+
+  it("keeps the repos of one rule apart whatever their case", () => {
+    expect(fold([{ url: "https://github.com/Acme/Porter/pull/2" }, { url: "https://github.com/acme/porter/pull/1" }])).toEqual([
+      "Pull requests · Acme/Porter ×2",
+    ]);
+  });
+
+  it("makes a stack per day", () => {
+    expect(
+      fold([
+        { url: "https://docs.acme.test/a", day: "Today" },
+        { url: "https://docs.acme.test/b", day: "Today" },
+        { url: "https://docs.acme.test/c", day: "Yesterday" },
+        { url: "https://docs.acme.test/d", day: "Yesterday" },
+      ]),
+    ).toEqual(["Docs ×2", "Docs ×2"]);
+  });
+
+  it("leaves a stack of one page as a plain page", () => {
+    expect(fold([{ url: "https://docs.acme.test/a" }, { url: "https://acme.test/" }])).toEqual([
+      "https://docs.acme.test/a",
+      "https://acme.test/",
+    ]);
+  });
+
+  it("changes nothing without rules", () => {
+    expect(fold([{ url: "https://docs.acme.test/a" }, { url: "https://docs.acme.test/b" }], [])).toEqual([
+      "https://docs.acme.test/a",
+      "https://docs.acme.test/b",
+    ]);
+  });
+});
+
+describe("normalizeStackRules", () => {
+  it("trims, names nameless rules and drops rules without a pattern", () => {
+    expect(
+      normalizeStackRules([{ name: " PRs ", pattern: " pull/ " }, { name: "", pattern: "docs" }, { name: "Empty", pattern: " " }, "junk", null]),
+    ).toEqual([
+      { name: "PRs", pattern: "pull/" },
+      { name: "Stack", pattern: "docs" },
+    ]);
+  });
+
+  it("is what settings keep for historyStacks", () => {
+    expect(normalizeSettings({ historyStacks: "nope" }).historyStacks).toEqual([]);
+    expect(normalizeSettings({ historyStacks: [PRS] }).historyStacks).toEqual([PRS]);
+  });
+});

@@ -545,6 +545,114 @@
   color: rgba(255, 255, 255, 0.78);
 }
 
+.bp-stack {
+  position: relative;
+  margin-bottom: 8px;
+}
+
+.bp-stack::before,
+.bp-stack::after {
+  content: "";
+  position: absolute;
+  height: 4px;
+  border-radius: 0 0 7px 7px;
+  pointer-events: none;
+}
+
+.bp-stack::before {
+  left: 7px;
+  right: 7px;
+  bottom: -4px;
+  background: color-mix(in srgb, var(--bp-text) 13%, transparent);
+}
+
+.bp-stack::after {
+  left: 15px;
+  right: 15px;
+  bottom: -8px;
+  background: color-mix(in srgb, var(--bp-text) 7%, transparent);
+}
+
+.bp-stack[aria-selected="true"]::before {
+  background: color-mix(in srgb, var(--bp-accent) 55%, transparent);
+}
+
+.bp-stack[aria-selected="true"]::after {
+  background: color-mix(in srgb, var(--bp-accent) 30%, transparent);
+}
+
+.bp-stack.bp-stack-open {
+  margin-bottom: 2px;
+}
+
+.bp-stack.bp-stack-open::before,
+.bp-stack.bp-stack-open::after {
+  content: none;
+}
+
+.bp-in-stack {
+  position: relative;
+  margin-left: 18px;
+}
+
+.bp-in-stack::before {
+  content: "";
+  position: absolute;
+  left: -10px;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--bp-divider);
+}
+
+.bp-in-stack + :not(.bp-in-stack) {
+  margin-top: 6px;
+}
+
+.bp-stack-tag {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex: 0 1 auto;
+  max-width: 40%;
+  min-width: 0;
+  font-size: var(--bp-sub-size);
+  color: var(--bp-text-3);
+}
+
+.bp-stack-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bp-stack-count {
+  flex: none;
+  min-width: 20px;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: 9px;
+  box-sizing: border-box;
+  background: var(--bp-kbd-bg);
+  color: var(--bp-text-2);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 18px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.bp-row[aria-selected="true"] .bp-stack-tag {
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.bp-row[aria-selected="true"] .bp-stack-count {
+  background: rgba(255, 255, 255, 0.22);
+  color: var(--bp-on-accent);
+}
+
 .bp-root mark {
   background: none;
   color: inherit;

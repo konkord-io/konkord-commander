@@ -454,3 +454,44 @@ kbd,
   font-size: 10.5px;
   font-weight: 500;
 }
+
+.opt-stacks {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.opt-stacks:empty {
+  display: none;
+}
+
+.opt-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px solid light-dark(rgba(0, 0, 0, 0.14), rgba(255, 255, 255, 0.16));
+  border-radius: 8px;
+  background: light-dark(rgba(0, 0, 0, 0.02), rgba(255, 255, 255, 0.03));
+}
+
+.opt-stack-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.opt-stack-name {
+  flex: 0 0 160px;
+  min-width: 0;
+}
+
+.opt-stack-pattern {
+  flex: 1;
+  min-width: 0;
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+}
+
+.opt-stack-status {
+  font-size: 11.5px;
+}

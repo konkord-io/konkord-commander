@@ -275,7 +275,7 @@
       <div class="opt-panel" role="tabpanel" id="panel-history" aria-labelledby="tab-history" hidden>
       <section class="opt-group" aria-labelledby="history-h">
         <h2 id="history-h">History</h2>
-        <p class="opt-intro">How <code>/history</code> orders what you type for, and which pages it leaves out.</p>
+        <p class="opt-intro">How <code>/history</code> orders what you type for, which pages it stacks together, and which pages it leaves out.</p>
         <div class="opt-card">
           <div class="opt-row">
             <span class="opt-text">
@@ -312,6 +312,18 @@
                 <span class="opt-note">Every page that matches all your words, newest visit first, however well it matches. For finding something you just had open.</span>
               </span>
             </label>
+          </div>
+        </div>
+        <div class="opt-card">
+          <div class="opt-row opt-row-stack">
+            <span class="opt-text">
+              <span class="opt-label">Stacks</span>
+              <span class="opt-note">Pages whose URL matches a stack's pattern fold into one row, showing the newest page (or best match) and how many there are. Press ↵ on a stack to open it. A group in parentheses makes one stack per value: <code>github\.com/([^/]+/[^/]+)/pull/</code> stacks pull requests per repo.</span>
+            </span>
+            <div class="opt-stacks" id="history-stacks"></div>
+            <span class="opt-buttons">
+              <button type="button" class="opt-button" id="history-add-stack">Add stack</button>
+            </span>
           </div>
         </div>
         <div class="opt-card">

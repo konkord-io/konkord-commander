@@ -3,6 +3,7 @@ import { urlOfFavoriteKey, type Favorite } from "../../shared/favorites";
 import { splitTerms } from "../../shared/fuzzy";
 import { rankHistory } from "../../shared/history-rank";
 import { excludeTest, HISTORY_DAYS, HISTORY_POOL_SIZE } from "../../shared/history-filters";
+import { compileStackRules, foldIntoStacks, type Folded } from "../../shared/history-stacks";
 import { loadSettings } from "../../shared/settings";
 import type { ActionDef, Provider, ResultItem } from "../../shared/types";
 import { openUrl } from "../open";
@@ -13,6 +14,8 @@ const HISTORY_PROVIDER_ID = "builtin:history";
 const HISTORY_PREFIX = BUILTIN_PREFIXES[1];
 
 const POOL_TTL_MS = 60_000;
+const MAX_STACK_ROWS = 200;
+const STACK_ID_PREFIX = "stack:";
 const DAY_MS = 86_400_000;
 
 let pool: { at: number; items: Promise<chrome.history.HistoryItem[]> } | null = null;
@@ -68,24 +71,49 @@ function toItem(entry: chrome.history.HistoryItem, detail: string, group: string
 }
 
 /**
+ * Turns folded history rows into palette rows. A stack becomes one row
+ * showing its first page (the newest, or the best match), carrying the
+ * stack's name, how many pages it holds, and those pages (up to 200) for
+ * the palette to show when it is expanded.
+ */
+function stackRows(folded: Folded<ResultItem>[], limit: number): ResultItem[] {
+  return folded.slice(0, limit).map((f) => {
+    if (f.kind === "item") return f.item;
+    const [top] = f.items;
+    return {
+      ...top,
+      id: `${STACK_ID_PREFIX}${f.key}`,
+      favoriteKey: undefined,
+      stack: { name: f.name, count: f.items.length, items: f.items.slice(0, MAX_STACK_ROWS) },
+    };
+  });
+}
+
+/**
  * Lists recently visited pages grouped by day, newest first; typing ranks
  * the last 30 days of history with the sort strategy chosen in the History
  * settings (Frecency, Best match, URL first or Most recent). Pages whose
- * URL matches one of the History exclude filters are left out.
+ * URL matches one of the History exclude filters are left out, and pages
+ * matching a History stack fold into one row per stack (per day, before
+ * you type), placed where its first page would be.
  */
 async function search(query: string, limit: number): Promise<ResultItem[]> {
   const [all, settings] = await Promise.all([recentPages(), loadSettings()]);
   const excluded = excludeTest(settings.historyExcludes);
+  const rules = compileStackRules(settings.historyStacks).filter((r) => r.regex);
   const pages = all.filter((p) => p.url && !p.url.startsWith(chrome.runtime.getURL("")) && !excluded(p.url));
   const terms = splitTerms(query);
+  const fold = (rows: ResultItem[]): ResultItem[] =>
+    stackRows(foldIntoStacks(rows, (r) => r.id, (r) => r.group, rules), limit);
   if (terms.length === 0) {
-    return pages.slice(0, limit).map((p) => {
+    const rows = (rules.length ? pages : pages.slice(0, limit)).map((p) => {
       const at = p.lastVisitTime ?? 0;
       return toItem(p, timeOfDay(at), dayLabel(at));
     });
+    return fold(rows);
   }
-  const ranked = rankHistory(pages, terms, settings.historySort, limit);
-  return ranked.map(({ item: page, positions }) => toItem(page, dayLabel(page.lastVisitTime ?? 0), undefined, positions));
+  const ranked = rankHistory(pages, terms, settings.historySort, rules.length ? pages.length : limit);
+  return fold(ranked.map(({ item: page, positions }) => toItem(page, dayLabel(page.lastVisitTime ?? 0), undefined, positions)));
 }
 
 /**
@@ -132,6 +160,7 @@ export const historyProvider: Provider = {
    * Lists the page actions for the ⌘K menu.
    */
   async actions(item): Promise<ActionDef[]> {
+    if (item.stack) return [];
     return [
       copyUrlAction(item.id),
       await bookmarkPageAction("Bookmark page", item.title, item.id),

@@ -4,7 +4,7 @@ import { el } from "../shared/dom";
 import { IS_MAC, MOD_LABEL } from "../shared/platform";
 import { formatShortcut, shortcutFromEvent } from "../shared/shortcut";
 import { applySettingsTo, nextRowLayout, OPEN_MODE_LABELS, resolveOpenMode, saveSettings, type Settings } from "../shared/settings";
-import type { ActionDef, InfoCard, OpenMode, ResultItem, SearchResponse } from "../shared/types";
+import type { ActionDef, InfoCard, OpenMode, ResultItem, SearchResponse, StackInfo } from "../shared/types";
 import logoUrl from "./logo.png?inline";
 import { createBookmarkForm, type BookmarkFormHandle } from "./bookmark-form";
 
@@ -181,8 +181,10 @@ function baseRow(index: number, className = "bp-row"): HTMLLIElement {
  * description) and the info on the right (folder, window, time, flags).
  * The Show details and Show info settings hide the last two.
  */
-function renderRow(item: ResultItem, index: number): HTMLLIElement {
+function renderRow(shown: ResultItem, index: number, expanded = false): HTMLLIElement {
   const li = baseRow(index, "bp-row");
+  const item = shown.stack && expanded ? openStackHeader(shown, shown.stack) : shown;
+  if (item.inStack) li.classList.add("bp-in-stack");
   let icon: HTMLElement;
   if (item.glyph) {
     icon = el("span", "bp-icon bp-glyph", item.glyph);
@@ -209,13 +211,37 @@ function renderRow(item: ResultItem, index: number): HTMLLIElement {
   } else {
     li.append(icon, text);
   }
-  if (item.detail) {
+  if (item.stack) {
+    li.classList.add("bp-stack");
+    li.classList.toggle("bp-stack-open", expanded);
+    li.setAttribute("aria-expanded", String(expanded));
+    const tag = el("div", "bp-stack-tag");
+    tag.title = `${item.stack.name}: ${item.stack.count} pages`;
+    if (!expanded) tag.append(el("span", "bp-stack-name", item.stack.name));
+    tag.append(el("span", "bp-stack-count", String(item.stack.count)));
+    li.append(tag);
+  } else if (item.detail) {
     const detail = el("div", "bp-detail");
     renderHighlighted(detail, keepFolderNamesWhole(item.detail), item.detailMatches);
     detail.title = item.detail;
     li.append(detail);
   }
   return li;
+}
+
+/**
+ * Turns an open stack's row into its header: the stack's name and how many
+ * pages it holds, since its first page is listed right below it.
+ */
+function openStackHeader(item: ResultItem, stack: StackInfo): ResultItem {
+  const pages = stack.count === 1 ? "1 page" : `${stack.count} pages`;
+  return {
+    ...item,
+    title: stack.name,
+    titleMatches: [],
+    subtitle: stack.items.length < stack.count ? `${pages}, the first ${stack.items.length} shown` : pages,
+    subtitleMatches: [],
+  };
 }
 
 /**
@@ -458,6 +484,8 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
 
   let view: View = { kind: "results" };
   let items: ResultItem[] = [];
+  let foldedItems: ResultItem[] = [];
+  const expandedStacks = new Set<string>();
   let selected = 0;
   let seq = 0;
   let closed = false;
@@ -472,7 +500,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   let message: string | undefined;
   let card: InfoCard | undefined;
   let loadingTimer: ReturnType<typeof setTimeout> | undefined;
-  let hintsForActionRow = false;
+  let hintsForRow = "";
   let flashStatus: string | null = null;
 
   /**
@@ -484,17 +512,78 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   }
 
   /**
+   * Names the kind of the selected result for the footer hints: an action
+   * row, a folded or an open history stack, or "" for an ordinary result.
+   */
+  function rowKind(): string {
+    const item = view.kind === "results" ? items[selected] : undefined;
+    if (item?.actionId) return "action";
+    if (item?.stack) return expandedStacks.has(item.id) ? "stack-open" : "stack";
+    return "";
+  }
+
+  /**
+   * Lists the results to show: the folded results from the provider, with
+   * the pages of every expanded stack right under its row, in the stack's
+   * group and marked as belonging to it.
+   */
+  function withExpandedStacks(): ResultItem[] {
+    return foldedItems.flatMap((item) =>
+      item.stack && expandedStacks.has(item.id)
+        ? [item, ...item.stack.items.map((page) => ({ ...page, group: item.group, inStack: item.id }))]
+        : [item],
+    );
+  }
+
+  /**
+   * Expands or folds the stack of the result at index (the stack's own row,
+   * or a page inside it), keeping the stack's row selected. Pass open to
+   * force a direction; nothing happens when the row is in no stack.
+   */
+  function toggleStack(index: number, open?: boolean): void {
+    const item = items[index];
+    const id = item?.stack ? item.id : item?.inStack;
+    if (!id || view.kind !== "results") return;
+    const next = open ?? !expandedStacks.has(id);
+    if (next === expandedStacks.has(id)) return;
+    if (next) expandedStacks.add(id);
+    else expandedStacks.delete(id);
+    items = withExpandedStacks();
+    reselectId = id;
+    renderResults();
+    setHints("results");
+  }
+
+  /**
+   * Tells whether the caret sits at the end of the search field, or at the
+   * start of what was typed after the command (such as right after
+   * "/history "), with nothing selected, so ← and → can fold and expand
+   * stacks without taking over moving the caret.
+   */
+  function caretAt(end: boolean): boolean {
+    const start = /^\/\S+\s+/.exec(input.value)?.[0].length ?? 0;
+    const pos = input.selectionStart;
+    if (pos === null || pos !== input.selectionEnd) return false;
+    return end ? pos === input.value.length : pos <= start;
+  }
+
+  /**
    * Shows the key hints for the current view in the footer. Results show
    * the open-mode keys, unless the source has its own ↵ action (such as
    * /tabs switching to a tab), which then is the only ↵ hint. An action
-   * row shows only ↵ and esc, since it opens a form and has no actions.
+   * row shows only ↵ and esc, since it opens a form and has no actions, and
+   * so does a history stack, which ↵ expands or folds.
    */
   function setHints(kind: View["kind"], confirmHint = "Confirm"): void {
     hintsBox.textContent = "";
-    hintsForActionRow = onActionRow();
-    const results: [string, string][] = hintsForActionRow
+    hintsForRow = rowKind();
+    const results: [string, string][] = hintsForRow === "action"
       ? [["↵", "Open"], ["esc", "Close"]]
-      : enterLabel
+      : hintsForRow === "stack"
+        ? [["↵", "Expand stack"], ["esc", "Close"]]
+        : hintsForRow === "stack-open"
+          ? [["↵", "Fold stack"], ["esc", "Close"]]
+          : enterLabel
         ? [["↵", enterLabel], [`${MOD_LABEL}K`, "Actions"], ["esc", "Close"]]
         : resultHints(settings.openMode);
     const keys = kind === "results" ? results : kind === "confirm" ? [["↵", confirmHint], ...HINTS.confirm.slice(1)] : HINTS[kind];
@@ -552,7 +641,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   function select(index: number): void {
     const count = rowCount();
     if (count === 0) {
-      if (view.kind === "results" && onActionRow() !== hintsForActionRow) setHints("results");
+      if (view.kind === "results" && rowKind() !== hintsForRow) setHints("results");
       return;
     }
     selected = (index + count) % count;
@@ -566,7 +655,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
       revealInList(list, row);
       input.setAttribute("aria-activedescendant", row.id);
     }
-    if (view.kind === "results" && onActionRow() !== hintsForActionRow) setHints("results");
+    if (view.kind === "results" && rowKind() !== hintsForRow) setHints("results");
   }
 
   /**
@@ -588,7 +677,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
         list.append(header);
       }
       group = item.group;
-      list.append(renderRow(item, i));
+      list.append(renderRow(item, i, expandedStacks.has(item.id)));
     });
     trimLongDetails(list, items);
     list.hidden = items.length === 0;
@@ -605,7 +694,8 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
    * still showing.
    */
   function onResults(response: SearchResponse): void {
-    items = response.items;
+    foldedItems = response.items;
+    items = withExpandedStacks();
     providerLabel = response.providerLabel;
     placeholder = response.placeholder;
     emptyText = response.emptyText;
@@ -1002,7 +1092,8 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
    * picks a "/" command, or chooses an action or confirms.
    */
   function activate(index: number, e: KeyboardEvent | MouseEvent): void {
-    if (view.kind === "results" && items[index]?.actionId) void startRowAction(items[index], modeFromEvent(e, settings.openMode));
+    if (view.kind === "results" && items[index]?.stack) toggleStack(index);
+    else if (view.kind === "results" && items[index]?.actionId) void startRowAction(items[index], modeFromEvent(e, settings.openMode));
     else if (view.kind === "results") void openItem(index, modeFromEvent(e, settings.openMode));
     else if (view.kind === "commands") completeCommand(view.shown[index]);
     else if (view.kind === "actions" && view.shown[index]) void chooseAction(view.item, view.shown[index], view.actions, modeFromEvent(e, settings.openMode));
@@ -1015,7 +1106,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
    */
   async function openItem(index: number, mode: OpenMode): Promise<void> {
     const item = items[index];
-    if (!item || item.actionId || closed || !live) return;
+    if (!item || item.actionId || item.stack || closed || !live) return;
     root.hidden = true;
     try {
       await host.open(item, mode);
@@ -1064,7 +1155,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
       cycleRowLayout();
     } else if (isActionsChord(e) && live) {
       e.preventDefault();
-      if (view.kind === "results" && items[selected] && !onActionRow()) void showActions(items[selected]);
+      if (view.kind === "results" && items[selected] && !onActionRow() && !items[selected].stack) void showActions(items[selected]);
       else if (view.kind === "actions") showResults(view.item.id);
     } else if (e.key === "ArrowDown" || (ctrlOnly && e.key === "n")) {
       e.preventDefault();
@@ -1072,6 +1163,12 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     } else if (e.key === "ArrowUp" || (ctrlOnly && e.key === "p")) {
       e.preventDefault();
       select(selected - 1);
+    } else if (e.key === "ArrowRight" && view.kind === "results" && items[selected]?.stack && caretAt(true) && !e.shiftKey) {
+      e.preventDefault();
+      toggleStack(selected, true);
+    } else if (e.key === "ArrowLeft" && view.kind === "results" && (items[selected]?.stack || items[selected]?.inStack) && caretAt(false) && !e.shiftKey) {
+      e.preventDefault();
+      toggleStack(selected, false);
     } else if (e.key === "Tab" && !e.shiftKey && view.kind === "commands") {
       e.preventDefault();
       completeCommand(view.shown[selected]);
