@@ -7,7 +7,7 @@ import { CHROME_COMMANDS } from "./chrome-commands";
 import { startDevReload } from "./dev-reload";
 import { actionsWithFavorite, FAVORITE_ACTION_ID, searchWithFavorites, toggleFavorite } from "./favorites";
 import { watchBookmarks } from "./providers/bookmarks";
-import { watchHistory } from "./providers/history";
+import { warmHistory, watchHistory } from "./providers/history";
 import { getProvider, listCommands, queryForCommand, resolveQuery } from "./providers/index";
 import { openOptionsPage } from "./options-page";
 
@@ -67,9 +67,11 @@ async function openFallbackWindow(tab: chrome.tabs.Tab | undefined, query?: stri
  * which toggles itself if already present, and falls back to the popup
  * window when injection is not allowed. A query, such as "/tabs " from the
  * open-tabs shortcut, is handed to the overlay first so it opens with that
- * command filled in.
+ * command filled in. Starts loading recent history at the same time, so
+ * /history is quick once asked for.
  */
 async function togglePalette(tab: chrome.tabs.Tab | undefined, query?: string): Promise<void> {
+  warmHistory();
   const target = tab ?? (await chrome.tabs.query({ active: true, lastFocusedWindow: true }))[0];
   if (target?.id == null) {
     await openFallbackWindow(undefined, query);
