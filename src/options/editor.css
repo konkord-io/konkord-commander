@@ -435,6 +435,15 @@ kbd,
   cursor: pointer;
 }
 
+.opt-choice {
+  justify-content: flex-start;
+}
+
+.opt-choice .opt-text {
+  flex: 1;
+  min-width: 0;
+}
+
 .opt-choice input {
   flex: none;
   margin: 2px 0 0;
@@ -499,4 +508,17 @@ kbd,
 
 .opt-stack-status {
   font-size: 11.5px;
+}
+
+.opt-stack-rules {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-top: 0.5px solid var(--opt-divider);
+  transition: opacity 120ms;
+}
+
+.opt-stack-rules:disabled {
+  opacity: 0.45;
 }

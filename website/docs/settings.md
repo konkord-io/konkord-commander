@@ -48,6 +48,14 @@ There are two ways to match, both ignoring case:
 
 In `/history`, the pages that match fold into one row titled with the stack's name. It says how many pages the stack holds (while you type, how many match) and which page is on top, with card edges beneath it. `↵` or `→` opens the stack right where it is, with its pages indented below. `↵` on a page opens it, and `↵` on the stack's row, or `←` anywhere in it, folds it again.
 
+**Show stacks** sets when stacks fold:
+
+- **Always stack** (the default): every stack with two or more pages starts folded.
+- **Stack when more than 3 pages**: stacks with up to three pages start open, so you see the pages right away; bigger stacks start folded.
+- **Never stack**: every page is its own row. Your stacks are kept, greyed out, for when you turn them back on.
+
+More about how stacks behave:
+
 - Before you type, each day gets its own stacks, so a stack under **Today** only holds pages from today.
 - While you type, the pages that match fold into their stacks the same way.
 - In a regular expression, a part in parentheses makes one stack per value. With `github\.com/([^/]+/[^/]+)/pull/` named "Pull requests", you get "Pull requests · acme/porter" and "Pull requests · acme/api".

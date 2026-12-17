@@ -218,7 +218,8 @@ function initStacks(settings: Settings): (next: Settings) => void {
 
 /**
  * Wires the History tab's stacks and exclude filters (the sort strategy
- * radio buttons are saved like every other setting): shows the saved
+ * and Show stacks radio buttons are saved like every other setting, and
+ * Never stack greys out the stack list): shows the saved
  * filters, checks each line as you type, and saves the list shortly after
  * typing stops. Returns a hook the page calls when settings change, which
  * refreshes the stacks and filters unless you are editing them.
@@ -227,6 +228,13 @@ export function initHistory(settings: Settings): { applySettings(next: Settings)
   const input = byId<HTMLTextAreaElement>("history-excludes");
   const status = byId<HTMLElement>("history-excludes-status");
   const applyStacks = initStacks(settings);
+  const rules = byId<HTMLFieldSetElement>("history-stack-rules");
+  rules.disabled = settings.historyStackMode === "never";
+  for (const radio of document.querySelectorAll<HTMLInputElement>('input[name="historyStackMode"]')) {
+    radio.addEventListener("change", () => {
+      if (radio.checked) rules.disabled = radio.value === "never";
+    });
+  }
   input.placeholder = EXCLUDE_EXAMPLE;
   input.value = settings.historyExcludes.join("\n");
   void renderStatus(status, input.value);
@@ -245,6 +253,7 @@ export function initHistory(settings: Settings): { applySettings(next: Settings)
      * interrupted.
      */
     applySettings(next) {
+      rules.disabled = next.historyStackMode === "never";
       applyStacks(next);
       if (document.activeElement === input) return;
       const text = next.historyExcludes.join("\n");

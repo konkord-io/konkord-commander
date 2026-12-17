@@ -134,6 +134,9 @@ describe("normalizeStackRules", () => {
 
   it("is what settings keep for historyStacks", () => {
     expect(normalizeSettings({ historyStacks: "nope" }).historyStacks).toEqual([]);
+    expect(normalizeSettings({}).historyStackMode).toBe("always");
+    expect(normalizeSettings({ historyStackMode: "several" }).historyStackMode).toBe("several");
+    expect(normalizeSettings({ historyStackMode: "sometimes" }).historyStackMode).toBe("always");
     expect(normalizeSettings({ historyStacks: [PRS] }).historyStacks).toEqual([PRS]);
     expect(normalizeSettings({ historyStacks: [{ name: "A", pattern: "a.test/", match: "prefix" }] }).historyStacks[0].match).toBe("prefix");
   });

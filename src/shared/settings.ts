@@ -1,6 +1,6 @@
 import { MAX_HISTORY_EXCLUDES, MAX_EXCLUDE_LENGTH } from "./history-filters";
 import { HISTORY_SORTS, type HistorySort } from "./history-rank";
-import { normalizeStackRules, type StackRule } from "./history-stacks";
+import { HISTORY_STACK_MODES, normalizeStackRules, type HistoryStackMode, type StackRule } from "./history-stacks";
 import { syncStore } from "./storage";
 import { OPEN_MODES, type OpenMode } from "./types";
 
@@ -30,6 +30,7 @@ export interface Settings {
   historyExcludes: string[];
   historySort: HistorySort;
   historyStacks: StackRule[];
+  historyStackMode: HistoryStackMode;
 }
 
 export const APPEARANCE_KEYS = ["theme", "accent", "density", "width", "blurPage", "dimPage", "transparency"] as const;
@@ -79,6 +80,7 @@ export const DEFAULT_SETTINGS: Settings = {
   historyExcludes: [],
   historySort: "frecency",
   historyStacks: [],
+  historyStackMode: "always",
 };
 
 /**
@@ -156,6 +158,7 @@ export function normalizeSettings(raw: unknown): Settings {
     historyExcludes: excludeList(r.historyExcludes),
     historySort: oneOf(r.historySort, HISTORY_SORTS, DEFAULT_SETTINGS.historySort),
     historyStacks: normalizeStackRules(r.historyStacks),
+    historyStackMode: oneOf(r.historyStackMode, HISTORY_STACK_MODES, DEFAULT_SETTINGS.historyStackMode),
   };
 }
 

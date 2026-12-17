@@ -3,7 +3,7 @@ import { urlOfFavoriteKey, type Favorite } from "../../shared/favorites";
 import { splitTerms } from "../../shared/fuzzy";
 import { rankHistory } from "../../shared/history-rank";
 import { excludeTest, HISTORY_DAYS, HISTORY_POOL_SIZE } from "../../shared/history-filters";
-import { compileStackRules, foldIntoStacks, MAX_HISTORY_STACKS, normalizeStackRules, stackOf, type Folded } from "../../shared/history-stacks";
+import { compileStackRules, foldIntoStacks, MAX_HISTORY_STACKS, normalizeStackRules, STACK_FOLD_MIN, stackOf, type Folded, type HistoryStackMode } from "../../shared/history-stacks";
 import { loadSettings, saveSettings } from "../../shared/settings";
 import type { ActionDef, Provider, ResultItem } from "../../shared/types";
 import { openUrl } from "../open";
@@ -75,9 +75,10 @@ function toItem(entry: chrome.history.HistoryItem, detail: string, group: string
  * titled with the stack's name, saying how many pages it holds (or, while
  * searching, how many match) and which one is on top, with the icon of
  * that page. It carries those pages (up to 200) for the palette to show
- * when it is expanded.
+ * when it is expanded. With "Stack when more than 3 pages", smaller
+ * stacks are marked to start open.
  */
-function stackRows(folded: Folded<ResultItem>[], limit: number, searching: boolean): ResultItem[] {
+function stackRows(folded: Folded<ResultItem>[], limit: number, searching: boolean, mode: HistoryStackMode): ResultItem[] {
   return folded.slice(0, limit).map((f) => {
     if (f.kind === "item") return f.item;
     const [top] = f.items;
@@ -93,7 +94,7 @@ function stackRows(folded: Folded<ResultItem>[], limit: number, searching: boole
       detail: undefined,
       detailMatches: [],
       favoriteKey: undefined,
-      stack: { name: f.name, count: n, items: f.items.slice(0, MAX_STACK_ROWS) },
+      stack: { name: f.name, count: n, items: f.items.slice(0, MAX_STACK_ROWS), startOpen: mode === "several" && n < STACK_FOLD_MIN },
     };
   });
 }
@@ -138,11 +139,11 @@ async function createStack(value: string | undefined): Promise<string> {
 async function search(query: string, limit: number): Promise<ResultItem[]> {
   const [all, settings] = await Promise.all([recentPages(), loadSettings()]);
   const excluded = excludeTest(settings.historyExcludes);
-  const rules = compileStackRules(settings.historyStacks).filter((r) => r.matcher);
+  const rules = settings.historyStackMode === "never" ? [] : compileStackRules(settings.historyStacks).filter((r) => r.matcher);
   const pages = all.filter((p) => p.url && !p.url.startsWith(chrome.runtime.getURL("")) && !excluded(p.url));
   const terms = splitTerms(query);
   const fold = (rows: ResultItem[]): ResultItem[] =>
-    stackRows(foldIntoStacks(rows, (r) => r.id, (r) => r.group, rules), limit, terms.length > 0);
+    stackRows(foldIntoStacks(rows, (r) => r.id, (r) => r.group, rules), limit, terms.length > 0, settings.historyStackMode);
   if (terms.length === 0) {
     const rows = (rules.length ? pages : pages.slice(0, limit)).map((p) => {
       const at = p.lastVisitTime ?? 0;

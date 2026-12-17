@@ -30,6 +30,7 @@ export interface StackInfo {
   name: string;
   count: number;
   items: ResultItem[];
+  startOpen?: boolean;
 }
 
 export interface OpenContext {

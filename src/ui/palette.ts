@@ -481,6 +481,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   let items: ResultItem[] = [];
   let foldedItems: ResultItem[] = [];
   const expandedStacks = new Set<string>();
+  const foldedStacks = new Set<string>();
   let selected = 0;
   let seq = 0;
   let closed = false;
@@ -513,8 +514,18 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   function rowKind(): string {
     const item = view.kind === "results" ? items[selected] : undefined;
     if (item?.actionId) return "action";
-    if (item?.stack) return expandedStacks.has(item.id) ? "stack-open" : "stack";
+    if (item?.stack) return isOpen(item) ? "stack-open" : "stack";
     return "";
+  }
+
+  /**
+   * Tells whether a stack row is open: a stack that starts open (a small
+   * one, with "Stack when more than 3 pages") until you fold it, any other
+   * stack once you open it.
+   */
+  function isOpen(item: ResultItem): boolean {
+    if (!item.stack) return false;
+    return item.stack.startOpen ? !foldedStacks.has(item.id) : expandedStacks.has(item.id);
   }
 
   /**
@@ -524,7 +535,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
    */
   function withExpandedStacks(): ResultItem[] {
     return foldedItems.flatMap((item) =>
-      item.stack && expandedStacks.has(item.id)
+      item.stack && isOpen(item)
         ? [item, ...item.stack.items.map((page) => ({ ...page, group: item.group, inStack: item.id }))]
         : [item],
     );
@@ -538,11 +549,13 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   function toggleStack(index: number, open?: boolean): void {
     const item = items[index];
     const id = item?.stack ? item.id : item?.inStack;
-    if (!id || view.kind !== "results") return;
-    const next = open ?? !expandedStacks.has(id);
-    if (next === expandedStacks.has(id)) return;
-    if (next) expandedStacks.add(id);
-    else expandedStacks.delete(id);
+    const row = foldedItems.find((i) => i.id === id);
+    if (!id || !row?.stack || view.kind !== "results") return;
+    const next = open ?? !isOpen(row);
+    if (next === isOpen(row)) return;
+    const changed = row.stack.startOpen ? foldedStacks : expandedStacks;
+    if (next === !row.stack.startOpen) changed.add(id);
+    else changed.delete(id);
     items = withExpandedStacks();
     reselectId = id;
     renderResults();
@@ -672,7 +685,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
         list.append(header);
       }
       group = item.group;
-      list.append(renderRow(item, i, expandedStacks.has(item.id)));
+      list.append(renderRow(item, i, isOpen(item)));
     });
     trimLongDetails(list, items);
     list.hidden = items.length === 0;

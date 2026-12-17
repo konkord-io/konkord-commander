@@ -5,8 +5,11 @@ export const STACK_EXAMPLE_NAME = "Pull requests";
 export const STACK_EXAMPLE_PATTERN = "github\\.com/([^/]+/[^/]+)/pull/";
 export const STACK_EXAMPLE_PREFIX = "github.com/acme/porter/pull/";
 export const STACK_MATCHES = ["prefix", "regex"] as const;
+export const HISTORY_STACK_MODES = ["always", "several", "never"] as const;
+export const STACK_FOLD_MIN = 4;
 
 export type StackMatch = (typeof STACK_MATCHES)[number];
+export type HistoryStackMode = (typeof HISTORY_STACK_MODES)[number];
 
 export interface StackRule {
   name: string;
