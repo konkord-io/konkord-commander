@@ -1,0 +1,60 @@
+import { describe, expect, it } from "vitest";
+import { compileExcludes, EXCLUDE_EXAMPLE, excludeTest, MAX_HISTORY_EXCLUDES, splitExcludes } from "./history-filters";
+import { normalizeSettings } from "./settings";
+
+describe("splitExcludes", () => {
+  it("keeps one trimmed filter per line and drops blank lines", () => {
+    expect(splitExcludes("  a\\.b  \n\n   \nc/d\n")).toEqual(["a\\.b", "c/d"]);
+  });
+
+  it("caps the number of filters", () => {
+    const text = Array.from({ length: MAX_HISTORY_EXCLUDES + 5 }, (_, i) => `x${i}`).join("\n");
+    expect(splitExcludes(text)).toHaveLength(MAX_HISTORY_EXCLUDES);
+  });
+});
+
+describe("compileExcludes", () => {
+  it("reports invalid lines with their line number and error", () => {
+    const [ok, bad] = compileExcludes(["pull/", "pull/(["]);
+    expect(ok.regex).toBeInstanceOf(RegExp);
+    expect(ok.error).toBeNull();
+    expect(bad.line).toBe(2);
+    expect(bad.regex).toBeNull();
+    expect(bad.error).toBeTruthy();
+  });
+});
+
+describe("excludeTest", () => {
+  it("hides GitHub pull requests with the example filter, but not the repo", () => {
+    const excluded = excludeTest([EXCLUDE_EXAMPLE]);
+    expect(excluded("https://github.com/acme/porter/pull/644")).toBe(true);
+    expect(excluded("https://github.com/acme/porter/pull/635/changes#diff-a494")).toBe(true);
+    expect(excluded("https://github.com/acme/porter")).toBe(false);
+    expect(excluded("https://github.com/acme/porter/pulls")).toBe(false);
+  });
+
+  it("ignores case", () => {
+    expect(excludeTest(["octocat"])("https://example.com/OctoCat")).toBe(true);
+  });
+
+  it("skips invalid filters instead of failing", () => {
+    const excluded = excludeTest(["([", "acme"]);
+    expect(excluded("https://acme.test/")).toBe(true);
+    expect(excluded("https://example.com/")).toBe(false);
+  });
+
+  it("hides nothing without filters", () => {
+    expect(excludeTest([])("https://acme.test/")).toBe(false);
+  });
+});
+
+describe("historyExcludes setting", () => {
+  it("defaults to no filters", () => {
+    expect(normalizeSettings({}).historyExcludes).toEqual([]);
+  });
+
+  it("keeps only non-empty strings", () => {
+    expect(normalizeSettings({ historyExcludes: [" pull/ ", "", 3, null, "acme"] }).historyExcludes).toEqual(["pull/", "acme"]);
+    expect(normalizeSettings({ historyExcludes: "pull/" }).historyExcludes).toEqual([]);
+  });
+});

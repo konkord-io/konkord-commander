@@ -8,6 +8,7 @@ import type { ResultItem, SearchResponse } from "../shared/types";
 import { initCommands } from "./commands";
 import { initTabs } from "./tabs";
 import { initBackup } from "./backup";
+import { initHistory } from "./history";
 
 const SAMPLES: [string, string, string, number[], number[]][] = [
   ["GitHub – konkord-io/konkord-commander", "github.com/konkord-io/konkord-commander", "Bookmarks bar / Work", [0, 3], []],
@@ -138,8 +139,10 @@ async function main(): Promise<void> {
   wireControls();
   const previewEl = document.getElementById("preview");
   const preview = previewEl ? mountPreview(previewEl, settings) : null;
+  const history = initHistory(settings);
   watchSettings((next) => {
     syncControls(next);
+    history.applySettings(next);
     applyPageTheme(next);
     preview?.applySettings(next);
   });

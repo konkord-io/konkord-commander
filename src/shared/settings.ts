@@ -1,3 +1,4 @@
+import { MAX_HISTORY_EXCLUDES, MAX_EXCLUDE_LENGTH } from "./history-filters";
 import { syncStore } from "./storage";
 import { OPEN_MODES, type OpenMode } from "./types";
 
@@ -24,6 +25,7 @@ export interface Settings {
   blurPage: boolean;
   dimPage: number;
   transparency: number;
+  historyExcludes: string[];
 }
 
 export const APPEARANCE_KEYS = ["theme", "accent", "density", "width", "blurPage", "dimPage", "transparency"] as const;
@@ -70,6 +72,7 @@ export const DEFAULT_SETTINGS: Settings = {
   blurPage: true,
   dimPage: 60,
   transparency: 15,
+  historyExcludes: [],
 };
 
 /**
@@ -107,6 +110,19 @@ export const OPEN_MODE_LABELS: Record<OpenMode, string> = {
 const STORAGE_KEY = "settings";
 
 /**
+ * Keeps the /history exclude filters a short list of non-empty strings,
+ * dropping anything else a stale or hand-edited value might hold.
+ */
+function excludeList(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value
+    .filter((v): v is string => typeof v === "string")
+    .map((v) => v.trim().slice(0, MAX_EXCLUDE_LENGTH))
+    .filter(Boolean)
+    .slice(0, MAX_HISTORY_EXCLUDES);
+}
+
+/**
  * Returns the value if it is one of the allowed options, otherwise the
  * fallback, so a stale or hand-edited stored value can never break the UI.
  */
@@ -131,6 +147,7 @@ export function normalizeSettings(raw: unknown): Settings {
     blurPage: typeof r.blurPage === "boolean" ? r.blurPage : DEFAULT_SETTINGS.blurPage,
     dimPage: percent(r.dimPage, DIM_MAX, DEFAULT_SETTINGS.dimPage),
     transparency: percent(r.transparency, TRANSPARENCY_MAX, DEFAULT_SETTINGS.transparency),
+    historyExcludes: excludeList(r.historyExcludes),
   };
 }
 

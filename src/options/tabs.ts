@@ -1,4 +1,4 @@
-const TABS = ["appearance", "commands", "backup"] as const;
+const TABS = ["appearance", "commands", "history", "backup"] as const;
 type Tab = (typeof TABS)[number];
 
 /**
@@ -28,7 +28,7 @@ function showTab(tab: Tab, focus = false): void {
 }
 
 /**
- * Wires the Appearance, Commands and Export/Import tabs: click to switch, arrow keys to
+ * Wires the Appearance, Commands, History and Export/Import tabs: click to switch, arrow keys to
  * move between them, and the address hash to pick the starting tab.
  */
 export function initTabs(): void {

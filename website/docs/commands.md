@@ -20,7 +20,7 @@ These are always there and are not listed in Settings.
 
 ### /history
 
-`⌘⇧Y` (`Ctrl+Shift+Y`) lists recently visited pages grouped by day (Today, Yesterday, …). Typing searches the last 30 days by title and URL. `↵` opens like a bookmark. `⌘K` copies the URL, bookmarks the page, or removes it from history.
+`⌘⇧Y` (`Ctrl+Shift+Y`) lists recently visited pages grouped by day (Today, Yesterday, …). Typing searches the last 30 days by title and URL. `↵` opens like a bookmark. `⌘K` copies the URL, bookmarks the page, or removes it from history. To keep pages out of `/history`, such as GitHub pull requests, add exclude filters on the [History](settings.md#history) settings tab.
 
 ### /about
 

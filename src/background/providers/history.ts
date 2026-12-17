@@ -1,6 +1,8 @@
 import { BUILTIN_PREFIXES } from "../../shared/commands";
 import { urlOfFavoriteKey, type Favorite } from "../../shared/favorites";
 import { rankByFields, splitTerms, TITLE_WEIGHT, URL_WEIGHT } from "../../shared/fuzzy";
+import { excludeTest, HISTORY_DAYS, HISTORY_POOL_SIZE } from "../../shared/history-filters";
+import { loadSettings } from "../../shared/settings";
 import type { ActionDef, Provider, ResultItem } from "../../shared/types";
 import { openUrl } from "../open";
 import { bookmarkAction, bookmarkUrl, copyUrlAction, unknownAction, urlRow } from "./rows";
@@ -8,8 +10,6 @@ import { bookmarkAction, bookmarkUrl, copyUrlAction, unknownAction, urlRow } fro
 const HISTORY_PROVIDER_ID = "builtin:history";
 const HISTORY_PREFIX = BUILTIN_PREFIXES[1];
 
-const RECENT_DAYS = 30;
-const POOL_SIZE = 5000;
 const POOL_TTL_MS = 60_000;
 const DAY_MS = 86_400_000;
 
@@ -24,7 +24,7 @@ function recentPages(): Promise<chrome.history.HistoryItem[]> {
   if (!pool || Date.now() - pool.at > POOL_TTL_MS) {
     pool = {
       at: Date.now(),
-      items: chrome.history.search({ text: "", startTime: Date.now() - RECENT_DAYS * DAY_MS, maxResults: POOL_SIZE }),
+      items: chrome.history.search({ text: "", startTime: Date.now() - HISTORY_DAYS * DAY_MS, maxResults: HISTORY_POOL_SIZE }),
     };
   }
   return pool.items;
@@ -68,10 +68,13 @@ function toItem(entry: chrome.history.HistoryItem, detail: string, group: string
 /**
  * Lists recently visited pages grouped by day, newest first; typing ranks
  * the last 30 days of history by fuzzy match on title and URL, newer
- * visits winning ties.
+ * visits winning ties. Pages whose URL matches one of the exclude filters
+ * from the History settings are left out.
  */
 async function search(query: string, limit: number): Promise<ResultItem[]> {
-  const pages = (await recentPages()).filter((p) => p.url && !p.url.startsWith(chrome.runtime.getURL("")));
+  const [all, settings] = await Promise.all([recentPages(), loadSettings()]);
+  const excluded = excludeTest(settings.historyExcludes);
+  const pages = all.filter((p) => p.url && !p.url.startsWith(chrome.runtime.getURL("")) && !excluded(p.url));
   const terms = splitTerms(query);
   if (terms.length === 0) {
     return pages.slice(0, limit).map((p) => {

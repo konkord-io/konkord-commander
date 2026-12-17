@@ -21,6 +21,10 @@
           <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.75" y="3.75" width="14.5" height="12.5" rx="2.5" /><path d="M6 8l2.5 2L6 12M10 12.5h4" /></svg>
           Commands
         </button>
+        <button type="button" role="tab" id="tab-history" aria-controls="panel-history" data-tab="history">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.25" /><path d="M10 6v4.25l2.75 1.75" /></svg>
+          History
+        </button>
         <button type="button" role="tab" id="tab-backup" aria-controls="panel-backup" data-tab="backup">
           <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v9M6.5 8.5L10 12l3.5-3.5" /><path d="M3.75 12.5v2.25a1.5 1.5 0 0 0 1.5 1.5h9.5a1.5 1.5 0 0 0 1.5-1.5V12.5" /></svg>
           Export/Import
@@ -265,6 +269,23 @@
             <button type="submit" class="opt-button opt-primary">Save</button>
           </div>
         </form>
+      </section>
+      </div>
+
+      <div class="opt-panel" role="tabpanel" id="panel-history" aria-labelledby="tab-history" hidden>
+      <section class="opt-group" aria-labelledby="history-h">
+        <h2 id="history-h">History</h2>
+        <p class="opt-intro"><code>/history</code> leaves out pages whose URL matches one of these regular expressions. One per line, case is ignored.</p>
+        <div class="opt-card">
+          <div class="opt-row opt-row-stack">
+            <label class="opt-text" for="history-excludes">
+              <span class="opt-label">Exclude pages</span>
+              <span class="opt-note">For example, <code>github\.com/[^/]+/[^/]+/pull/</code> hides GitHub pull requests. Lines that are not valid are ignored.</span>
+            </label>
+            <textarea id="history-excludes" class="opt-input opt-wide opt-textarea" rows="6" spellcheck="false" autocomplete="off"></textarea>
+            <ul class="opt-exclude-list" id="history-excludes-status" aria-live="polite"></ul>
+          </div>
+        </div>
       </section>
       </div>
 

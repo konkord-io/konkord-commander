@@ -28,6 +28,12 @@ The preview at the top shows the palette over a sample page with your choices. *
 
 Hidden text is still searched. Press `⌘.` (`Ctrl+.`) in the palette to cycle between the four combinations.
 
+## History
+
+The **History** tab keeps pages out of `/history`. Write one regular expression per line under **Exclude pages**; a page is left out when its URL matches any of them, ignoring case. For example, `github\.com/[^/]+/[^/]+/pull/` hides GitHub pull requests but keeps the repos and their pull request lists.
+
+Each line shows how many of your pages from the last 30 days it hides, or why it is not a valid regular expression. Lines that are not valid are ignored, so a typo never breaks the search. The filters only hide pages in `/history`; your Chrome history is not changed.
+
 ## Export and import
 
 The **Export/Import** tab saves your settings, commands and favorites to a `.json` file, or loads them from one, for example on another computer.
