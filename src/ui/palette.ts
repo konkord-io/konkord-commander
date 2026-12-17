@@ -323,6 +323,40 @@ function isSettingsChord(e: KeyboardEvent): boolean {
 }
 
 /**
+ * Scrolls the result list just enough to show an element inside it. Unlike
+ * scrollIntoView, it never scrolls anything outside the list, so the page
+ * under the overlay stays where it is.
+ */
+function revealInList(list: HTMLElement, node: HTMLElement): void {
+  const box = list.getBoundingClientRect();
+  const item = node.getBoundingClientRect();
+  if (item.top < box.top) list.scrollTop -= box.top - item.top;
+  else if (item.bottom > box.bottom) list.scrollTop += item.bottom - box.bottom;
+}
+
+/**
+ * Tells whether a wheel event would scroll something inside the palette:
+ * walks up from what is under the pointer to the palette root, looking for
+ * an element that scrolls on the wheel's main axis and has room left in
+ * that direction.
+ */
+function wheelScrollsInside(e: WheelEvent, root: HTMLElement): boolean {
+  const vertical = Math.abs(e.deltaY) >= Math.abs(e.deltaX);
+  const delta = vertical ? e.deltaY : e.deltaX;
+  for (let node = e.target instanceof Element ? e.target : null; node && root.contains(node); node = node.parentElement) {
+    const style = getComputedStyle(node);
+    const overflow = vertical ? style.overflowY : style.overflowX;
+    if (overflow !== "auto" && overflow !== "scroll") continue;
+    const [pos, size, view] = vertical
+      ? [node.scrollTop, node.scrollHeight, node.clientHeight]
+      : [node.scrollLeft, node.scrollWidth, node.clientWidth];
+    if (size <= view) continue;
+    if (delta < 0 ? pos > 0 : pos + view < size - 1) return true;
+  }
+  return false;
+}
+
+/**
  * Tells whether a key event is the platform's ⌘K / Ctrl+K actions chord.
  */
 function isActionsChord(e: KeyboardEvent): boolean {
@@ -357,14 +391,25 @@ async function copyText(text: string, scratch: HTMLElement): Promise<void> {
  * preview) and drives its views: search results, the ⌘K actions list for
  * the selected result, a text prompt for one-value actions, the bookmark
  * form for adding and editing bookmarks, and a confirmation for
- * destructive actions. The preview variant never takes
- * focus, opens results, shows actions or closes. It starts with the host's
+ * destructive actions. The overlay keeps the mouse wheel from scrolling
+ * the page underneath; it only scrolls the palette's own list. The preview
+ * variant never takes focus, opens results, shows actions or closes. It
+ * starts with the host's
  * initial query, such as "/tabs ", and the returned setQuery switches to
  * another one, returning false when that query is already showing.
  */
 export function createPalette(container: HTMLElement | ShadowRoot, host: PaletteHost): PaletteHandle {
   const live = host.variant !== "preview";
   const root = el("div", `bp-root bp-${host.variant}`);
+  if (host.variant === "overlay") {
+    root.addEventListener(
+      "wheel",
+      (e) => {
+        if (!wheelScrollsInside(e, root)) e.preventDefault();
+      },
+      { passive: false },
+    );
+  }
   let settings = host.settings;
   applySettingsTo(root, settings);
   const panel = el("div", "bp-panel");
@@ -517,8 +562,8 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     if (row) {
       row.setAttribute("aria-selected", "true");
       const header = row.previousElementSibling;
-      if (header?.classList.contains("bp-group")) header.scrollIntoView({ block: "nearest" });
-      row.scrollIntoView({ block: "nearest" });
+      if (header instanceof HTMLElement && header.classList.contains("bp-group")) revealInList(list, header);
+      revealInList(list, row);
       input.setAttribute("aria-activedescendant", row.id);
     }
     if (view.kind === "results" && onActionRow() !== hintsForActionRow) setHints("results");
