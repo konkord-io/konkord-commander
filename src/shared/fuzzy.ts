@@ -23,6 +23,9 @@ const PENALTY_GAP_EXTENSION = 1;
 const MAX_GAP_PENALTY = 12;
 const PENALTY_LEADING = 0.4;
 const MAX_LEADING_PENALTY = 12;
+const PENALTY_PIECE = 12;
+const PENALTY_TAIL = 1;
+const MAX_TAIL_PENALTY = 15;
 const MAX_START_CANDIDATES = 24;
 const MAX_PIECES = 3;
 
@@ -54,8 +57,11 @@ function positionBonus(text: string, i: number): number {
  * Scores a fixed set of matched positions, fzf-style: every hit earns a base
  * score plus a boundary or camelCase bonus, characters in a consecutive run
  * inherit the bonus of the run's first character, gaps cost a start penalty
- * plus a per-character penalty, a late start costs points, and shorter texts
- * win ties.
+ * plus a per-character penalty, every further piece that starts mid-word
+ * costs points (pieces at word starts and camelCase humps are abbreviations
+ * and stay free), a late start costs points, text after the last match costs
+ * points (so the shortest text ending where the query ends wins, such as a
+ * site's own URL over its subpages), and shorter texts win ties.
  */
 function scorePositions(text: string, positions: number[]): number {
   let score = 0;
@@ -74,9 +80,11 @@ function scorePositions(text: string, positions: number[]): number {
     } else {
       const gap = p - positions[k - 1] - 1;
       score -= Math.min(PENALTY_GAP_START + (gap - 1) * PENALTY_GAP_EXTENSION, MAX_GAP_PENALTY);
+      if (own === 0) score -= PENALTY_PIECE;
     }
   }
   score -= Math.min(positions[0] * PENALTY_LEADING, MAX_LEADING_PENALTY);
+  score -= Math.min((text.length - 1 - positions[positions.length - 1]) * PENALTY_TAIL, MAX_TAIL_PENALTY);
   score -= text.length * 0.01;
   return score;
 }
@@ -180,7 +188,7 @@ export function matchFields(terms: string[], fields: FuzzyField[]): FieldsMatch 
 }
 
 export const TITLE_WEIGHT = 1;
-export const URL_WEIGHT = 0.6;
+export const URL_WEIGHT = 0.8;
 
 export interface Ranked<T> {
   item: T;

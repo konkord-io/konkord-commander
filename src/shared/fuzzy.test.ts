@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fuzzyMatch, matchFields, rankByFields, splitTerms } from "./fuzzy";
+import { fuzzyMatch, matchFields, rankByFields, splitTerms, TITLE_WEIGHT, URL_WEIGHT } from "./fuzzy";
 
 /**
  * Ranks a list of candidate strings for a query, best first, dropping
@@ -119,5 +119,39 @@ describe("rankByFields", () => {
   it("lets adjust change the score", () => {
     const out = rankByFields(items, ["acme"], fields, { adjust: (i, score) => (i.name === "acme" ? score - 1000 : score) });
     expect(out.map((r) => r.item.name)).toEqual(["acme-api", "octocat", "acme"]);
+  });
+});
+
+describe("title and URL weighting", () => {
+  const pages = [
+    { title: "feat(trails): guard the audit trail with Porter permissions by octocat · Pull Request #2699 · acme/api", url: "https://github.com/acme/api/pull/2699" },
+    { title: "docs: plan options for the first-login gap by octocat · Pull Request #465 · acme/porter", url: "https://github.com/acme/porter/pull/465" },
+    { title: "Porter", url: "https://github.com/acme/porter/pulls" },
+    { title: "Porter", url: "https://github.com/acme/porter" },
+  ];
+  const fields = (p: { title: string; url: string }) => [
+    { text: p.title, weight: TITLE_WEIGHT },
+    { text: p.url, weight: URL_WEIGHT },
+  ];
+
+  it("puts a clean URL match above letters scattered over a long title", () => {
+    const out = rankByFields(pages, ["gitporter"], fields).map((r) => r.item.url);
+    expect(out).toEqual([
+      "https://github.com/acme/porter",
+      "https://github.com/acme/porter/pulls",
+      "https://github.com/acme/porter/pull/465",
+      "https://github.com/acme/api/pull/2699",
+    ]);
+  });
+
+  it("prefers the shortest text ending where the query ends", () => {
+    expect(rank("porter", ["https://github.com/acme/porter/pulls", "https://github.com/acme/porter"])).toEqual([
+      "https://github.com/acme/porter",
+      "https://github.com/acme/porter/pulls",
+    ]);
+  });
+
+  it("still ranks word-start abbreviations above mid-word hits", () => {
+    expect(rank("gha", ["Ughast notes", "GitHub Actions"])).toEqual(["GitHub Actions", "Ughast notes"]);
   });
 });
