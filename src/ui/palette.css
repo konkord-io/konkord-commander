@@ -550,6 +550,11 @@
   margin-bottom: 8px;
 }
 
+.bp-stack:not(.bp-stack-open):not([aria-selected="true"]) {
+  background: color-mix(in srgb, var(--bp-text) 7%, transparent);
+  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--bp-text) 8%, transparent);
+}
+
 .bp-stack::before,
 .bp-stack::after {
   content: "";
@@ -563,7 +568,7 @@
   left: 7px;
   right: 7px;
   bottom: -4px;
-  background: color-mix(in srgb, var(--bp-text) 13%, transparent);
+  background: color-mix(in srgb, var(--bp-text) 12%, transparent);
 }
 
 .bp-stack::after {
