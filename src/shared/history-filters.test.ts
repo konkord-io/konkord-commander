@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { compileExcludes, EXCLUDE_EXAMPLE, excludeTest, MAX_HISTORY_EXCLUDES, splitExcludes } from "./history-filters";
+import { compileExcludes, excludePatternFor, EXCLUDE_EXAMPLE, excludeTest, MAX_HISTORY_EXCLUDES, splitExcludes } from "./history-filters";
 import { normalizeSettings } from "./settings";
 
 describe("splitExcludes", () => {
@@ -56,5 +56,17 @@ describe("historyExcludes setting", () => {
   it("keeps only non-empty strings", () => {
     expect(normalizeSettings({ historyExcludes: [" pull/ ", "", 3, null, "acme"] }).historyExcludes).toEqual(["pull/", "acme"]);
     expect(normalizeSettings({ historyExcludes: "pull/" }).historyExcludes).toEqual([]);
+  });
+});
+
+describe("excludePatternFor", () => {
+  it("writes the address without scheme and www, escaped", () => {
+    expect(excludePatternFor("https://www.github.com/acme/porter/pull/603?tab=files")).toBe("github\\.com/acme/porter/pull/603\\?tab=files");
+  });
+
+  it("matches the page it was made from, and dots only as dots", () => {
+    const test = excludeTest([excludePatternFor("https://a.b/x(1)")]);
+    expect(test("https://a.b/x(1)")).toBe(true);
+    expect(test("https://axb/x(1)")).toBe(false);
   });
 });

@@ -2,7 +2,7 @@ import { BUILTIN_PREFIXES } from "../../shared/commands";
 import { urlOfFavoriteKey, type Favorite } from "../../shared/favorites";
 import { splitTerms } from "../../shared/fuzzy";
 import { rankHistory } from "../../shared/history-rank";
-import { excludeTest, HISTORY_DAYS, HISTORY_POOL_SIZE } from "../../shared/history-filters";
+import { compileExcludes, excludePatternFor, excludeTest, HISTORY_DAYS, HISTORY_POOL_SIZE, MAX_EXCLUDE_LENGTH, MAX_HISTORY_EXCLUDES } from "../../shared/history-filters";
 import { compileStackRules, foldIntoStacks, MAX_HISTORY_STACKS, normalizeStackRules, STACK_FOLD_MIN, stackOf, type Folded, type HistoryStackMode } from "../../shared/history-stacks";
 import { loadSettings, saveSettings } from "../../shared/settings";
 import type { ActionDef, Provider, ResultItem } from "../../shared/types";
@@ -112,6 +112,26 @@ function hostName(url: string): string {
 }
 
 /**
+ * Adds an exclude filter from the Hide pages like this prompt: checks that
+ * it is a valid regular expression, saves it after the filters there are
+ * (once), and says how many recent pages it hides.
+ */
+async function addExclude(value: string | undefined): Promise<string> {
+  const pattern = (value ?? "").trim().slice(0, MAX_EXCLUDE_LENGTH);
+  if (!pattern) throw new Error("Write a regular expression for the addresses to hide.");
+  const [compiled] = compileExcludes([pattern]);
+  if (!compiled.regex) throw new Error(`Not a valid regular expression: ${compiled.error}`);
+  const settings = await loadSettings();
+  if (!settings.historyExcludes.includes(pattern)) {
+    if (settings.historyExcludes.length >= MAX_HISTORY_EXCLUDES) throw new Error(`You already have ${MAX_HISTORY_EXCLUDES} filters, the most there can be.`);
+    await saveSettings({ historyExcludes: [...settings.historyExcludes, pattern] });
+  }
+  const regex = compiled.regex;
+  const hidden = (await recentPages()).filter((p) => p.url && regex.test(p.url)).length;
+  return `Hiding ${hidden === 1 ? "1 page" : `${hidden} pages`} matching ${pattern}`;
+}
+
+/**
  * Adds a stack from the Create stack form: checks the pattern (one is
  * needed, and a regular expression must compile), saves it after the
  * stacks there are, and says how many recent pages it gathers.
@@ -204,6 +224,16 @@ export const historyProvider: Provider = {
       copyUrlAction(item.id),
       await bookmarkPageAction("Bookmark page", item.title, item.id),
       {
+        id: "exclude",
+        label: "Hide pages like this…",
+        kind: "prompt",
+        initialValue: excludePatternFor(item.id),
+        placeholder: "Regular expression for the addresses to hide",
+        note: "Shorten it to hide more pages, such as everything under a path. Ignores case; manage filters on the History settings tab.",
+        keepValue: true,
+        removesItem: true,
+      },
+      {
         id: "stack",
         label: "Create stack…",
         kind: "form",
@@ -216,12 +246,14 @@ export const historyProvider: Provider = {
   /**
    * Runs a page action: save the bookmark form (adding the page, or
    * editing its existing bookmark), create a stack from the Create stack
-   * form, or remove every visit to it from Chrome's history. Returns the confirmation to show.
+   * form, hide pages like it with an exclude filter, or remove every visit
+   * to it from Chrome's history. Returns the confirmation to show.
    */
   async runAction(item, actionId, value) {
     const bookmarked = await runBookmarkPageAction(actionId, value, item.id);
     if (bookmarked) return bookmarked;
     if (actionId === "stack") return createStack(value);
+    if (actionId === "exclude") return addExclude(value);
     if (actionId === "remove") {
       await chrome.history.deleteUrl({ url: item.id });
       dropPool();

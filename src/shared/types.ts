@@ -80,6 +80,8 @@ export interface ActionDef {
   form?: BookmarkFormSpec;
   stackForm?: StackFormSpec;
   shortcut?: string;
+  note?: string;
+  keepValue?: boolean;
 }
 
 export interface InfoCard {

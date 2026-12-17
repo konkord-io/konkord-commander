@@ -65,6 +65,8 @@ Each stack shows how many of your pages from the last 30 days it gathers, or why
 
 Under **Exclude pages**, write one regular expression per line; a page is left out when its URL matches any of them, ignoring case. For example, `github\.com/[^/]+/[^/]+/pull/` hides GitHub pull requests but keeps the repos and their pull request lists.
 
+You can also add a filter from the palette: in `/history`, press `⌘K` on a page and pick **Hide pages like this…**. It starts with the page's address written as a regular expression (without `https://` and `www.`, with dots and other special characters escaped). Shorten it to hide more, such as `github\.com/acme/porter/pull/`, and press `↵`.
+
 Each line shows how many of your pages from the last 30 days it hides, or why it is not a valid regular expression. Lines that are not valid are ignored, so a typo never breaks the search. The filters only hide pages in `/history`; your Chrome history is not changed.
 
 ## Export and import

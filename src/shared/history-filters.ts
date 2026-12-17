@@ -2,6 +2,19 @@ export const HISTORY_DAYS = 30;
 export const HISTORY_POOL_SIZE = 5000;
 export const MAX_HISTORY_EXCLUDES = 50;
 export const MAX_EXCLUDE_LENGTH = 500;
+/**
+ * Writes a page's address as an exclude filter that matches it: the URL
+ * without http(s):// and "www.", with every character that means something
+ * in a regular expression escaped, ready to be shortened to a pattern.
+ */
+export function excludePatternFor(url: string): string {
+  return url
+    .trim()
+    .replace(/^https?:\/\//i, "")
+    .replace(/^www\./i, "")
+    .replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
 export const EXCLUDE_EXAMPLE = "github\\.com/[^/]+/[^/]+/pull/";
 
 export interface ExcludeLine {

@@ -963,9 +963,10 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
       input.placeholder = action.placeholder ?? "";
       scope.textContent = action.label;
       setHints("prompt");
-      setStatus("");
+      setStatus(action.note ?? "");
       input.focus({ preventScroll: true });
-      input.select();
+      if (action.keepValue) input.setSelectionRange(input.value.length, input.value.length);
+      else input.select();
       return;
     }
     view = { kind: "confirm", item, action, actions };
