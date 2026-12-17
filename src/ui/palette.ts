@@ -611,14 +611,6 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
       const on = !!item && picked.size > 0 && isPicked(item);
       row.classList.toggle("bp-picked", on);
       row.setAttribute("aria-checked", String(on));
-      const check = row.querySelector(".bp-check");
-      if (on && !check) {
-        const mark = el("span", "bp-check", "✓");
-        mark.setAttribute("aria-hidden", "true");
-        row.append(mark);
-      } else if (!on) {
-        check?.remove();
-      }
     }
     if (view.kind === "results") setHints("results");
   }

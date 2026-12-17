@@ -393,7 +393,7 @@
   pointer-events: none;
 }
 
-.bp-row[aria-selected="true"] .bp-star {
+.bp-row:is([aria-selected="true"], .bp-picked) .bp-star {
   color: #ffd166;
   text-shadow: 0 0 2px rgba(0, 0, 0, 0.45);
 }
@@ -439,11 +439,11 @@
 .bp-folder-icon[data-color="cyan"] { color: light-dark(#007b83, #78d9ec); }
 .bp-folder-icon[data-color="orange"] { color: light-dark(#fa903e, #fcad70); }
 
-.bp-row[aria-selected="true"] .bp-folder-icon {
+.bp-row:is([aria-selected="true"], .bp-picked) .bp-folder-icon {
   color: var(--bp-on-accent);
 }
 
-.bp-row[aria-selected="true"] .bp-glyph {
+.bp-row:is([aria-selected="true"], .bp-picked) .bp-glyph {
   background: rgba(255, 255, 255, 0.22);
   color: var(--bp-on-accent);
 }
@@ -612,31 +612,17 @@
   line-height: 1.3;
 }
 
-.bp-row[aria-selected="true"] .bp-sub,
-.bp-row[aria-selected="true"] .bp-detail {
+.bp-row:is([aria-selected="true"], .bp-picked) .bp-sub,
+.bp-row:is([aria-selected="true"], .bp-picked) .bp-detail {
   color: rgba(255, 255, 255, 0.78);
 }
 
 .bp-row.bp-picked:not([aria-selected="true"]) {
-  background: color-mix(in srgb, var(--bp-accent) 16%, transparent);
-}
-
-.bp-row.bp-picked {
-  position: relative;
-  padding-left: 22px;
-}
-
-.bp-check {
-  position: absolute;
-  left: 8px;
-  top: 50%;
-  translate: 0 -50%;
-  font-size: 10px;
-  font-weight: 700;
-  color: var(--bp-accent-text);
-}
-
-.bp-row[aria-selected="true"] .bp-check {
+  background: linear-gradient(
+    110deg,
+    color-mix(in srgb, var(--bp-accent) 62%, transparent),
+    color-mix(in srgb, color-mix(in oklab, var(--bp-accent) 72%, white) 40%, transparent)
+  );
   color: var(--bp-on-accent);
 }
 
@@ -645,7 +631,7 @@
   margin-bottom: 8px;
 }
 
-.bp-stack:not(.bp-stack-open):not([aria-selected="true"]) {
+.bp-stack:not(.bp-stack-open):not([aria-selected="true"], .bp-picked) {
   background: color-mix(in srgb, var(--bp-text) 7%, transparent);
   box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--bp-text) 8%, transparent);
 }
@@ -738,11 +724,11 @@
   font-variant-numeric: tabular-nums;
 }
 
-.bp-row[aria-selected="true"] .bp-stack-tag {
+.bp-row:is([aria-selected="true"], .bp-picked) .bp-stack-tag {
   color: rgba(255, 255, 255, 0.78);
 }
 
-.bp-row[aria-selected="true"] .bp-stack-count {
+.bp-row:is([aria-selected="true"], .bp-picked) .bp-stack-count {
   background: rgba(255, 255, 255, 0.22);
   color: var(--bp-on-accent);
 }
