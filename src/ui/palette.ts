@@ -4,9 +4,10 @@ import { el } from "../shared/dom";
 import { IS_MAC, MOD_LABEL } from "../shared/platform";
 import { formatShortcut, shortcutFromEvent } from "../shared/shortcut";
 import { applySettingsTo, nextRowLayout, OPEN_MODE_LABELS, resolveOpenMode, saveSettings, type Settings } from "../shared/settings";
-import type { ActionDef, InfoCard, OpenMode, ResultItem, SearchResponse, StackInfo } from "../shared/types";
+import type { ActionDef, InfoCard, OpenMode, ResultItem, SearchResponse } from "../shared/types";
 import logoUrl from "./logo.png?inline";
 import { createBookmarkForm, type BookmarkFormHandle } from "./bookmark-form";
+import { createStackForm, type StackFormHandle } from "./stack-form";
 
 export interface PaletteHost {
   variant: "overlay" | "window" | "preview";
@@ -33,7 +34,7 @@ type View =
   | { kind: "actions"; item: ResultItem; actions: ActionDef[]; shown: ActionDef[] }
   | { kind: "prompt"; item: ResultItem; action: ActionDef; actions?: ActionDef[] }
   | { kind: "confirm"; item: ResultItem; action: ActionDef; actions?: ActionDef[] }
-  | { kind: "form"; item: ResultItem; action: ActionDef; actions?: ActionDef[]; form: BookmarkFormHandle };
+  | { kind: "form"; item: ResultItem; action: ActionDef; actions?: ActionDef[]; form: BookmarkFormHandle | StackFormHandle };
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const FOCUS_HINT = "Click here to search";
@@ -69,6 +70,13 @@ const HINTS: Record<View["kind"], [string, string][]> = {
     ["esc", "Back"],
   ],
 };
+
+const STACK_FORM_HINTS: [string, string][] = [
+  ["tab", "Next field"],
+  ["←→", "Match"],
+  ["↵", "Create stack"],
+  ["esc", "Back"],
+];
 
 /**
  * Builds the magnifying-glass icon shown at the left of the search field.
@@ -181,9 +189,8 @@ function baseRow(index: number, className = "bp-row"): HTMLLIElement {
  * description) and the info on the right (folder, window, time, flags).
  * The Show details and Show info settings hide the last two.
  */
-function renderRow(shown: ResultItem, index: number, expanded = false): HTMLLIElement {
+function renderRow(item: ResultItem, index: number, expanded = false): HTMLLIElement {
   const li = baseRow(index, "bp-row");
-  const item = shown.stack && expanded ? openStackHeader(shown, shown.stack) : shown;
   if (item.inStack) li.classList.add("bp-in-stack");
   let icon: HTMLElement;
   if (item.glyph) {
@@ -216,8 +223,7 @@ function renderRow(shown: ResultItem, index: number, expanded = false): HTMLLIEl
     li.classList.toggle("bp-stack-open", expanded);
     li.setAttribute("aria-expanded", String(expanded));
     const tag = el("div", "bp-stack-tag");
-    tag.title = `${item.stack.name}: ${item.stack.count} pages`;
-    if (!expanded) tag.append(el("span", "bp-stack-name", item.stack.name));
+    if (item.stack.items.length < item.stack.count) tag.title = `Opens the first ${item.stack.items.length}`;
     tag.append(el("span", "bp-stack-count", String(item.stack.count)));
     li.append(tag);
   } else if (item.detail) {
@@ -227,21 +233,6 @@ function renderRow(shown: ResultItem, index: number, expanded = false): HTMLLIEl
     li.append(detail);
   }
   return li;
-}
-
-/**
- * Turns an open stack's row into its header: the stack's name and how many
- * pages it holds, since its first page is listed right below it.
- */
-function openStackHeader(item: ResultItem, stack: StackInfo): ResultItem {
-  const pages = stack.count === 1 ? "1 page" : `${stack.count} pages`;
-  return {
-    ...item,
-    title: stack.name,
-    titleMatches: [],
-    subtitle: stack.items.length < stack.count ? `${pages}, the first ${stack.items.length} shown` : pages,
-    subtitleMatches: [],
-  };
 }
 
 /**
@@ -419,7 +410,8 @@ async function copyText(text: string, scratch: HTMLElement): Promise<void> {
  * overlay, or a page element for the fallback window and the options-page
  * preview) and drives its views: search results, the ⌘K actions list for
  * the selected result, a text prompt for one-value actions, the bookmark
- * form for adding and editing bookmarks, and a confirmation for
+ * form for adding and editing bookmarks, the form for creating a history
+ * stack, and a confirmation for
  * destructive actions. The overlay keeps the mouse wheel from scrolling
  * the page underneath; it only scrolls the palette's own list. The preview
  * variant never takes focus, opens results, shows actions or closes. It
@@ -589,7 +581,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
           : enterLabel
         ? [["↵", enterLabel], [`${MOD_LABEL}K`, "Actions"], ["esc", "Close"]]
         : resultHints(settings.openMode);
-    const keys = kind === "results" ? results : kind === "confirm" ? [["↵", confirmHint], ...HINTS.confirm.slice(1)] : HINTS[kind];
+    const keys = kind === "results" ? results : kind === "confirm" ? [["↵", confirmHint], ...HINTS.confirm.slice(1)] : (kind === "form" && view.kind === "form" && view.action.stackForm ? STACK_FORM_HINTS : HINTS[kind]);
     for (const [key, label] of keys) {
       const hint = el("span", "bp-hint");
       hint.append(el("kbd", "bp-kbd", key), document.createTextNode(label));
@@ -960,13 +952,15 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
    * action row in the results, esc goes back to the results.
    */
   function showForm(item: ResultItem, action: ActionDef, actions?: ActionDef[]): void {
-    if (!action.form) return;
+    const spec = action.form ?? action.stackForm;
+    if (!spec) return;
     clearForm();
-    const form = createBookmarkForm(action.form, { onSubmit: () => void submitForm(), onBack: back });
+    const callbacks = { onSubmit: () => void submitForm(), onBack: back };
+    const form = action.form ? createBookmarkForm(action.form, callbacks) : createStackForm(action.stackForm!, callbacks);
     view = { kind: "form", item, action, actions, form };
     input.readOnly = true;
     input.value = "";
-    input.placeholder = action.form.title;
+    input.placeholder = spec.title;
     scope.textContent = action.label;
     list.textContent = "";
     list.hidden = true;
@@ -978,7 +972,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   }
 
   /**
-   * Removes the bookmark form when leaving its view.
+   * Removes the bookmark or stack form when leaving its view.
    */
   function clearForm(): void {
     formHost.textContent = "";
@@ -986,10 +980,10 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   }
 
   /**
-   * Saves the bookmark form through the provider and goes back to the
-   * results with the provider's confirmation (such as where the bookmark
-   * went), or shows what went wrong (such as an invalid URL) under the form
-   * and stays.
+   * Saves the bookmark or stack form through the provider and goes back to
+   * the results with the provider's confirmation (such as where the
+   * bookmark went), or shows what went wrong (such as an invalid URL or
+   * regular expression) under the form and stays.
    */
   async function submitForm(): Promise<void> {
     if (view.kind !== "form" || busy || !host.runAction) return;

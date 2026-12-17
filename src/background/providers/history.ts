@@ -3,8 +3,8 @@ import { urlOfFavoriteKey, type Favorite } from "../../shared/favorites";
 import { splitTerms } from "../../shared/fuzzy";
 import { rankHistory } from "../../shared/history-rank";
 import { excludeTest, HISTORY_DAYS, HISTORY_POOL_SIZE } from "../../shared/history-filters";
-import { compileStackRules, foldIntoStacks, type Folded } from "../../shared/history-stacks";
-import { loadSettings } from "../../shared/settings";
+import { compileStackRules, foldIntoStacks, MAX_HISTORY_STACKS, normalizeStackRules, stackOf, type Folded } from "../../shared/history-stacks";
+import { loadSettings, saveSettings } from "../../shared/settings";
 import type { ActionDef, Provider, ResultItem } from "../../shared/types";
 import { openUrl } from "../open";
 import { bookmarkPageAction, runBookmarkPageAction } from "./bookmarks";
@@ -72,21 +72,59 @@ function toItem(entry: chrome.history.HistoryItem, detail: string, group: string
 
 /**
  * Turns folded history rows into palette rows. A stack becomes one row
- * showing its first page (the newest, or the best match), carrying the
- * stack's name, how many pages it holds, and those pages (up to 200) for
- * the palette to show when it is expanded.
+ * titled with the stack's name, saying how many pages it holds (or, while
+ * searching, how many match) and which one is on top, with the icon of
+ * that page. It carries those pages (up to 200) for the palette to show
+ * when it is expanded.
  */
-function stackRows(folded: Folded<ResultItem>[], limit: number): ResultItem[] {
+function stackRows(folded: Folded<ResultItem>[], limit: number, searching: boolean): ResultItem[] {
   return folded.slice(0, limit).map((f) => {
     if (f.kind === "item") return f.item;
     const [top] = f.items;
+    const n = f.items.length;
+    const count = searching ? (n === 1 ? "1 match" : `${n} matches`) : n === 1 ? "1 page" : `${n} pages`;
     return {
       ...top,
       id: `${STACK_ID_PREFIX}${f.key}`,
+      title: f.name,
+      titleMatches: [],
+      subtitle: `${count} · ${searching ? "best" : "newest"}: ${top.title}`,
+      subtitleMatches: [],
+      detail: undefined,
+      detailMatches: [],
       favoriteKey: undefined,
-      stack: { name: f.name, count: f.items.length, items: f.items.slice(0, MAX_STACK_ROWS) },
+      stack: { name: f.name, count: n, items: f.items.slice(0, MAX_STACK_ROWS) },
     };
   });
+}
+
+/**
+ * Suggests a stack name for a page: its host name without "www.", such as
+ * "github.com".
+ */
+function hostName(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return "";
+  }
+}
+
+/**
+ * Adds a stack from the Create stack form: checks the pattern (one is
+ * needed, and a regular expression must compile), saves it after the
+ * stacks there are, and says how many recent pages it gathers.
+ */
+async function createStack(value: string | undefined): Promise<string> {
+  const [rule] = normalizeStackRules([value ? JSON.parse(value) : null]);
+  if (!rule) throw new Error("Write the start of a URL or a regular expression to stack by.");
+  const [compiled] = compileStackRules([rule]);
+  if (compiled.error) throw new Error(`Not a valid regular expression: ${compiled.error}`);
+  const settings = await loadSettings();
+  if (settings.historyStacks.length >= MAX_HISTORY_STACKS) throw new Error(`You already have ${MAX_HISTORY_STACKS} stacks, the most there can be.`);
+  await saveSettings({ historyStacks: [...settings.historyStacks, rule] });
+  const pages = (await recentPages()).filter((p) => p.url && stackOf(p.url, [compiled])).length;
+  return `Created stack “${rule.name}” with ${pages === 1 ? "1 page" : `${pages} pages`}`;
 }
 
 /**
@@ -100,11 +138,11 @@ function stackRows(folded: Folded<ResultItem>[], limit: number): ResultItem[] {
 async function search(query: string, limit: number): Promise<ResultItem[]> {
   const [all, settings] = await Promise.all([recentPages(), loadSettings()]);
   const excluded = excludeTest(settings.historyExcludes);
-  const rules = compileStackRules(settings.historyStacks).filter((r) => r.regex);
+  const rules = compileStackRules(settings.historyStacks).filter((r) => r.matcher);
   const pages = all.filter((p) => p.url && !p.url.startsWith(chrome.runtime.getURL("")) && !excluded(p.url));
   const terms = splitTerms(query);
   const fold = (rows: ResultItem[]): ResultItem[] =>
-    stackRows(foldIntoStacks(rows, (r) => r.id, (r) => r.group, rules), limit);
+    stackRows(foldIntoStacks(rows, (r) => r.id, (r) => r.group, rules), limit, terms.length > 0);
   if (terms.length === 0) {
     const rows = (rules.length ? pages : pages.slice(0, limit)).map((p) => {
       const at = p.lastVisitTime ?? 0;
@@ -164,18 +202,25 @@ export const historyProvider: Provider = {
     return [
       copyUrlAction(item.id),
       await bookmarkPageAction("Bookmark page", item.title, item.id),
+      {
+        id: "stack",
+        label: "Create stack…",
+        kind: "form",
+        stackForm: { title: "Create stack", name: hostName(item.id), pattern: item.id, match: "prefix" },
+      },
       { id: "remove", label: "Remove from history", kind: "run", busyLabel: "Removing…", danger: true },
     ];
   },
 
   /**
    * Runs a page action: save the bookmark form (adding the page, or
-   * editing its existing bookmark), or remove every visit to it from
-   * Chrome's history. Returns the confirmation to show.
+   * editing its existing bookmark), create a stack from the Create stack
+   * form, or remove every visit to it from Chrome's history. Returns the confirmation to show.
    */
   async runAction(item, actionId, value) {
     const bookmarked = await runBookmarkPageAction(actionId, value, item.id);
     if (bookmarked) return bookmarked;
+    if (actionId === "stack") return createStack(value);
     if (actionId === "remove") {
       await chrome.history.deleteUrl({ url: item.id });
       dropPool();

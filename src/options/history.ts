@@ -13,7 +13,9 @@ import {
   normalizeStackRules,
   STACK_EXAMPLE_NAME,
   STACK_EXAMPLE_PATTERN,
+  STACK_EXAMPLE_PREFIX,
   stackOf,
+  type StackMatch,
   type StackRule,
 } from "../shared/history-stacks";
 import { saveSettings, type Settings } from "../shared/settings";
@@ -65,9 +67,8 @@ async function renderStatus(list: HTMLElement, text: string): Promise<void> {
  * A rule whose pattern does not compile gets the browser's error instead.
  */
 async function stackCounts(rules: StackRule[]): Promise<string[]> {
-  const trimmed = rules.map((r) => ({ name: r.name, pattern: r.pattern.trim() }));
-  const compiled = compileStackRules(trimmed).map((r, i) => (trimmed[i].pattern ? r : { ...r, regex: null, error: null }));
-  const urls = compiled.some((r) => r.regex) ? await loadRecentUrls() : [];
+  const compiled = compileStackRules(rules);
+  const urls = compiled.some((r) => r.matcher) ? await loadRecentUrls() : [];
   const pages = compiled.map(() => 0);
   const stacks = compiled.map(() => new Set<string>());
   for (const url of urls) {
@@ -79,7 +80,7 @@ async function stackCounts(rules: StackRule[]): Promise<string[]> {
   }
   return compiled.map((r, i) => {
     if (r.error) return `Not valid: ${r.error}`;
-    if (!r.regex) return "";
+    if (!r.matcher) return "";
     const n = pages[i] === 1 ? "1 page" : `${pages[i]} pages`;
     return stacks[i].size > 1 ? `Stacks ${n} into ${stacks[i].size} stacks` : `Stacks ${n}`;
   });
@@ -87,7 +88,8 @@ async function stackCounts(rules: StackRule[]): Promise<string[]> {
 
 /**
  * Wires the History tab's stack editor: one row per stack with its name,
- * its URL pattern and what it would gather from recent history, plus Add
+ * how it matches (Start of URL or Regular expression), its URL pattern
+ * and what it would gather from recent history, plus Add
  * stack and Remove. Saves the stacks shortly after an edit. Returns a
  * hook the page calls when settings change, which shows stacks changed
  * elsewhere unless you are editing them.
@@ -122,9 +124,38 @@ function initStacks(settings: Settings): (next: Settings) => void {
   };
 
   /**
+   * Builds a stack row's Match choice, Start of URL or Regular expression,
+   * which also switches the pattern field's example.
+   */
+  const matchChoice = (row: StackRule, pattern: HTMLInputElement, first: boolean): HTMLSelectElement => {
+    const select = el("select", "opt-input opt-stack-match");
+    select.setAttribute("aria-label", "Match");
+    for (const [value, label] of [["prefix", "Start of URL"], ["regex", "Regular expression"]] as const) {
+      const option = el("option", undefined, label);
+      option.value = value;
+      select.append(option);
+    }
+    select.value = row.match;
+    /**
+     * Shows an example pattern of the chosen kind in the empty first row.
+     */
+    const syncPlaceholder = (): void => {
+      pattern.placeholder = !first ? "URL pattern" : row.match === "prefix" ? STACK_EXAMPLE_PREFIX : STACK_EXAMPLE_PATTERN;
+    };
+    select.addEventListener("change", () => {
+      row.match = select.value as StackMatch;
+      syncPlaceholder();
+      void refreshStatus();
+      save();
+    });
+    syncPlaceholder();
+    return select;
+  };
+
+  /**
    * Builds one text field of a stack row that updates the row as you type.
    */
-  const field = (row: StackRule, key: keyof StackRule, className: string, label: string, placeholder: string): HTMLInputElement => {
+  const field = (row: StackRule, key: "name" | "pattern", className: string, label: string, placeholder: string): HTMLInputElement => {
     const input = el("input", `opt-input ${className}`);
     input.value = row[key];
     input.placeholder = placeholder;
@@ -149,9 +180,10 @@ function initStacks(settings: Settings): (next: Settings) => void {
       ...rows.map((row, i) => {
         const item = el("div", "opt-stack");
         const line = el("div", "opt-stack-line");
+        const pattern = field(row, "pattern", "opt-stack-pattern", "URL pattern", "");
         line.append(
           field(row, "name", "opt-stack-name", "Stack name", i === 0 ? STACK_EXAMPLE_NAME : "Name"),
-          field(row, "pattern", "opt-stack-pattern", "URL pattern (regular expression)", i === 0 ? STACK_EXAMPLE_PATTERN : "URL pattern"),
+          matchChoice(row, pattern, i === 0),
           button("Remove", () => {
             rows = rows.filter((r) => r !== row);
             render();
@@ -161,7 +193,7 @@ function initStacks(settings: Settings): (next: Settings) => void {
         const status = el("span", "opt-note opt-stack-status");
         status.setAttribute("aria-live", "polite");
         statuses.push(status);
-        item.append(line, status);
+        item.append(line, pattern, status);
         return item;
       }),
     );
@@ -170,7 +202,7 @@ function initStacks(settings: Settings): (next: Settings) => void {
   };
 
   add.addEventListener("click", () => {
-    rows.push({ name: "", pattern: "" });
+    rows.push({ name: "", pattern: "", match: "prefix" });
     render();
     box.querySelector<HTMLInputElement>(".opt-stack:last-child .opt-stack-name")?.focus();
   });

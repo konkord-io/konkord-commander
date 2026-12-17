@@ -3,16 +3,29 @@ export const MAX_STACK_NAME = 60;
 export const MAX_STACK_PATTERN = 500;
 export const STACK_EXAMPLE_NAME = "Pull requests";
 export const STACK_EXAMPLE_PATTERN = "github\\.com/([^/]+/[^/]+)/pull/";
+export const STACK_EXAMPLE_PREFIX = "github.com/acme/porter/pull/";
+export const STACK_MATCHES = ["prefix", "regex"] as const;
+
+export type StackMatch = (typeof STACK_MATCHES)[number];
 
 export interface StackRule {
   name: string;
   pattern: string;
+  match: StackMatch;
 }
 
 export interface CompiledStackRule {
   name: string;
-  regex: RegExp | null;
+  matcher: ((url: string) => { part?: string } | null) | null;
   error: string | null;
+}
+
+/**
+ * Reduces a URL or the start of one to what "Start of URL" compares:
+ * lower case, without http:// or https:// and without a leading "www.".
+ */
+export function prefixForm(url: string): string {
+  return url.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "");
 }
 
 export type Folded<T> = { kind: "item"; item: T } | { kind: "stack"; key: string; name: string; items: T[] };
@@ -20,7 +33,9 @@ export type Folded<T> = { kind: "item"; item: T } | { kind: "stack"; key: string
 /**
  * Keeps the /history stack rules a short list of named patterns: trims
  * names and patterns, drops rules without a pattern, names a nameless rule
- * "Stack", and drops anything else a stale or hand-edited value might hold.
+ * "Stack", reads a rule without a match type as a regular expression (as
+ * the first stacks were), and drops anything else a stale or hand-edited
+ * value might hold.
  */
 export function normalizeStackRules(value: unknown): StackRule[] {
   if (!Array.isArray(value)) return [];
@@ -29,38 +44,56 @@ export function normalizeStackRules(value: unknown): StackRule[] {
     .map((v) => ({
       name: (typeof v.name === "string" ? v.name.trim().slice(0, MAX_STACK_NAME) : "") || "Stack",
       pattern: typeof v.pattern === "string" ? v.pattern.trim().slice(0, MAX_STACK_PATTERN) : "",
+      match: v.match === "prefix" ? ("prefix" as const) : ("regex" as const),
     }))
     .filter((r) => r.pattern)
     .slice(0, MAX_HISTORY_STACKS);
 }
 
 /**
- * Compiles each stack rule's pattern as a case-insensitive regular
- * expression, keeping the browser's error message for one that does not
- * compile, so the settings page can show it and /history can skip it.
+ * Turns each stack rule into a matcher for URLs. "Start of URL" matches
+ * URLs that begin with the pattern, ignoring case, http(s):// and "www.".
+ * A regular expression matches anywhere, ignoring case, and its first
+ * group, if any, names the stack's part. A rule without a pattern matches
+ * nothing; a regular expression that does not compile keeps the browser's
+ * error message, so the settings page can show it and /history can skip it.
  */
 export function compileStackRules(rules: StackRule[]): CompiledStackRule[] {
   return rules.map((rule) => {
+    const pattern = rule.pattern.trim();
+    if (!pattern) return { name: rule.name, matcher: null, error: null };
+    if (rule.match === "prefix") {
+      const start = prefixForm(pattern);
+      return { name: rule.name, matcher: (url) => (prefixForm(url).startsWith(start) ? {} : null), error: null };
+    }
     try {
-      return { name: rule.name, regex: new RegExp(rule.pattern, "i"), error: null };
+      const regex = new RegExp(pattern, "i");
+      return {
+        name: rule.name,
+        matcher: (url) => {
+          const m = regex.exec(url);
+          return m ? { part: m[1] } : null;
+        },
+        error: null,
+      };
     } catch (e) {
-      return { name: rule.name, regex: null, error: e instanceof Error ? e.message : String(e) };
+      return { name: rule.name, matcher: null, error: e instanceof Error ? e.message : String(e) };
     }
   });
 }
 
 /**
  * Finds the stack a URL belongs to: the first valid rule that matches it.
- * When the rule's pattern has a capture group, each captured value is its
+ * When a regular expression has a capture group, each captured value is its
  * own stack, named after the rule and the value (such as "Pull requests ·
  * acme/porter"). Returns null when no rule matches.
  */
 export function stackOf(url: string, rules: CompiledStackRule[]): { key: string; name: string } | null {
   for (let i = 0; i < rules.length; i++) {
-    const { regex, name } = rules[i];
-    const match = regex?.exec(url);
+    const { matcher, name } = rules[i];
+    const match = matcher?.(url);
     if (!match) continue;
-    const part = match[1];
+    const part = match.part;
     return part ? { key: `${i}:${part.toLowerCase()}`, name: `${name} · ${part}` } : { key: `${i}:`, name };
   }
   return null;

@@ -39,11 +39,18 @@ The **History** tab sets how `/history` sorts what you type for, which pages it 
 - **URL first:** matches in the URL count most, and the shortest URL wins, so sites and repos come before their subpages.
 - **Most recent:** every page that matches all your words, newest visit first.
 
-Under **Stacks**, **Add stack** gives a stack a name and a regular expression. In `/history`, the pages whose URL matches it fold into one row, ignoring case. The row shows the newest page (or, while you type, the best match), the stack's name and how many pages it holds, with card edges beneath it. `↵` or `→` opens the stack right where it is, with its pages indented below. `↵` on a page opens it, and `↵` on the stack's row, or `←` anywhere in it, folds it again.
+Under **Stacks**, **Add stack** gives a stack a name, a way to match and a pattern. You can also make one without leaving the palette: in `/history`, press `⌘K` on a page and pick **Create stack…**. The form starts with the page's URL as the pattern and its host name as the name; shorten the URL to the part the pages share, then press `↵`.
+
+There are two ways to match, both ignoring case:
+
+- **Start of URL** (the default) takes pages whose address begins with the pattern, ignoring `http://`, `https://` and `www.`. `github.com/acme/porter/pull/` gathers the pull requests of one repo.
+- **Regular expression** matches anywhere in the address.
+
+In `/history`, the pages that match fold into one row titled with the stack's name. It says how many pages the stack holds (while you type, how many match) and which page is on top, with card edges beneath it. `↵` or `→` opens the stack right where it is, with its pages indented below. `↵` on a page opens it, and `↵` on the stack's row, or `←` anywhere in it, folds it again.
 
 - Before you type, each day gets its own stacks, so a stack under **Today** only holds pages from today.
 - While you type, the pages that match fold into their stacks the same way.
-- A part of the expression in parentheses makes one stack per value. With `github\.com/([^/]+/[^/]+)/pull/` named "Pull requests", you get "Pull requests · acme/porter" and "Pull requests · acme/api".
+- In a regular expression, a part in parentheses makes one stack per value. With `github\.com/([^/]+/[^/]+)/pull/` named "Pull requests", you get "Pull requests · acme/porter" and "Pull requests · acme/api".
 - A page goes into the first stack it matches, and a stack with only one page shows as a plain page.
 
 Each stack shows how many of your pages from the last 30 days it gathers, or why its expression is not valid. Stacks that are not valid are ignored.

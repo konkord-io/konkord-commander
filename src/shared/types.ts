@@ -1,3 +1,4 @@
+import type { StackMatch } from "./history-stacks";
 import type { CommandInfo } from "./commands";
 import type { Favorite } from "./favorites";
 import type { SettingsTab } from "./settings-tabs";
@@ -50,6 +51,13 @@ export interface BookmarkFormSpec {
   folders: FolderChoice[];
 }
 
+export interface StackFormSpec {
+  title: string;
+  name: string;
+  pattern: string;
+  match: StackMatch;
+}
+
 export interface BookmarkFormValue {
   name: string;
   url: string;
@@ -69,6 +77,7 @@ export interface ActionDef {
   danger?: boolean;
   busyLabel?: string;
   form?: BookmarkFormSpec;
+  stackForm?: StackFormSpec;
   shortcut?: string;
 }
 

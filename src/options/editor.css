@@ -482,13 +482,18 @@ kbd,
 }
 
 .opt-stack-name {
-  flex: 0 0 160px;
+  flex: 1;
   min-width: 0;
 }
 
+.opt-stack-match {
+  flex: none;
+  width: auto;
+}
+
 .opt-stack-pattern {
-  flex: 1;
-  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
   font-family: ui-monospace, "SF Mono", Menlo, monospace;
 }
 

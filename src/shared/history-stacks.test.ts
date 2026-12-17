@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { compileStackRules, foldIntoStacks, normalizeStackRules, stackOf } from "./history-stacks";
 import { normalizeSettings } from "./settings";
 
-const PRS = { name: "Pull requests", pattern: "github\\.com/([^/]+/[^/]+)/pull/" };
-const DOCS = { name: "Docs", pattern: "docs\\.acme\\.test/" };
+const PRS = { name: "Pull requests", pattern: "github\\.com/([^/]+/[^/]+)/pull/", match: "regex" as const };
+const DOCS = { name: "Docs", pattern: "docs\\.acme\\.test/", match: "regex" as const };
 
 type Page = { url: string; day?: string };
 
@@ -30,14 +30,39 @@ describe("stackOf", () => {
   });
 
   it("puts a page in the first rule that matches it", () => {
-    const rules = compileStackRules([{ name: "All acme", pattern: "acme" }, PRS]);
+    const rules = compileStackRules([{ name: "All acme", pattern: "acme", match: "regex" }, PRS]);
     expect(stackOf("https://github.com/acme/porter/pull/1", rules)?.name).toBe("All acme");
   });
 
   it("skips rules that do not compile", () => {
-    const rules = compileStackRules([{ name: "Broken", pattern: "(" }, DOCS]);
+    const rules = compileStackRules([{ name: "Broken", pattern: "(", match: "regex" }, DOCS]);
     expect(rules[0].error).toBeTruthy();
     expect(stackOf("https://docs.acme.test/a", rules)?.name).toBe("Docs");
+  });
+});
+
+describe("Start of URL", () => {
+  const rules = compileStackRules([{ name: "Porter PRs", pattern: "https://github.com/acme/porter/pull/", match: "prefix" }]);
+
+  it("matches URLs that begin with the pattern, ignoring case, scheme and www", () => {
+    expect(stackOf("https://github.com/acme/porter/pull/12", rules)?.name).toBe("Porter PRs");
+    expect(stackOf("http://www.GitHub.com/acme/porter/pull/3/files", rules)?.name).toBe("Porter PRs");
+  });
+
+  it("matches a pattern written without https://", () => {
+    const bare = compileStackRules([{ name: "Porter", pattern: "github.com/acme/porter", match: "prefix" }]);
+    expect(stackOf("https://github.com/acme/porter/issues", bare)?.name).toBe("Porter");
+  });
+
+  it("does not match the pattern in the middle of a URL", () => {
+    expect(stackOf("https://example.test/?u=https://github.com/acme/porter/pull/1", rules)).toBeNull();
+    expect(stackOf("https://github.com/acme/porter/issues/1", rules)).toBeNull();
+  });
+
+  it("takes regex characters literally", () => {
+    const dots = compileStackRules([{ name: "Dots", pattern: "a.b/", match: "prefix" }]);
+    expect(stackOf("https://axb/", dots)).toBeNull();
+    expect(stackOf("https://a.b/x", dots)?.name).toBe("Dots");
   });
 });
 
@@ -102,13 +127,14 @@ describe("normalizeStackRules", () => {
     expect(
       normalizeStackRules([{ name: " PRs ", pattern: " pull/ " }, { name: "", pattern: "docs" }, { name: "Empty", pattern: " " }, "junk", null]),
     ).toEqual([
-      { name: "PRs", pattern: "pull/" },
-      { name: "Stack", pattern: "docs" },
+      { name: "PRs", pattern: "pull/", match: "regex" },
+      { name: "Stack", pattern: "docs", match: "regex" },
     ]);
   });
 
   it("is what settings keep for historyStacks", () => {
     expect(normalizeSettings({ historyStacks: "nope" }).historyStacks).toEqual([]);
     expect(normalizeSettings({ historyStacks: [PRS] }).historyStacks).toEqual([PRS]);
+    expect(normalizeSettings({ historyStacks: [{ name: "A", pattern: "a.test/", match: "prefix" }] }).historyStacks[0].match).toBe("prefix");
   });
 });
