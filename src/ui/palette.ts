@@ -193,7 +193,9 @@ function renderRow(item: ResultItem, index: number, expanded = false): HTMLLIEle
   const li = baseRow(index, "bp-row");
   if (item.inStack) li.classList.add("bp-in-stack");
   let icon: HTMLElement;
-  if (item.glyph) {
+  if (item.stack) {
+    icon = folderIcon(expanded);
+  } else if (item.glyph) {
     icon = el("span", "bp-icon bp-glyph", item.glyph);
     icon.setAttribute("aria-hidden", "true");
   } else {
@@ -233,6 +235,26 @@ function renderRow(item: ResultItem, index: number, expanded = false): HTMLLIEle
     li.append(detail);
   }
   return li;
+}
+
+const FOLDER_PATH = "M3 6.5A1.5 1.5 0 0 1 4.5 5h4l2 2h7A1.5 1.5 0 0 1 19 8.5v8a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 3 16.5z";
+const FOLDER_OPEN_PATH =
+  "M3 16.5v-10A1.5 1.5 0 0 1 4.5 5h4l2 2h6A1.5 1.5 0 0 1 18 8.5V10M3 16.5 5.4 11a1.5 1.5 0 0 1 1.4-1h12.4a1 1 0 0 1 .9 1.4l-2.3 5.6a1.5 1.5 0 0 1-1.4 1H4.5A1.5 1.5 0 0 1 3 16.5z";
+
+/**
+ * Draws the folder icon of a history stack: closed while the stack is
+ * folded, open while its pages are shown.
+ */
+function folderIcon(open: boolean): HTMLElement {
+  const box = el("span", "bp-icon bp-folder-icon");
+  box.setAttribute("aria-hidden", "true");
+  const svg = document.createElementNS(SVG_NS, "svg");
+  svg.setAttribute("viewBox", "0 0 22 22");
+  const path = document.createElementNS(SVG_NS, "path");
+  path.setAttribute("d", open ? FOLDER_OPEN_PATH : FOLDER_PATH);
+  svg.append(path);
+  box.append(svg);
+  return box;
 }
 
 /**

@@ -413,6 +413,26 @@
   color: var(--bp-accent-text);
 }
 
+.bp-folder-icon {
+  display: grid;
+  place-items: center;
+  color: var(--bp-accent-text);
+}
+
+.bp-folder-icon svg {
+  width: 100%;
+  height: 100%;
+  fill: color-mix(in srgb, currentColor 18%, transparent);
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.bp-row[aria-selected="true"] .bp-folder-icon {
+  color: var(--bp-on-accent);
+}
+
 .bp-row[aria-selected="true"] .bp-glyph {
   background: rgba(255, 255, 255, 0.22);
   color: var(--bp-on-accent);
