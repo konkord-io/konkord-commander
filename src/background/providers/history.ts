@@ -6,7 +6,8 @@ import { excludeTest, HISTORY_DAYS, HISTORY_POOL_SIZE } from "../../shared/histo
 import { loadSettings } from "../../shared/settings";
 import type { ActionDef, Provider, ResultItem } from "../../shared/types";
 import { openUrl } from "../open";
-import { bookmarkAction, bookmarkUrl, copyUrlAction, unknownAction, urlRow } from "./rows";
+import { bookmarkPageAction, runBookmarkPageAction } from "./bookmarks";
+import { copyUrlAction, unknownAction, urlRow } from "./rows";
 
 const HISTORY_PROVIDER_ID = "builtin:history";
 const HISTORY_PREFIX = BUILTIN_PREFIXES[1];
@@ -133,23 +134,24 @@ export const historyProvider: Provider = {
   async actions(item): Promise<ActionDef[]> {
     return [
       copyUrlAction(item.id),
-      bookmarkAction("Bookmark page"),
+      await bookmarkPageAction("Bookmark page", item.title, item.id),
       { id: "remove", label: "Remove from history", kind: "run", busyLabel: "Removing…", danger: true },
     ];
   },
 
   /**
-   * Runs a page action: bookmark it under Other bookmarks, or remove every
-   * visit to it from Chrome's history.
+   * Runs a page action: save the bookmark form (adding the page, or
+   * editing its existing bookmark), or remove every visit to it from
+   * Chrome's history. Returns the confirmation to show.
    */
-  async runAction(item, actionId) {
-    if (actionId === "bookmark") {
-      await bookmarkUrl(item.title, item.id);
-    } else if (actionId === "remove") {
+  async runAction(item, actionId, value) {
+    const bookmarked = await runBookmarkPageAction(actionId, value, item.id);
+    if (bookmarked) return bookmarked;
+    if (actionId === "remove") {
       await chrome.history.deleteUrl({ url: item.id });
       dropPool();
-    } else {
-      throw unknownAction(actionId);
+      return "Removed from history";
     }
+    throw unknownAction(actionId);
   },
 };

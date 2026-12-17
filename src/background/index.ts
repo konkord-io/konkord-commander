@@ -156,8 +156,7 @@ async function handleMessage(
     return { actions: await actionsWithFavorite(provider, msg.item, ctx) };
   }
   if (msg.type === "runAction" && msg.actionId === FAVORITE_ACTION_ID) {
-    await toggleFavorite(msg.item);
-    return { ok: true };
+    return { ok: true, message: await toggleFavorite(msg.item) };
   }
   if (msg.type === "runAction") {
     const provider = await getProvider(msg.item.providerId);

@@ -295,8 +295,8 @@ export function createGithubProvider(cmd: CommandConfig): Provider {
     async runAction(item, actionId, _value, mode, ctx) {
       if (actionId === "refresh") {
         await clearRepoCache(cmd.id);
-        await repos();
-        return;
+        const count = (await repos()).filter(shown).length;
+        return count === 1 ? "Repo list updated: 1 repo" : `Repo list updated: ${count} repos`;
       }
       const owner = ownerOf(item);
       if (owner && actionId.startsWith(PAGE_ACTION_PREFIX)) {

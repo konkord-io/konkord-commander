@@ -697,3 +697,7 @@
     transform: scale(0.97) translateY(-4px);
   }
 }
+
+.bp-settings .bp-kbd {
+  margin-left: 6px;
+}

@@ -1,5 +1,5 @@
 import { rankByFields, splitTerms, TITLE_WEIGHT, URL_WEIGHT } from "../../shared/fuzzy";
-import type { Provider, ResultItem } from "../../shared/types";
+import type { ActionDef, Provider, ResultItem } from "../../shared/types";
 import { faviconUrl } from "../../shared/favicon";
 import { canBeFavorite, urlFavoriteKey, urlOfFavoriteKey } from "../../shared/favorites";
 import { editBookmarkForm, newBookmarkForm, parseFormValue, rememberFolder } from "../bookmark-form";
@@ -266,6 +266,72 @@ async function actionRows(providerId: string, tabId: number | undefined): Promis
 }
 
 /**
+ * Names a bookmark folder for a confirmation message, such as "Work".
+ */
+async function folderName(folderId: string): Promise<string> {
+  const [folder] = await chrome.bookmarks.get(folderId);
+  return folder?.title || "Bookmarks";
+}
+
+/**
+ * Adds a bookmark from the bookmark form's value, remembers its folder for
+ * the next one, drops the cache so searches show it, and says where it went.
+ */
+async function addBookmarkFromForm(value: string | undefined): Promise<string> {
+  const form = parseFormValue(value);
+  const url = normalizeUrl(form.url);
+  await chrome.bookmarks.create({ parentId: form.folderId, title: form.name || toDisplayUrl(url), url });
+  await rememberFolder(form.folderId);
+  invalidate();
+  return `Bookmarked in ${await folderName(form.folderId)}`;
+}
+
+/**
+ * Saves an edited bookmark from the bookmark form's value, moving it when
+ * its folder changed, drops the cache so searches show the change, and
+ * says what was saved.
+ */
+async function saveBookmarkFromForm(id: string, value: string | undefined): Promise<string> {
+  const form = parseFormValue(value);
+  const url = normalizeUrl(form.url);
+  await chrome.bookmarks.update(id, { title: form.name || toDisplayUrl(url), url });
+  const [node] = await chrome.bookmarks.get(id);
+  const moved = node.parentId !== form.folderId;
+  if (moved) {
+    await chrome.bookmarks.move(id, { parentId: form.folderId });
+    await rememberFolder(form.folderId);
+  }
+  invalidate();
+  return moved ? `Bookmark saved and moved to ${await folderName(form.folderId)}` : "Bookmark saved";
+}
+
+/**
+ * Builds the ⌘K action that bookmarks a page from another command, such
+ * as /history or /tabs: the bookmark form prefilled with the page's title
+ * and URL, or the edit form when the page is already bookmarked.
+ */
+export async function bookmarkPageAction(label: string, title: string | undefined, url: string): Promise<ActionDef> {
+  const existing = (await getEntries()).find((e) => e.url === url);
+  if (existing) return { id: "editBookmark", label: "Edit bookmark", kind: "form", form: await editBookmarkForm(existing.id) };
+  return { id: "bookmark", label, kind: "form", form: await newBookmarkForm(label, { name: title || toDisplayUrl(url), url }) };
+}
+
+/**
+ * Runs the form behind bookmarkPageAction: adds the new bookmark, or saves
+ * the edited one for the page's URL, and returns the confirmation to show.
+ * Returns null for any other action, so the caller can handle its own.
+ */
+export async function runBookmarkPageAction(actionId: string, value: string | undefined, url: string): Promise<string | null> {
+  if (actionId === "bookmark") return addBookmarkFromForm(value);
+  if (actionId === "editBookmark") {
+    const existing = (await getEntries()).find((e) => e.url === url);
+    if (!existing) throw new Error("This bookmark no longer exists.");
+    return saveBookmarkFromForm(existing.id, value);
+  }
+  return null;
+}
+
+/**
  * Gives the bookmark id a row stands for: its own id, or the bookmark
  * behind an "Edit bookmark for this page" row.
  */
@@ -395,31 +461,19 @@ export function createBookmarksProvider(options: BookmarksProviderOptions): Prov
     /**
      * Applies a form or ⌘K action through Chrome's bookmarks API: adds a
      * bookmark, saves an edited one (moving it when its folder changed),
-     * or deletes one. Remembers the folder a bookmark was added or moved
-     * to, and drops the cache so the next search shows the change.
+     * or deletes one, and returns the confirmation to show. Remembers the
+     * folder a bookmark was added or moved to, and drops the cache so the
+     * next search shows the change.
      */
     async runAction(item, actionId, value) {
-      if (actionId === "add") {
-        const form = parseFormValue(value);
-        const url = normalizeUrl(form.url);
-        await chrome.bookmarks.create({ parentId: form.folderId, title: form.name || toDisplayUrl(url), url });
-        await rememberFolder(form.folderId);
-      } else if (actionId === "edit") {
-        const id = bookmarkIdOf(item);
-        const form = parseFormValue(value);
-        const url = normalizeUrl(form.url);
-        await chrome.bookmarks.update(id, { title: form.name || toDisplayUrl(url), url });
-        const [node] = await chrome.bookmarks.get(id);
-        if (node.parentId !== form.folderId) {
-          await chrome.bookmarks.move(id, { parentId: form.folderId });
-          await rememberFolder(form.folderId);
-        }
-      } else if (actionId === "delete") {
+      if (actionId === "add") return addBookmarkFromForm(value);
+      if (actionId === "edit") return saveBookmarkFromForm(bookmarkIdOf(item), value);
+      if (actionId === "delete") {
         await chrome.bookmarks.remove(bookmarkIdOf(item));
-      } else {
-        throw unknownAction(actionId);
+        invalidate();
+        return `Deleted “${item.title}”`;
       }
-      invalidate();
+      throw unknownAction(actionId);
     },
   };
 }

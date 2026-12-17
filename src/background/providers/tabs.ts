@@ -3,7 +3,8 @@ import { urlOfFavoriteKey, type Favorite } from "../../shared/favorites";
 import { rankByFields, splitTerms, TITLE_WEIGHT, URL_WEIGHT } from "../../shared/fuzzy";
 import type { ActionDef, OpenContext, Provider, ResultItem } from "../../shared/types";
 import { getActiveNormalTab, getTab } from "../open";
-import { bookmarkAction, bookmarkUrl, copyUrlAction, unknownAction, urlRow } from "./rows";
+import { bookmarkPageAction, runBookmarkPageAction } from "./bookmarks";
+import { copyUrlAction, unknownAction, urlRow } from "./rows";
 
 const TABS_PROVIDER_ID = "builtin:tabs";
 const TABS_PREFIX = BUILTIN_PREFIXES[0];
@@ -193,7 +194,7 @@ export const tabsProvider: Provider = {
         danger: true,
       },
       copyUrlAction(tab.url ?? ""),
-      bookmarkAction("Bookmark tab"),
+      ...(tab.url ? [await bookmarkPageAction("Bookmark tab", tab.title, tab.url)] : []),
     ];
     if (tab.windowId !== current) actions.push({ id: "move", label: "Move to this window", kind: "run", busyLabel: "Moving…" });
     return actions;
@@ -201,27 +202,32 @@ export const tabsProvider: Provider = {
 
   /**
    * Runs a tab action: close it, close the other unpinned tabs in its
-   * window, bookmark it under Other bookmarks, or move it into the current
-   * window and switch to it.
+   * window, save the bookmark form (adding the tab's page, or editing its
+   * existing bookmark), or move it into the current window and switch to it.
+   * Returns the confirmation to show.
    */
-  async runAction(item, actionId, _value, _mode, ctx) {
+  async runAction(item, actionId, value, _mode, ctx) {
     const tabId = Number(item.id);
     const tab = await chrome.tabs.get(tabId);
+    const bookmarked = tab.url ? await runBookmarkPageAction(actionId, value, tab.url) : null;
+    if (bookmarked) return bookmarked;
     if (actionId === "close") {
       await chrome.tabs.remove(tabId);
-    } else if (actionId === "closeOthers") {
+      return `Closed “${tab.title || tab.url}”`;
+    }
+    if (actionId === "closeOthers") {
       const others = await chrome.tabs.query({ windowId: tab.windowId, pinned: false });
       const ids = others.map((t) => t.id).filter((id): id is number => id != null && id !== tabId);
       if (ids.length) await chrome.tabs.remove(ids);
-    } else if (actionId === "bookmark") {
-      await bookmarkUrl(tab.title, tab.url);
-    } else if (actionId === "move") {
+      return ids.length === 1 ? "Closed 1 other tab" : `Closed ${ids.length} other tabs`;
+    }
+    if (actionId === "move") {
       const windowId = await currentWindowId(ctx);
       if (windowId == null) throw new Error("No browser window to move the tab to.");
       await chrome.tabs.move(tabId, { windowId, index: -1 });
       await focusTab(tabId);
-    } else {
-      throw unknownAction(actionId);
+      return "Moved to this window";
     }
+    throw unknownAction(actionId);
   },
 };

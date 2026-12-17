@@ -70,10 +70,12 @@ export async function actionsWithFavorite(provider: Provider | undefined, item: 
 }
 
 /**
- * Marks a result as a favorite, or unmarks it when it already is one.
+ * Marks a result as a favorite, or unmarks it when it already is one, and
+ * returns the confirmation to show.
  */
-export async function toggleFavorite(item: ResultItem): Promise<void> {
+export async function toggleFavorite(item: ResultItem): Promise<string> {
   if (!item.favoriteKey) throw new Error("This result cannot be a favorite");
   const on = (await loadFavorites()).some((f) => f.key === item.favoriteKey);
   await setFavorite(item.favoriteKey, item.title, !on);
+  return on ? "Removed from favorites" : "Added to favorites";
 }

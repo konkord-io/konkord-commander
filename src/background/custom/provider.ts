@@ -272,7 +272,8 @@ export function createCustomSourceProvider(cmd: CommandConfig): Provider {
         body: JSON.stringify({ action: action.id, item: item?.id ?? null }),
       });
       const message = (answer as { message?: unknown } | null)?.message;
-      return typeof message === "string" ? message.trim().slice(0, 300) : undefined;
+      const said = typeof message === "string" ? message.trim().slice(0, 300) : "";
+      return said || `${action.label}: done`;
     },
   };
 }

@@ -43,22 +43,6 @@ export function copyUrlAction(url: string): ActionDef {
 }
 
 /**
- * The shared "bookmark this" action; the label says what is being
- * bookmarked ("Bookmark tab", "Bookmark page").
- */
-export function bookmarkAction(label: string): ActionDef {
-  return { id: "bookmark", label, kind: "run", busyLabel: "Bookmarking…" };
-}
-
-/**
- * Bookmarks a page under Other bookmarks, naming it after its URL when it
- * has no title. The shared code behind the bookmark action.
- */
-export async function bookmarkUrl(title: string | undefined, url: string | undefined): Promise<void> {
-  await chrome.bookmarks.create({ title: title || url, url });
-}
-
-/**
  * Builds the error a provider throws for an action id it does not know.
  */
 export function unknownAction(actionId: string): Error {

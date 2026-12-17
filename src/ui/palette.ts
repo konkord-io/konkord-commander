@@ -548,7 +548,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     trimLongDetails(list, items);
     list.hidden = items.length === 0;
     const why = message ?? (emptyText && isEmptyQuery(input.value) ? emptyText : "No matches");
-    setStatus(items.length === 0 ? why : (flashStatus ?? ""));
+    setStatus(items.length === 0 ? (flashStatus ? `${flashStatus}. ${why}` : why) : (flashStatus ?? ""));
     flashStatus = null;
     const keep = reselectId ? items.findIndex((i) => i.id === reselectId) : -1;
     reselectId = null;
@@ -849,8 +849,9 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
 
   /**
    * Saves the bookmark form through the provider and goes back to the
-   * results, or shows what went wrong (such as an invalid URL) under the
-   * form and stays.
+   * results with the provider's confirmation (such as where the bookmark
+   * went), or shows what went wrong (such as an invalid URL) under the form
+   * and stays.
    */
   async function submitForm(): Promise<void> {
     if (view.kind !== "form" || busy || !host.runAction) return;
@@ -858,10 +859,10 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     busy = true;
     setStatus("Saving…");
     try {
-      await host.runAction(item, action.id, JSON.stringify(form.value()));
+      const message = await host.runAction(item, action.id, JSON.stringify(form.value()));
       if (!closed) {
         input.focus({ preventScroll: true });
-        showResults(item.id);
+        showResults(item.id, message || undefined);
       }
     } catch (err) {
       setStatus((err as Error).message, true);
@@ -872,17 +873,18 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
 
   /**
    * Marks or unmarks a result as a favorite (⌘⇧S), then searches again so
-   * it moves in or out of the Favorites group and stays selected.
+   * it moves in or out of the Favorites group and stays selected, and says
+   * which it was.
    */
   async function toggleFavorite(item: ResultItem): Promise<void> {
     if (busy || !host.runAction) return;
     busy = true;
     try {
       if (view.kind === "results") savedQuery = input.value;
-      await host.runAction(item, "favorite");
+      const message = await host.runAction(item, "favorite");
       if (!closed) {
         input.focus({ preventScroll: true });
-        showResults(item.id);
+        showResults(item.id, message || undefined);
       }
     } catch (err) {
       setStatus((err as Error).message, true);
