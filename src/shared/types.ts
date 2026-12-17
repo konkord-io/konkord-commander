@@ -31,6 +31,7 @@ export interface StackInfo {
   count: number;
   items: ResultItem[];
   startOpen?: boolean;
+  color?: string;
 }
 
 export interface OpenContext {

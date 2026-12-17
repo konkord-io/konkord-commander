@@ -103,6 +103,34 @@ export function stackOf(url: string, rules: CompiledStackRule[]): { key: string;
 }
 
 /**
+ * Folds an ordered list by a key, such as the tab group a tab is in: the
+ * entries with the same key gather into one stack, placed where the first
+ * of them was. Entries without a key (null) stay as they are. Unlike
+ * history stacks, a stack of one entry is kept, since a group of one is
+ * still a group.
+ */
+export function foldByKey<T>(entries: T[], keyOf: (entry: T) => string | null): ({ kind: "item"; item: T } | { kind: "stack"; key: string; items: T[] })[] {
+  const out: ({ kind: "item"; item: T } | { kind: "stack"; key: string; items: T[] })[] = [];
+  const stacks = new Map<string, { kind: "stack"; key: string; items: T[] }>();
+  for (const entry of entries) {
+    const key = keyOf(entry);
+    if (key === null) {
+      out.push({ kind: "item", item: entry });
+      continue;
+    }
+    const existing = stacks.get(key);
+    if (existing) {
+      existing.items.push(entry);
+      continue;
+    }
+    const created = { kind: "stack" as const, key, items: [entry] };
+    stacks.set(key, created);
+    out.push(created);
+  }
+  return out;
+}
+
+/**
  * Folds an ordered list of pages into stacks. Pages that match a stack
  * rule join that stack, which takes the place of its first page, so the
  * list keeps its order (newest first, or best match first). Pages in

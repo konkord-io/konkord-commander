@@ -194,7 +194,7 @@ function renderRow(item: ResultItem, index: number, expanded = false): HTMLLIEle
   if (item.inStack) li.classList.add("bp-in-stack");
   let icon: HTMLElement;
   if (item.stack) {
-    icon = folderIcon(expanded);
+    icon = folderIcon(expanded, item.stack.color);
   } else if (item.glyph) {
     icon = el("span", "bp-icon bp-glyph", item.glyph);
     icon.setAttribute("aria-hidden", "true");
@@ -242,11 +242,12 @@ const FOLDER_OPEN_PATH =
   "M3 16.5v-10A1.5 1.5 0 0 1 4.5 5h4l2 2h6A1.5 1.5 0 0 1 18 8.5V10M3 16.5 5.4 11a1.5 1.5 0 0 1 1.4-1h12.4a1 1 0 0 1 .9 1.4l-2.3 5.6a1.5 1.5 0 0 1-1.4 1H4.5A1.5 1.5 0 0 1 3 16.5z";
 
 /**
- * Draws the folder icon of a history stack: closed while the stack is
- * folded, open while its pages are shown.
+ * Draws the folder icon of a stack: closed while the stack is folded, open
+ * while its rows are shown, in the tab group's colour when it has one.
  */
-function folderIcon(open: boolean): HTMLElement {
+function folderIcon(open: boolean, color?: string): HTMLElement {
   const box = el("span", "bp-icon bp-folder-icon");
+  if (color) box.dataset.color = color;
   box.setAttribute("aria-hidden", "true");
   const svg = document.createElementNS(SVG_NS, "svg");
   svg.setAttribute("viewBox", "0 0 22 22");

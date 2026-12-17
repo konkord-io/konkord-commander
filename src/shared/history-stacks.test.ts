@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { compileStackRules, foldIntoStacks, normalizeStackRules, stackOf } from "./history-stacks";
+import { compileStackRules, foldByKey, foldIntoStacks, normalizeStackRules, stackOf } from "./history-stacks";
 import { normalizeSettings } from "./settings";
 
 const PRS = { name: "Pull requests", pattern: "github\\.com/([^/]+/[^/]+)/pull/", match: "regex" as const };
@@ -139,5 +139,21 @@ describe("normalizeStackRules", () => {
     expect(normalizeSettings({ historyStackMode: "sometimes" }).historyStackMode).toBe("always");
     expect(normalizeSettings({ historyStacks: [PRS] }).historyStacks).toEqual([PRS]);
     expect(normalizeSettings({ historyStacks: [{ name: "A", pattern: "a.test/", match: "prefix" }] }).historyStacks[0].match).toBe("prefix");
+  });
+});
+
+describe("foldByKey", () => {
+  it("gathers entries with the same key where the first one was, keeping single ones", () => {
+    const tabs = [
+      { t: "a", g: null },
+      { t: "b", g: "1" },
+      { t: "c", g: "2" },
+      { t: "d", g: "1" },
+    ];
+    expect(foldByKey(tabs, (x) => x.g).map((f) => (f.kind === "item" ? f.item.t : `${f.key}:${f.items.map((x) => x.t).join("")}`))).toEqual([
+      "a",
+      "1:bd",
+      "2:c",
+    ]);
   });
 });

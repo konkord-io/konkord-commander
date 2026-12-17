@@ -1,6 +1,7 @@
 import { BUILTIN_PREFIXES } from "../../shared/commands";
 import { urlOfFavoriteKey, type Favorite } from "../../shared/favorites";
 import { rankByFields, splitTerms, TITLE_WEIGHT, URL_WEIGHT } from "../../shared/fuzzy";
+import { foldByKey } from "../../shared/history-stacks";
 import type { ActionDef, OpenContext, Provider, ResultItem } from "../../shared/types";
 import { getActiveNormalTab, getTab } from "../open";
 import { bookmarkPageAction, runBookmarkPageAction } from "./bookmarks";
@@ -87,28 +88,77 @@ function toItem(tab: chrome.tabs.Tab, detail: string, group: string | undefined,
 }
 
 /**
+ * Reads the title and colour of every tab group, keyed by group id. Returns
+ * an empty map when Chrome cannot tell, so tabs are then listed ungrouped.
+ */
+async function loadTabGroups(): Promise<Map<number, chrome.tabGroups.TabGroup>> {
+  try {
+    return new Map((await chrome.tabGroups.query({})).map((g) => [g.id, g]));
+  } catch {
+    return new Map();
+  }
+}
+
+/**
+ * Gathers the rows of tabs that are in a Chrome tab group into one open
+ * stack per group, placed where its first tab in the list was: a header
+ * with the group's name (or "Unnamed group"), its colour and how many of
+ * its tabs are listed, with the tabs below it. The header can be folded
+ * like a history stack. Tabs outside groups stay as they are.
+ */
+function groupRows(rows: { tab: chrome.tabs.Tab; item: ResultItem }[], groups: Map<number, chrome.tabGroups.TabGroup>, searching: boolean): ResultItem[] {
+  const keyOf = ({ tab }: { tab: chrome.tabs.Tab }): string | null =>
+    tab.groupId !== undefined && tab.groupId >= 0 && groups.has(tab.groupId) ? String(tab.groupId) : null;
+  return foldByKey(rows, keyOf).map((f) => {
+    if (f.kind === "item") return f.item.item;
+    const group = groups.get(Number(f.key));
+    const [top] = f.items;
+    const n = f.items.length;
+    const name = group?.title || "Unnamed group";
+    const count = searching ? (n === 1 ? "1 match" : `${n} matches`) : n === 1 ? "1 tab" : `${n} tabs`;
+    return {
+      ...top.item,
+      id: `group:${f.key}`,
+      title: name,
+      titleMatches: [],
+      subtitle: `Tab group · ${count}`,
+      subtitleMatches: [],
+      detail: undefined,
+      detailMatches: [],
+      favoriteKey: undefined,
+      stack: { name, count: n, items: f.items.map((r) => r.item), startOpen: true, color: group?.color },
+    };
+  });
+}
+
+/**
  * Lists every open tab in normal windows, grouped by window (this window
  * first) with the most recently used tab first and the tab you are on
  * last. Typing ranks all tabs by fuzzy match on title and URL in one list,
- * naming the window on the right.
+ * naming the window on the right. Tabs in a Chrome tab group are shown
+ * together under an open, foldable header for the group.
  */
 async function search(query: string, limit: number, ctx: OpenContext): Promise<ResultItem[]> {
-  const [tabs, currentId] = await Promise.all([chrome.tabs.query({ windowType: "normal" }), currentWindowId(ctx)]);
+  const [tabs, currentId, groups] = await Promise.all([chrome.tabs.query({ windowType: "normal" }), currentWindowId(ctx), loadTabGroups()]);
   const windows = labelWindows(tabs, currentId);
   const currentTab = tabs.find((t) => t.windowId === currentId && t.active)?.id;
   const terms = splitTerms(query);
   if (terms.length === 0) {
-    const order = [...windows.keys()];
-    return tabs
+    const windowOrder = [...windows.keys()];
+    const order = tabs
       .slice()
       .sort((a, b) => {
-        const w = order.indexOf(a.windowId) - order.indexOf(b.windowId);
+        const w = windowOrder.indexOf(a.windowId) - windowOrder.indexOf(b.windowId);
         if (w !== 0) return w;
         if (a.id === currentTab) return 1;
         if (b.id === currentTab) return -1;
         return byLastUsed(a, b);
-      })
-      .map((t) => toItem(t, tabFlags(t, currentTab), windows.get(t.windowId)?.label));
+      });
+    return groupRows(
+      order.map((t) => ({ tab: t, item: toItem(t, tabFlags(t, currentTab), windows.get(t.windowId)?.label) })),
+      groups,
+      false,
+    );
   }
   const ranked = rankByFields(
     tabs,
@@ -119,11 +169,12 @@ async function search(query: string, limit: number, ctx: OpenContext): Promise<R
     ],
     { limit, tieBreak: byLastUsed },
   );
-  return ranked.map(({ item: tab, positions }) => {
+  const rows = ranked.map(({ item: tab, positions }) => {
     const where = windows.get(tab.windowId);
     const detail = [where && !where.current ? where.name : "", tabFlags(tab, currentTab)].filter(Boolean).join(" · ");
-    return toItem(tab, detail, undefined, positions);
+    return { tab, item: toItem(tab, detail, undefined, positions) };
   });
+  return groupRows(rows, groups, true);
 }
 
 /**

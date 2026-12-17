@@ -429,6 +429,16 @@
   stroke-linecap: round;
 }
 
+.bp-folder-icon[data-color="grey"] { color: light-dark(#5f6368, #bdc1c6); }
+.bp-folder-icon[data-color="blue"] { color: light-dark(#1a73e8, #8ab4f8); }
+.bp-folder-icon[data-color="red"] { color: light-dark(#d93025, #f28b82); }
+.bp-folder-icon[data-color="yellow"] { color: light-dark(#e37400, #fdd663); }
+.bp-folder-icon[data-color="green"] { color: light-dark(#188038, #81c995); }
+.bp-folder-icon[data-color="pink"] { color: light-dark(#d01884, #ff8bcb); }
+.bp-folder-icon[data-color="purple"] { color: light-dark(#9334e6, #c58af9); }
+.bp-folder-icon[data-color="cyan"] { color: light-dark(#007b83, #78d9ec); }
+.bp-folder-icon[data-color="orange"] { color: light-dark(#fa903e, #fcad70); }
+
 .bp-row[aria-selected="true"] .bp-folder-icon {
   color: var(--bp-on-accent);
 }
