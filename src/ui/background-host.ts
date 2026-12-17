@@ -14,7 +14,7 @@ export function backgroundHost(
   ctx?: OpenContext,
 ): Required<Pick<PaletteHost, "search" | "open" | "actions" | "runAction" | "commands" | "openSettings">> {
   return {
-    search: (query, seq) => request<SearchResponse>({ type: "search", query, seq, ctx }),
+    search: (query, seq, limit) => request<SearchResponse>({ type: "search", query, seq, limit, ctx }),
     open: async (item, mode) => {
       await request({ type: "open", item, mode, ctx });
     },

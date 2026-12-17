@@ -119,6 +119,7 @@ export interface SearchResponse {
   message?: string;
   card?: InfoCard;
   multiSelect?: boolean;
+  more?: boolean;
   items: ResultItem[];
 }
 
@@ -129,6 +130,7 @@ export interface CommandsResponse {
 export interface SearchResult {
   items: ResultItem[];
   message?: string;
+  more?: boolean;
 }
 
 export interface RunActionResponse {
@@ -141,7 +143,7 @@ export interface ActionsResponse {
 }
 
 export type RequestMessage =
-  | { type: "search"; query: string; seq: number; ctx?: OpenContext }
+  | { type: "search"; query: string; seq: number; limit?: number; ctx?: OpenContext }
   | { type: "open"; item: ResultItem; mode: OpenMode; ctx?: OpenContext }
   | { type: "openOptions"; tab?: SettingsTab }
   | { type: "actions"; item: ResultItem; ctx?: OpenContext }

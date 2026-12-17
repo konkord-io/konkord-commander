@@ -5,7 +5,7 @@ import { rankHistory } from "../../shared/history-rank";
 import { compileExcludes, excludePatternFor, excludeTest, HISTORY_DAYS, HISTORY_POOL_SIZE, MAX_EXCLUDE_LENGTH, MAX_HISTORY_EXCLUDES } from "../../shared/history-filters";
 import { compileStackRules, foldIntoStacks, MAX_HISTORY_STACKS, normalizeStackRules, STACK_FOLD_MIN, stackOf, type Folded, type HistoryStackMode } from "../../shared/history-stacks";
 import { loadSettings, saveSettings } from "../../shared/settings";
-import type { ActionDef, Provider, ResultItem } from "../../shared/types";
+import type { ActionDef, Provider, ResultItem, SearchResult } from "../../shared/types";
 import { openUrl } from "../open";
 import { bookmarkPageAction, runBookmarkPageAction } from "./bookmarks";
 import { copyUrlAction, unknownAction, urlRow } from "./rows";
@@ -19,6 +19,10 @@ const STACK_ID_PREFIX = "stack:";
 const DAY_MS = 86_400_000;
 
 let pool: { at: number; items: Promise<chrome.history.HistoryItem[]> } | null = null;
+let deep: { size: number; items: Promise<chrome.history.HistoryItem[]> } | null = null;
+
+const DEEP_STEP = 5000;
+const OLDER_GROUP = "Older";
 
 /**
  * Loads the most recently visited pages of the last 30 days, newest first.
@@ -50,6 +54,27 @@ export function warmHistory(): void {
  */
 function dropPool(): void {
   pool = null;
+  deep = null;
+}
+
+/**
+ * Loads all of history, newest first, at least `size` pages deep: the
+ * pages you scroll or search into past the last 30 days. Grows in steps of
+ * 5000 pages and is kept up to date like the recent list. Tells whether
+ * Chrome has no more pages than these.
+ */
+async function deepPages(size: number): Promise<{ pages: chrome.history.HistoryItem[]; done: boolean }> {
+  if (!deep || deep.size < size) {
+    const want = Math.max(size, (deep?.size ?? 0) + DEEP_STEP);
+    const items = chrome.history.search({ text: "", startTime: 0, maxResults: want });
+    deep = { size: want, items };
+    items.catch(() => {
+      if (deep?.items === items) deep = null;
+    });
+  }
+  const { size: loaded, items } = deep;
+  const pages = await items;
+  return { pages, done: pages.length < loaded };
 }
 
 /**
@@ -58,6 +83,7 @@ function dropPool(): void {
  */
 function updatePool(change: (pages: chrome.history.HistoryItem[]) => chrome.history.HistoryItem[]): void {
   if (pool) pool.items = pool.items.then(change);
+  if (deep) deep.items = deep.items.then(change);
 }
 
 /**
@@ -242,31 +268,65 @@ async function createStack(value: string | undefined): Promise<string> {
 }
 
 /**
- * Lists recently visited pages grouped by day, newest first; typing ranks
- * the last 30 days of history with the sort strategy chosen in the History
- * settings (Frecency, Best match, URL first or Most recent). Pages whose
- * URL matches one of the History exclude filters are left out, and pages
+ * Lists visited pages grouped by day, newest first; typing ranks the last
+ * 30 days of history with the sort strategy chosen in the History settings
+ * (Frecency, Best match, URL first or Most recent). Pages whose URL
+ * matches one of the History exclude filters are left out, and pages
  * matching a History stack fold into one row per stack (per day, before
  * you type), placed where its first page would be.
+ *
+ * Returns up to `limit` rows and whether there are more, so the palette
+ * can load more as you scroll. Past the last 30 days it loads older
+ * history from Chrome, 5000 pages at a time: before you type, older days
+ * simply follow; while typing, older matches come after every match from
+ * the last 30 days, under an "Older" header.
  */
-async function search(query: string, limit: number): Promise<ResultItem[]> {
-  const [all, settings] = await Promise.all([recentPages(), loadSettings()]);
+async function search(query: string, limit: number): Promise<SearchResult> {
+  const [recent, settings] = await Promise.all([recentPages(), loadSettings()]);
   const excluded = excludeTest(settings.historyExcludes);
   const rules = settings.historyStackMode === "never" ? [] : compileStackRules(settings.historyStacks).filter((r) => r.matcher);
   const own = chrome.runtime.getURL("");
-  const pages = all.filter((p) => p.url && !p.url.startsWith(own) && !excluded(p.url));
+  const keep = (p: chrome.history.HistoryItem): boolean => !!p.url && !p.url.startsWith(own) && !excluded(p.url);
   const terms = splitTerms(query);
   const label = dayLabels(Date.now());
-  const fold = (entries: Entry[], toRow: (e: Entry) => ResultItem): ResultItem[] =>
-    stackRows(foldIntoStacks(entries, (e) => e.page.url ?? "", (e) => e.group, rules), limit, terms.length > 0, settings.historyStackMode, toRow);
+  const fold = (entries: Entry[]): Folded<Entry>[] =>
+    foldIntoStacks(entries, (e) => e.page.url ?? "", (e) => e.group, rules);
+  const rows = (folded: Folded<Entry>[], toRow: (e: Entry) => ResultItem): ResultItem[] =>
+    stackRows(folded, limit, terms.length > 0, settings.historyStackMode, toRow);
+
   if (terms.length === 0) {
-    const shown = rules.length ? pages : pages.slice(0, limit);
-    const entries = shown.map((page) => ({ page, group: label(page.lastVisitTime ?? 0) }));
-    return fold(entries, (e) => toItem(e.page, timeOfDay(e.page.lastVisitTime ?? 0), e.group));
+    const toRow = (e: Entry): ResultItem => toItem(e.page, timeOfDay(e.page.lastVisitTime ?? 0), e.group);
+    const entriesOf = (pages: chrome.history.HistoryItem[]): Entry[] =>
+      pages.filter(keep).map((page) => ({ page, group: label(page.lastVisitTime ?? 0) }));
+    let folded = fold(entriesOf(recent));
+    let done = false;
+    let size = recent.length;
+    while (folded.length <= limit && !done) {
+      size += DEEP_STEP;
+      const result = await deepPages(size);
+      done = result.done;
+      folded = fold(entriesOf(result.pages));
+    }
+    return { items: rows(folded, toRow), more: folded.length > limit || !done };
   }
-  const ranked = rankHistory(pages, terms, settings.historySort, rules.length ? pages.length : limit);
-  const entries = ranked.map(({ item: page, positions }) => ({ page, positions }));
-  return fold(entries, (e) => toItem(e.page, label(e.page.lastVisitTime ?? 0), undefined, e.positions));
+
+  const toRow = (e: Entry): ResultItem => toItem(e.page, label(e.page.lastVisitTime ?? 0), e.group, e.positions);
+  const rank = (pages: chrome.history.HistoryItem[], group?: string): Entry[] =>
+    rankHistory(pages.filter(keep), terms, settings.historySort, pages.length).map(({ item: page, positions }) => ({ page, positions, group }));
+  const recentFolded = fold(rank(recent));
+  if (recentFolded.length > limit) return { items: rows(recentFolded, toRow), more: true };
+  const recentUrls = new Set(recent.map((p) => p.url));
+  let olderFolded: Folded<Entry>[] = [];
+  let done = false;
+  let size = recent.length;
+  while (recentFolded.length + olderFolded.length <= limit && !done) {
+    size += DEEP_STEP;
+    const result = await deepPages(size);
+    done = result.done;
+    olderFolded = fold(rank(result.pages.filter((p) => !recentUrls.has(p.url)), OLDER_GROUP));
+  }
+  const all = [...recentFolded, ...olderFolded];
+  return { items: rows(all, toRow), more: all.length > limit || !done };
 }
 
 /**

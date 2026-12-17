@@ -12,6 +12,7 @@ import { getProvider, listCommands, queryForCommand, resolveQuery } from "./prov
 import { openOptionsPage } from "./options-page";
 
 const RESULT_LIMIT = 50;
+const MAX_RESULT_LIMIT = 20000;
 const WINDOW_HEIGHT = 480;
 const FALLBACK_KEY = "fallbackWindowId";
 const OVERLAY_TABS_KEY = "overlayTabIds";
@@ -183,7 +184,8 @@ async function handleMessage(
         items: [],
       };
     }
-    const { items, message } = await searchWithFavorites(provider, rest, RESULT_LIMIT, ctx);
+    const limit = Math.min(Math.max(Math.floor(msg.limit ?? RESULT_LIMIT), 1), MAX_RESULT_LIMIT);
+    const { items, message, more } = await searchWithFavorites(provider, rest, limit, ctx);
     return {
       seq: msg.seq,
       providerId: provider.id,
@@ -193,6 +195,7 @@ async function handleMessage(
       enterLabel: provider.enterLabel,
       card: provider.card,
       ...(provider.runBulkAction ? { multiSelect: true } : {}),
+      ...(more ? { more: true } : {}),
       items,
       ...(message ? { message } : {}),
     };

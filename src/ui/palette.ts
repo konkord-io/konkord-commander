@@ -13,7 +13,7 @@ export interface PaletteHost {
   variant: "overlay" | "window" | "preview";
   settings: Settings;
   initialQuery?: string;
-  search(query: string, seq: number): Promise<SearchResponse>;
+  search(query: string, seq: number, limit?: number): Promise<SearchResponse>;
   open(item: ResultItem, mode: OpenMode): Promise<void>;
   onClose(): void;
   openSettings?(): void;
@@ -237,6 +237,9 @@ function renderRow(item: ResultItem, index: number, expanded = false): HTMLLIEle
   return li;
 }
 
+const PAGE_SIZE = 50;
+const NEAR_END_PX = 160;
+const NEAR_END_ROWS = 3;
 const FOLDER_PATH = "M3 6.5A1.5 1.5 0 0 1 4.5 5h4l2 2h7A1.5 1.5 0 0 1 19 8.5v8a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 3 16.5z";
 const FOLDER_OPEN_PATH =
   "M3 16.5v-10A1.5 1.5 0 0 1 4.5 5h4l2 2h6A1.5 1.5 0 0 1 18 8.5V10M3 16.5 5.4 11a1.5 1.5 0 0 1 1.4-1h12.4a1 1 0 0 1 .9 1.4l-2.3 5.6a1.5 1.5 0 0 1-1.4 1H4.5A1.5 1.5 0 0 1 3 16.5z";
@@ -507,6 +510,10 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   const foldedStacks = new Set<string>();
   const picked = new Map<string, ResultItem>();
   let multiSelect = false;
+  let pageLimit = PAGE_SIZE;
+  let more = false;
+  let loadingMore = false;
+  let keepScroll = false;
   let selected = 0;
   let seq = 0;
   let closed = false;
@@ -743,7 +750,9 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   }
 
   /**
-   * Moves the selection highlight to a row and scrolls it into view.
+   * Moves the selection highlight to a row and scrolls it into view. In
+   * the results, which can grow as you scroll, it stops at the first and
+   * last row; the shorter lists (actions, commands) wrap around.
    */
   function select(index: number): void {
     const count = rowCount();
@@ -751,7 +760,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
       if (view.kind === "results" && rowKind() !== hintsForRow) setHints("results");
       return;
     }
-    selected = (index + count) % count;
+    selected = view.kind === "results" ? Math.min(Math.max(index, 0), count - 1) : (index + count) % count;
     const rows = list.querySelectorAll<HTMLElement>(".bp-row");
     for (const row of rows) row.removeAttribute("aria-selected");
     const row = rows[selected];
@@ -774,6 +783,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
    * command /ddk") or why the list is empty.
    */
   function renderResults(): void {
+    const top = list.scrollTop;
     list.textContent = "";
     if (card) list.append(renderCard(card));
     let group: string | undefined;
@@ -792,6 +802,8 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     const why = message ?? (emptyText && isEmptyQuery(input.value) ? emptyText : "No matches");
     setStatus(items.length === 0 ? (flashStatus ? `${flashStatus}. ${why}` : why) : (flashStatus ?? ""));
     flashStatus = null;
+    if (keepScroll) list.scrollTop = top;
+    keepScroll = false;
     const keep = reselectId ? items.findIndex((i) => i.id === reselectId) : -1;
     reselectId = null;
     select(keep >= 0 ? keep : 0);
@@ -810,6 +822,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     message = response.message;
     card = response.card;
     multiSelect = !!response.multiSelect;
+    more = !!response.more;
     if (!multiSelect) picked.clear();
     const hintsChanged = enterLabel !== response.enterLabel;
     enterLabel = response.enterLabel;
@@ -828,6 +841,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
    */
   async function runSearch(query = input.value): Promise<void> {
     const mine = ++seq;
+    const limit = pageLimit;
     clearTimeout(loadingTimer);
     loadingTimer = setTimeout(() => {
       if (mine !== seq || view.kind !== "results") return;
@@ -837,7 +851,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
       }, SLOW_LOADING_MS);
     }, LOADING_DELAY_MS);
     try {
-      const response = await host.search(query, mine);
+      const response = await host.search(query, mine, limit);
       if (!closed && response && response.seq === seq) onResults(response);
     } catch (err) {
       if (!closed && mine === seq && view.kind === "results") {
@@ -850,8 +864,34 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
         setStatus((err as Error).message, true);
       }
     } finally {
-      if (mine === seq) clearTimeout(loadingTimer);
+      if (mine === seq) {
+        clearTimeout(loadingTimer);
+        loadingMore = false;
+      }
     }
+  }
+
+  /**
+   * Asks the source for the next page of results when it has more and the
+   * list is scrolled, or the selection moved, near its end. The list keeps
+   * its scroll position and selection while the new rows are added.
+   */
+  function loadMore(): void {
+    if (!more || loadingMore || view.kind !== "results" || closed) return;
+    loadingMore = true;
+    pageLimit += PAGE_SIZE;
+    keepScroll = true;
+    reselectId = items[selected]?.id ?? null;
+    setStatus("Loading more…");
+    void runSearch();
+  }
+
+  /**
+   * Tells whether the result list is scrolled to within a few rows of its
+   * end, or is too short to scroll at all.
+   */
+  function nearEnd(): boolean {
+    return list.scrollTop + list.clientHeight >= list.scrollHeight - NEAR_END_PX;
   }
 
   /**
@@ -911,6 +951,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
    * yet shows the commands, anything else searches.
    */
   function onQueryInput(): void {
+    pageLimit = PAGE_SIZE;
     if (isCommandQuery(input.value) && host.commands) showCommands();
     else if (view.kind === "commands") leaveCommands();
     else void runSearch();
@@ -1285,6 +1326,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
       pick(selected, true);
     } else if (e.key === "ArrowDown" || (ctrlOnly && e.key === "n")) {
       e.preventDefault();
+      if (view.kind === "results" && selected >= items.length - NEAR_END_ROWS) loadMore();
       select(selected + 1);
     } else if (e.key === "ArrowUp" || (ctrlOnly && e.key === "p")) {
       e.preventDefault();
@@ -1314,6 +1356,14 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   });
 
   list.addEventListener("mousedown", (e) => e.preventDefault());
+
+  list.addEventListener("scroll", () => {
+    if (nearEnd()) loadMore();
+  });
+
+  list.addEventListener("wheel", (e) => {
+    if (e.deltaY > 0 && nearEnd()) loadMore();
+  });
 
   list.addEventListener("click", (e) => {
     const row = (e.target as HTMLElement).closest<HTMLElement>(".bp-row");
