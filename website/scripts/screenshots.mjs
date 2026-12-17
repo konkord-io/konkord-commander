@@ -261,6 +261,33 @@ async function shootPromoTile(ctx) {
 }
 
 /**
+ * Renders the store's 1400 × 560 marquee tile, used if the item is picked
+ * for the homepage carousel: logo beside the name and the ⌘⇧K keys on the
+ * same dark background and coral glow as the small tile.
+ */
+async function shootMarquee(ctx) {
+  const logo = readFileSync(join(ROOT, "branding/logo.png")).toString("base64");
+  const page = await ctx.newPage();
+  await page.setViewportSize({ width: 1400, height: 560 });
+  await page.setContent(`<!doctype html><meta charset="utf-8"><style>
+    html,body{margin:0;width:1400px;height:560px;overflow:hidden}
+    body{display:flex;align-items:center;justify-content:center;gap:64px;
+      background:radial-gradient(ellipse 55% 75% at 50% 50%,rgba(204,90,54,.40),transparent 72%),#0d0d10;
+      font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",system-ui,sans-serif;color:#f4efeb}
+    img{width:220px;height:220px;border-radius:50px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+    .text{display:flex;flex-direction:column;gap:30px}
+    h1{margin:0;font-size:84px;font-weight:700;letter-spacing:-.025em}
+    .keys{display:flex;gap:14px}
+    kbd{display:flex;align-items:center;justify-content:center;min-width:72px;height:72px;padding:0 16px;box-sizing:border-box;
+      font-weight:600;font-size:36px;font-family:inherit;color:#f4efeb;border:2px solid rgba(255,255,255,.18);border-bottom-width:5px;
+      border-radius:16px;background:linear-gradient(180deg,rgba(255,255,255,.1),rgba(255,255,255,.03))}
+  </style><img src="data:image/png;base64,${logo}"><div class="text"><h1>Konkord Commander</h1><div class="keys"><kbd>⌘</kbd><kbd>⇧</kbd><kbd>K</kbd></div></div>`);
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: join(STORE_OUT, "marquee-1400x560.jpg"), type: "jpeg", quality: 95 });
+  await page.close();
+}
+
+/**
  * Shows the settings preview in four accent colours and lays the four
  * captures out as one 2 × 2 image.
  */
@@ -316,6 +343,7 @@ async function main() {
     if (STORE) {
       await shootStore(ctx, sw);
       await shootPromoTile(ctx);
+      await shootMarquee(ctx);
     }
     else await shoot(ctx, sw);
     console.log(`Screenshots saved to ${STORE ? STORE_OUT : OUT}`);
