@@ -786,16 +786,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     const top = list.scrollTop;
     list.textContent = "";
     if (card) list.append(renderCard(card));
-    let group: string | undefined;
-    items.forEach((item, i) => {
-      if (item.group && item.group !== group) {
-        const header = el("li", "bp-group", item.group);
-        header.setAttribute("role", "presentation");
-        list.append(header);
-      }
-      group = item.group;
-      list.append(renderRow(item, i, isOpen(item)));
-    });
+    appendRows(0);
     trimLongDetails(list, items);
     if (picked.size > 0) syncPicks();
     list.hidden = items.length === 0;
@@ -810,10 +801,49 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   }
 
   /**
+   * Adds the result rows from index `from` on to the end of the list, with
+   * a group header wherever the group changes.
+   */
+  function appendRows(from: number): void {
+    let group = from > 0 ? items[from - 1]?.group : undefined;
+    for (let i = from; i < items.length; i++) {
+      const item = items[i];
+      if (item.group && item.group !== group) {
+        const header = el("li", "bp-group", item.group);
+        header.setAttribute("role", "presentation");
+        list.append(header);
+      }
+      group = item.group;
+      list.append(renderRow(item, i, isOpen(item)));
+    }
+  }
+
+  /**
+   * Describes what a result row shows, to tell whether a row already drawn
+   * can stay as it is when more results arrive.
+   */
+  function rowKey(item: ResultItem): string {
+    return [item.id, item.title, item.subtitle, item.detail ?? "", item.favorite ? 1 : 0, item.stack?.count ?? "", isOpen(item) ? 1 : 0, item.group ?? ""].join("\u0000");
+  }
+
+  /**
+   * Shows or hides a quiet "Loading more…" row at the end of the results.
+   */
+  function showLoadingRow(on: boolean): void {
+    list.querySelector(".bp-more")?.remove();
+    if (!on) return;
+    const row = el("li", "bp-more", "Loading more…");
+    row.setAttribute("role", "presentation");
+    list.append(row);
+  }
+
+  /**
    * Stores a fresh search response and draws it if the results view is
-   * still showing.
+   * still showing. When it only adds rows after the ones already shown, as
+   * loading more does, just the new rows are added, so nothing flickers.
    */
   function onResults(response: SearchResponse): void {
+    const before = items;
     foldedItems = response.items;
     items = withExpandedStacks();
     providerLabel = response.providerLabel;
@@ -830,7 +860,18 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     if (hintsChanged) setHints("results");
     scope.textContent = providerLabel;
     syncFocusHint();
-    renderResults();
+    const appended =
+      keepScroll && before.length > 0 && items.length >= before.length && before.every((item, i) => rowKey(item) === rowKey(items[i]));
+    if (!appended) {
+      renderResults();
+      return;
+    }
+    keepScroll = false;
+    reselectId = null;
+    showLoadingRow(false);
+    appendRows(before.length);
+    trimLongDetails(list, items);
+    if (picked.size > 0) syncPicks();
   }
 
   /**
@@ -844,7 +885,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     const limit = pageLimit;
     clearTimeout(loadingTimer);
     loadingTimer = setTimeout(() => {
-      if (mine !== seq || view.kind !== "results") return;
+      if (mine !== seq || view.kind !== "results" || loadingMore) return;
       setStatus("Loading…");
       loadingTimer = setTimeout(() => {
         if (mine === seq && view.kind === "results") setStatus(SLOW_LOADING_TEXT);
@@ -866,6 +907,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     } finally {
       if (mine === seq) {
         clearTimeout(loadingTimer);
+        if (loadingMore) showLoadingRow(false);
         loadingMore = false;
       }
     }
@@ -882,7 +924,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     pageLimit += PAGE_SIZE;
     keepScroll = true;
     reselectId = items[selected]?.id ?? null;
-    setStatus("Loading more…");
+    showLoadingRow(true);
     void runSearch();
   }
 

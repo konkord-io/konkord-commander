@@ -626,6 +626,13 @@
   color: var(--bp-on-accent);
 }
 
+.bp-more {
+  padding: 10px 12px 12px;
+  font-size: var(--bp-sub-size);
+  color: var(--bp-text-3);
+  text-align: center;
+}
+
 .bp-stack {
   position: relative;
   margin-bottom: 8px;
