@@ -16,6 +16,8 @@ Konkord Commander has no account, no server of its own and no analytics. Nothing
 
 Your data is not sold, not used for unrelated purposes, and not used to decide creditworthiness.
 
+Konkord Commander's use of the data it handles complies with the [Chrome Web Store User Data Policy](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq), including the [Limited Use](https://developer.chrome.com/docs/webstore/program-policies/limited-use) requirements.
+
 ## Permissions
 
 | Permission | Why |
