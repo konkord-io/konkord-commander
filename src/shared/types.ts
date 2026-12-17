@@ -24,6 +24,7 @@ export interface ResultItem {
   favorite?: boolean;
   stack?: StackInfo;
   inStack?: string;
+  bulk?: ResultItem[];
 }
 
 export interface StackInfo {
@@ -104,6 +105,8 @@ export interface Provider {
   actions?(item: ResultItem, ctx: OpenContext): Promise<ActionDef[]>;
   runAction?(item: ResultItem, actionId: string, value: string | undefined, mode: OpenMode | undefined, ctx: OpenContext): Promise<string | void>;
   favorites?(favorites: Favorite[], limit: number, ctx: OpenContext): Promise<ResultItem[]>;
+  bulkActions?(items: ResultItem[], ctx: OpenContext): Promise<ActionDef[]>;
+  runBulkAction?(items: ResultItem[], actionId: string, ctx: OpenContext): Promise<string | void>;
 }
 
 export interface SearchResponse {
@@ -115,6 +118,7 @@ export interface SearchResponse {
   enterLabel?: string;
   message?: string;
   card?: InfoCard;
+  multiSelect?: boolean;
   items: ResultItem[];
 }
 

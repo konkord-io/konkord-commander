@@ -617,6 +617,29 @@
   color: rgba(255, 255, 255, 0.78);
 }
 
+.bp-row.bp-picked:not([aria-selected="true"]) {
+  background: color-mix(in srgb, var(--bp-accent) 16%, transparent);
+}
+
+.bp-row.bp-picked {
+  position: relative;
+  padding-left: 22px;
+}
+
+.bp-check {
+  position: absolute;
+  left: 8px;
+  top: 50%;
+  translate: 0 -50%;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--bp-accent-text);
+}
+
+.bp-row[aria-selected="true"] .bp-check {
+  color: var(--bp-on-accent);
+}
+
 .bp-stack {
   position: relative;
   margin-bottom: 8px;

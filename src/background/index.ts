@@ -5,7 +5,7 @@ import { loadSettings, PALETTE_WIDTH_PX } from "../shared/settings";
 import { clearRepoCache } from "./github/repos";
 import { CHROME_COMMANDS } from "./chrome-commands";
 import { startDevReload } from "./dev-reload";
-import { actionsWithFavorite, FAVORITE_ACTION_ID, searchWithFavorites, toggleFavorite } from "./favorites";
+import { actionsWithFavorite, bulkActionsFor, FAVORITE_ACTION_ID, runBulkActionFor, searchWithFavorites, toggleFavorite } from "./favorites";
 import { watchBookmarks } from "./providers/bookmarks";
 import { warmHistory, watchHistory } from "./providers/history";
 import { getProvider, listCommands, queryForCommand, resolveQuery } from "./providers/index";
@@ -134,7 +134,7 @@ async function lockLocalStorage(): Promise<void> {
  * Handles one message from the overlay or the fallback window: runs a search
  * through the provider the query routes to, opens a chosen result, lists or
  * runs a result's ⌘K actions (with favorites first and marking favorites
- * handled here for every provider), lists the configured "/" commands, or opens
+ * handled here for every provider, also for several picked results at once), lists the configured "/" commands, or opens
  * the options page (content scripts cannot do that themselves).
  */
 async function handleMessage(
@@ -155,7 +155,12 @@ async function handleMessage(
   }
   if (msg.type === "actions") {
     const provider = await getProvider(msg.item.providerId);
+    if (msg.item.bulk) return { actions: await bulkActionsFor(provider, msg.item.bulk, ctx) };
     return { actions: await actionsWithFavorite(provider, msg.item, ctx) };
+  }
+  if (msg.type === "runAction" && msg.item.bulk) {
+    const provider = await getProvider(msg.item.providerId);
+    return { ok: true, message: await runBulkActionFor(provider, msg.item.bulk, msg.actionId, ctx) };
   }
   if (msg.type === "runAction" && msg.actionId === FAVORITE_ACTION_ID) {
     return { ok: true, message: await toggleFavorite(msg.item) };
@@ -187,6 +192,7 @@ async function handleMessage(
       emptyText: provider.emptyText,
       enterLabel: provider.enterLabel,
       card: provider.card,
+      ...(provider.runBulkAction ? { multiSelect: true } : {}),
       items,
       ...(message ? { message } : {}),
     };

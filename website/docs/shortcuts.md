@@ -24,6 +24,7 @@ Change these at `chrome://extensions/shortcuts`. They take priority over a page'
 | `↵` | Open, as set in **Open with ↵** |
 | `⌘↵` | Open in the same tab or a new tab, whichever `↵` does not |
 | `⇧↵` | Open in a new window |
+| `⇧↑` / `⇧↓`, `⌘`-click, `⇧`-click in `/history` | Pick several pages; `⌘K` then acts on all of them |
 | `↵` / `→` on a history stack | Open the stack in place; `↵` on its row or `←` inside it folds it again |
 | `⌘K` | Actions for the selected result |
 | `⌘⇧S` | Add to or remove from favorites |

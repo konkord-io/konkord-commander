@@ -505,6 +505,8 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   let foldedItems: ResultItem[] = [];
   const expandedStacks = new Set<string>();
   const foldedStacks = new Set<string>();
+  const picked = new Map<string, ResultItem>();
+  let multiSelect = false;
   let selected = 0;
   let seq = 0;
   let closed = false;
@@ -536,6 +538,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
    */
   function rowKind(): string {
     const item = view.kind === "results" ? items[selected] : undefined;
+    if (view.kind === "results" && picked.size > 0) return `picked:${picked.size}`;
     if (item?.actionId) return "action";
     if (item?.stack) return isOpen(item) ? "stack-open" : "stack";
     return "";
@@ -549,6 +552,85 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   function isOpen(item: ResultItem): boolean {
     if (!item.stack) return false;
     return item.stack.startOpen ? !foldedStacks.has(item.id) : expandedStacks.has(item.id);
+  }
+
+  /**
+   * Lists the pages a row stands for when picked: the row itself, or every
+   * page of a stack.
+   */
+  function pagesOf(item: ResultItem): ResultItem[] {
+    return item.stack ? item.stack.items : [item];
+  }
+
+  /**
+   * Tells whether a row is picked: a page that is, or a stack whose pages
+   * all are.
+   */
+  function isPicked(item: ResultItem): boolean {
+    return pagesOf(item).every((p) => picked.has(p.id));
+  }
+
+  /**
+   * Picks or unpicks the row at index (a stack picks all its pages), when
+   * the source lets you pick several results, and redraws the marks.
+   */
+  function pick(index: number, on?: boolean): void {
+    const item = items[index];
+    if (!multiSelect || view.kind !== "results" || !item || item.actionId) return;
+    const next = on ?? !isPicked(item);
+    for (const page of pagesOf(item)) {
+      if (next) picked.set(page.id, page);
+      else picked.delete(page.id);
+    }
+    syncPicks();
+  }
+
+  /**
+   * Picks every row from the selected one to index, for ⇧click.
+   */
+  function pickRange(index: number): void {
+    const [from, to] = selected <= index ? [selected, index] : [index, selected];
+    for (let i = from; i <= to; i++) pick(i, true);
+  }
+
+  /**
+   * Forgets the picked results.
+   */
+  function clearPicks(): void {
+    if (picked.size === 0) return;
+    picked.clear();
+    syncPicks();
+  }
+
+  /**
+   * Marks the picked rows in the list and updates the footer hints.
+   */
+  function syncPicks(): void {
+    for (const row of list.querySelectorAll<HTMLElement>(".bp-row")) {
+      const item = items[Number(row.dataset.index)];
+      const on = !!item && picked.size > 0 && isPicked(item);
+      row.classList.toggle("bp-picked", on);
+      row.setAttribute("aria-checked", String(on));
+      const check = row.querySelector(".bp-check");
+      if (on && !check) {
+        const mark = el("span", "bp-check", "✓");
+        mark.setAttribute("aria-hidden", "true");
+        row.append(mark);
+      } else if (!on) {
+        check?.remove();
+      }
+    }
+    if (view.kind === "results") setHints("results");
+  }
+
+  /**
+   * Wraps the picked pages into one result for the ⌘K menu, so the actions
+   * view, confirmations and messages work for several pages like for one.
+   */
+  function bulkItem(): ResultItem {
+    const pages = [...picked.values()];
+    const title = pages.length === 1 ? "1 page" : `${pages.length} pages`;
+    return { id: "bulk", providerId: pages[0].providerId, title, subtitle: "", titleMatches: [], subtitleMatches: [], detailMatches: [], bulk: pages };
   }
 
   /**
@@ -608,7 +690,9 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   function setHints(kind: View["kind"], confirmHint = "Confirm"): void {
     hintsBox.textContent = "";
     hintsForRow = rowKind();
-    const results: [string, string][] = hintsForRow === "action"
+    const results: [string, string][] = picked.size > 0 && kind === "results"
+      ? [[`${MOD_LABEL}K`, `Actions for ${picked.size} ${picked.size === 1 ? "page" : "pages"}`], ["⇧↑↓", "Pick more"], ["esc", "Clear selection"]]
+      : hintsForRow === "action"
       ? [["↵", "Open"], ["esc", "Close"]]
       : hintsForRow === "stack"
         ? [["↵", "Expand stack"], ["esc", "Close"]]
@@ -711,6 +795,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
       list.append(renderRow(item, i, isOpen(item)));
     });
     trimLongDetails(list, items);
+    if (picked.size > 0) syncPicks();
     list.hidden = items.length === 0;
     const why = message ?? (emptyText && isEmptyQuery(input.value) ? emptyText : "No matches");
     setStatus(items.length === 0 ? (flashStatus ? `${flashStatus}. ${why}` : why) : (flashStatus ?? ""));
@@ -732,6 +817,8 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     emptyText = response.emptyText;
     message = response.message;
     card = response.card;
+    multiSelect = !!response.multiSelect;
+    if (!multiSelect) picked.clear();
     const hintsChanged = enterLabel !== response.enterLabel;
     enterLabel = response.enterLabel;
     if (view.kind !== "results") return;
@@ -922,6 +1009,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
       setStatus(action.busyLabel ?? "Working…");
       try {
         const message = await host.runAction(item, action.id);
+        if (item.bulk) picked.clear();
         if (!closed) showResults(item.id, message || undefined);
       } catch (err) {
         setStatus((err as Error).message, true);
@@ -1090,6 +1178,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     busy = true;
     try {
       const message = await host.runAction(item, action.id, view.kind === "prompt" ? input.value : undefined);
+      if (item.bulk) picked.clear();
       if (!closed) showResults(action.removesItem ? undefined : item.id, message || undefined);
     } catch (err) {
       setStatus((err as Error).message, true);
@@ -1104,6 +1193,10 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
    * from the actions list to the results, and from the results it closes.
    */
   function back(): void {
+    if (view.kind === "results" && picked.size > 0) {
+      clearPicks();
+      return;
+    }
     if (view.kind === "prompt" || view.kind === "confirm") {
       if (view.actions) void showActions(view.item, view.actions);
       else showResults(view.item.id);
@@ -1163,6 +1256,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   }
 
   input.addEventListener("input", () => {
+    if (view.kind === "results") clearPicks();
     if (view.kind === "results" || view.kind === "commands") onQueryInput();
     else if (view.kind === "actions") renderActions();
     else if (view.kind === "prompt") setStatus("");
@@ -1189,8 +1283,14 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
       cycleRowLayout();
     } else if (isActionsChord(e) && live) {
       e.preventDefault();
-      if (view.kind === "results" && items[selected] && !onActionRow() && !items[selected].stack) void showActions(items[selected]);
+      if (view.kind === "results" && picked.size > 0) void showActions(bulkItem());
+      else if (view.kind === "results" && items[selected] && !onActionRow() && !items[selected].stack) void showActions(items[selected]);
       else if (view.kind === "actions") showResults(view.item.id);
+    } else if ((e.key === "ArrowDown" || e.key === "ArrowUp") && e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey && multiSelect && view.kind === "results") {
+      e.preventDefault();
+      pick(selected, true);
+      select(selected + (e.key === "ArrowDown" ? 1 : -1));
+      pick(selected, true);
     } else if (e.key === "ArrowDown" || (ctrlOnly && e.key === "n")) {
       e.preventDefault();
       select(selected + 1);
@@ -1225,7 +1325,17 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
 
   list.addEventListener("click", (e) => {
     const row = (e.target as HTMLElement).closest<HTMLElement>(".bp-row");
-    if (row) activate(Number(row.dataset.index), e);
+    if (!row) return;
+    const index = Number(row.dataset.index);
+    if (multiSelect && view.kind === "results" && (IS_MAC ? e.metaKey : e.ctrlKey) && !e.shiftKey) {
+      pick(index);
+      select(index);
+    } else if (multiSelect && view.kind === "results" && e.shiftKey && !e.metaKey && !e.ctrlKey) {
+      pickRange(index);
+      select(index);
+    } else {
+      activate(index, e);
+    }
   });
 
   list.addEventListener("auxclick", (e) => {

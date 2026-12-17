@@ -71,6 +71,16 @@ export async function setFavorite(key: string, title: string, on: boolean): Prom
 }
 
 /**
+ * Marks or unmarks several favorites in one write to storage, such as the
+ * pages picked in /history.
+ */
+export async function setFavorites(entries: { key: string; title: string }[], on: boolean): Promise<void> {
+  if (entries.length === 0) return;
+  if (on) await chrome.storage.sync.set(Object.fromEntries(entries.map((e, i) => [KEY_PREFIX + e.key, { title: e.title, at: Date.now() + i }])));
+  else await chrome.storage.sync.remove(entries.map((e) => KEY_PREFIX + e.key));
+}
+
+/**
  * Replaces all favorites with the given ones, such as from an imported
  * settings file.
  */

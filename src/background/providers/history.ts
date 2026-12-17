@@ -80,8 +80,16 @@ function onVisited(page: chrome.history.HistoryItem): void {
  */
 function onVisitRemoved(removed: chrome.history.RemovedResult): void {
   if (removed.allHistory) return dropPool();
-  const urls = new Set(removed.urls ?? []);
-  updatePool((pages) => pages.filter((p) => !urls.has(p.url ?? "")));
+  forgetPages(removed.urls ?? []);
+}
+
+/**
+ * Takes pages out of the cached list right away, so a search run just
+ * after removing them no longer lists them.
+ */
+function forgetPages(urls: string[]): void {
+  const gone = new Set(urls);
+  updatePool((pages) => pages.filter((p) => !gone.has(p.url ?? "")));
 }
 
 /**
@@ -331,6 +339,28 @@ export const historyProvider: Provider = {
   },
 
   /**
+   * Lists the ⌘K action for several picked pages: removing them all from
+   * Chrome's history, after a confirmation.
+   */
+  async bulkActions(items): Promise<ActionDef[]> {
+    const n = items.length;
+    const label = `Remove ${n === 1 ? "1 page" : `${n} pages`} from history`;
+    return [{ id: "remove", label, kind: "confirm", confirmLabel: label, danger: true, removesItem: true }];
+  },
+
+  /**
+   * Removes every visit to the picked pages from Chrome's history and says
+   * how many were removed.
+   */
+  async runBulkAction(items, actionId) {
+    if (actionId !== "remove") throw unknownAction(actionId);
+    const urls = [...new Set(items.map((i) => i.id))];
+    await Promise.all(urls.map((url) => chrome.history.deleteUrl({ url })));
+    forgetPages(urls);
+    return `Removed ${urls.length === 1 ? "1 page" : `${urls.length} pages`} from history`;
+  },
+
+  /**
    * Runs a page action: save the bookmark form (adding the page, or
    * editing its existing bookmark), create a stack from the Create stack
    * form, hide pages like it with an exclude filter, or remove every visit
@@ -343,7 +373,7 @@ export const historyProvider: Provider = {
     if (actionId === "exclude") return addExclude(value);
     if (actionId === "remove") {
       await chrome.history.deleteUrl({ url: item.id });
-      dropPool();
+      forgetPages([item.id]);
       return "Removed from history";
     }
     throw unknownAction(actionId);
