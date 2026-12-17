@@ -133,8 +133,7 @@ function groupRows(rows: { tab: chrome.tabs.Tab; item: ResultItem }[], groups: M
 
 /**
  * Lists every open tab in normal windows, grouped by window (this window
- * first) with the most recently used tab first and the tab you are on
- * last. Typing ranks all tabs by fuzzy match on title and URL in one list,
+ * first), in the order of the window's tab bar. Typing ranks all tabs by fuzzy match on title and URL in one list,
  * naming the window on the right. Tabs in a Chrome tab group are shown
  * together under an open, foldable header for the group.
  */
@@ -149,10 +148,7 @@ async function search(query: string, limit: number, ctx: OpenContext): Promise<R
       .slice()
       .sort((a, b) => {
         const w = windowOrder.indexOf(a.windowId) - windowOrder.indexOf(b.windowId);
-        if (w !== 0) return w;
-        if (a.id === currentTab) return 1;
-        if (b.id === currentTab) return -1;
-        return byLastUsed(a, b);
+        return w !== 0 ? w : a.index - b.index;
       });
     return groupRows(
       order.map((t) => ({ tab: t, item: toItem(t, tabFlags(t, currentTab), windows.get(t.windowId)?.label) })),
