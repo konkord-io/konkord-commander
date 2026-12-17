@@ -91,9 +91,10 @@ function pages(n: number): string {
 }
 
 /**
- * Lists the ⌘K actions for several picked results: Add to favorites for
- * those that are not favorites yet, Remove from favorites for those that
- * are, then the provider's own bulk actions (such as Remove from history).
+ * Lists the ⌘K actions for several picked results: the provider's own bulk
+ * actions first (such as Remove from history, which asks to confirm), then
+ * Add to favorites for those that are not favorites yet and Remove from
+ * favorites for those that are.
  */
 export async function bulkActionsFor(provider: Provider | undefined, items: ResultItem[], ctx: OpenContext): Promise<ActionDef[]> {
   const keys = new Set((await loadFavorites()).map((f) => f.key));
@@ -102,7 +103,7 @@ export async function bulkActionsFor(provider: Provider | undefined, items: Resu
   const actions: ActionDef[] = [];
   if (can.length > on) actions.push({ id: BULK_ADD_ID, label: `Add ${pages(can.length - on)} to favorites`, kind: "run", busyLabel: "Adding…" });
   if (on > 0) actions.push({ id: BULK_REMOVE_ID, label: `Remove ${pages(on)} from favorites`, kind: "run", busyLabel: "Removing…" });
-  return [...actions, ...((await provider?.bulkActions?.(items, ctx)) ?? [])];
+  return [...((await provider?.bulkActions?.(items, ctx)) ?? []), ...actions];
 }
 
 /**
