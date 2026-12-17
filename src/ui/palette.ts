@@ -340,12 +340,15 @@ function isLayoutChord(e: KeyboardEvent): boolean {
 
 /**
  * Tells whether a key event is the platform's ⌘; / Ctrl+; chord that opens
- * the settings page. Shift is allowed, since ";" is Shift+, on keyboards
- * such as the Norwegian one.
+ * the settings page. With ⌘ held, Chrome on macOS often reports the
+ * unshifted character, so besides ";" it takes the ; key itself (with or
+ * without Shift, which gives ":" on a US keyboard) and Shift with the comma
+ * key, which is how ";" is typed on keyboards such as the Norwegian one.
  */
 function isSettingsChord(e: KeyboardEvent): boolean {
   const mod = IS_MAC ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey;
-  return mod && !e.altKey && e.key === ";";
+  if (!mod || e.altKey) return false;
+  return e.key === ";" || e.code === "Semicolon" || (e.shiftKey && (e.key === "," || e.code === "Comma"));
 }
 
 /**
