@@ -66,7 +66,7 @@ Each stack shows how many of your pages from the last 30 days it gathers, or why
 
 Under **Exclude pages**, write one regular expression per line; a page is left out when its URL matches any of them, ignoring case. For example, `github\.com/[^/]+/[^/]+/pull/` hides GitHub pull requests but keeps the repos and their pull request lists.
 
-You can also add a filter from the palette: in `/history`, press `⌘K` on a page and pick **Hide pages like this…**. The form starts with the page's address written as a regular expression and shows the page's URL with the part the pattern covers in green, updated as you type; when the pattern no longer matches the page, the URL turns orange with a warning under it. Below it are examples for that page (this exact page, everything under one of its paths, the whole site) and common ones; `↑`/`↓` or a click puts one in the field. Press `↵` to save.
+You can also add a filter from the palette: in `/history`, press `⌘K` on a page and pick **Hide pages like this…**. The form starts with the page's address written as a regular expression and shows the page's URL with the part the pattern covers in green, updated as you type; when the pattern no longer matches the page, the URL turns orange with a warning under it. Below it are examples for that page (this exact page, everything under one of its paths, the whole site, and common patterns that match it, such as GitHub pull requests); `↑`/`↓` or a click puts one in the field. Press `↵` to save.
 
 Common patterns:
 

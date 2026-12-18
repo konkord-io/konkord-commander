@@ -37,6 +37,13 @@ describe("excludeExamples", () => {
     expect(examples.map((e) => e.label)).toContain("GitHub pull requests");
   });
 
+  it("leaves out common patterns that do not match the page", () => {
+    const labels = excludeExamples("https://acme.cloudflareaccess.com/cdn-cgi/access/refresh-identity?success=true").map((e) => e.label);
+    expect(labels).toContain("Any address with a query string");
+    expect(labels).not.toContain("GitHub pull requests");
+    expect(labels).not.toContain("Local development");
+  });
+
   it("offers the whole domain for a subdomain", () => {
     const labels = excludeExamples("https://accounts.google.no/accounts/SetSID?ssdc=1").map((e) => e.label);
     expect(labels).toContain("Everything on accounts.google.no");

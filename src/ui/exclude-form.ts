@@ -54,7 +54,9 @@ function escapeRegex(text: string): string {
  * Suggests exclude patterns for a page, broadest last: the exact page,
  * the page with any query, everything under each of its parent paths (up
  * to three), everything on its site, and the site with all its
- * subdomains, followed by common patterns that are not about this page.
+ * subdomains, followed by the common patterns that match this page (such
+ * as GitHub pull requests on a pull request). Common patterns that do not
+ * match the page are left out.
  */
 export function excludeExamples(url: string): ExcludeExample[] {
   const out: ExcludeExample[] = [];
@@ -83,7 +85,11 @@ export function excludeExamples(url: string): ExcludeExample[] {
     if (domain !== host) out.push({ label: `All of ${domain} and its subdomains`, pattern: escapeRegex(`${domain}/`) });
   }
   const seen = new Set(out.map((e) => e.pattern));
-  return [...out, ...COMMON_EXCLUDES.filter((e) => !seen.has(e.pattern))];
+  const fits = COMMON_EXCLUDES.filter((e) => {
+    const found = excludeMatch(e.pattern, url);
+    return !seen.has(e.pattern) && found !== null && "start" in found;
+  });
+  return [...out, ...fits];
 }
 
 /**
