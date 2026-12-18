@@ -541,9 +541,17 @@
 .bp-root .bp-url-hit {
   padding: 1px 0;
   border-radius: 3px;
-  background: color-mix(in srgb, var(--bp-accent) 35%, transparent);
-  color: var(--bp-text);
+  background: light-dark(rgb(26 127 55 / 0.16), rgb(63 185 80 / 0.2));
+  color: light-dark(#1a7f37, #56d364);
   font-weight: 600;
+}
+
+.bp-url-preview.bp-url-miss {
+  color: light-dark(#a35a00, #f5c26b);
+}
+
+.bp-url-status:empty {
+  display: none;
 }
 
 .bp-examples-title {

@@ -88,10 +88,11 @@ export function excludeExamples(url: string): ExcludeExample[] {
 
 /**
  * Builds the form for hiding pages like one from /history. At the top, set
- * off by a divider, a line saying what will happen (or why the pattern is
- * not valid), a line saying where filters can later be changed, and the
- * page's own URL with the part the pattern covers highlighted, updated as
- * you type. Below it the Pattern field, which starts
+ * off by a divider, a line saying what the pattern does, a line saying
+ * where filters can later be changed, and the page's own URL with the part
+ * the pattern covers in green, updated as you type. When the pattern does
+ * not match the page, the URL turns orange with a warning under it; a
+ * pattern that is not valid gets an error there. Below it the Pattern field, which starts
  * with the page's address as a regular expression, and right under that
  * examples for this page and common ones: ↑↓ or a click puts one in the
  * field. ↵ saves and esc goes back.
@@ -109,7 +110,8 @@ export function createExcludeForm(spec: ExcludeFormSpec, callbacks: ExcludeFormC
 
   const head = el("div", "bp-exclude-head");
   const preview = el("div", "bp-url-preview");
-  const note = el("div", "bp-field-note");
+  const about = el("div", "bp-field-note", "Hides every page whose address contains a match, like the green part below. Ignores case. Shorten it to hide more.");
+  const status = el("div", "bp-field-note bp-url-status");
   const examples = excludeExamples(spec.url);
   const list = el("ul", "bp-examples");
   list.setAttribute("role", "listbox");
@@ -124,11 +126,13 @@ export function createExcludeForm(spec: ExcludeFormSpec, callbacks: ExcludeFormC
   const examplesTitle = el("div", "bp-examples-title");
   examplesTitle.append(el("span", "", "Examples"), el("span", "bp-examples-help", "↑↓ or click to use one"));
   const manage = el("div", "bp-field-note", `Your filters can later be changed or removed on the History tab in settings (${MOD_LABEL};).`);
-  head.append(note, manage, preview);
+  head.append(about, manage, preview, status);
   form.append(head, row, examplesTitle, list);
 
   /**
-   * Redraws the page's URL with the covered part highlighted, and the note
+   * Redraws the page's URL: the part the pattern covers in green, or the
+   * whole URL in orange when the pattern does not match it, with a warning,
+   * an error for a pattern that is not valid, or a hint for an empty one
    * under it.
    */
   const render = (): void => {
@@ -140,22 +144,24 @@ export function createExcludeForm(spec: ExcludeFormSpec, callbacks: ExcludeFormC
     }
     const found = pattern ? excludeMatch(pattern, spec.url) : null;
     preview.textContent = "";
-    note.classList.remove("bp-note-bad", "bp-note-warn");
+    preview.classList.remove("bp-url-miss");
+    status.classList.remove("bp-note-bad", "bp-note-warn");
+    status.textContent = "";
     if (found && "start" in found && found.end > found.start) {
       const hit = el("mark", "bp-url-hit", spec.url.slice(found.start, found.end));
       preview.append(spec.url.slice(0, found.start), hit, spec.url.slice(found.end));
-      note.textContent = "Hides every page whose address contains a match, like the highlighted part. Ignores case. Shorten it to hide more.";
       return;
     }
     preview.textContent = spec.url;
     if (!pattern) {
-      note.textContent = "Write a regular expression for the addresses to hide.";
+      status.textContent = "Write a regular expression for the addresses to hide.";
     } else if (found && "error" in found) {
-      note.textContent = `Not a valid regular expression: ${found.error}`;
-      note.classList.add("bp-note-bad");
+      status.textContent = `Not a valid regular expression: ${found.error}`;
+      status.classList.add("bp-note-bad");
     } else {
-      note.textContent = "Does not match this page, so it would hide other pages but not this one.";
-      note.classList.add("bp-note-warn");
+      preview.classList.add("bp-url-miss");
+      status.textContent = "Does not match this page, so it would hide other pages but not this one.";
+      status.classList.add("bp-note-warn");
     }
   };
 
