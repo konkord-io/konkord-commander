@@ -13,63 +13,51 @@ function rank(query: string, candidates: string[]): string[] {
     .map((x) => x.c);
 }
 
-describe("fuzzyMatch", () => {
-  it("does not piece a word together from the middles of other words", () => {
+describe("fuzzyMatch: lowercase words appear as-is", () => {
+  it("never pieces a word together from other words", () => {
     expect(fuzzyMatch("blender", "durable rustic wooden squirrel feeder viewing window")).toBeNull();
     expect(fuzzyMatch("blender", "a double quote · Dependabot alert #143")).toBeNull();
     expect(fuzzyMatch("porter", "Report Center")).toBeNull();
+    expect(fuzzyMatch("porter", "Repositories – Artifact Registry – acme-core")).toBeNull();
     expect(fuzzyMatch("vg.no", "https://www.volkswagen.no/no/varebil/kampanje/id-buzz-cargo.html")).toBeNull();
-    expect(fuzzyMatch("vg.no", "https://www.vg.no/")).not.toBeNull();
   });
 
-  it("still matches substrings, initials and a skipped letter", () => {
-    expect(fuzzyMatch("blender", "Electrolux Create 3 blender, 1,5 liter")).not.toBeNull();
-    expect(fuzzyMatch("bfe", "Blender Fusion Elite 1200w")).not.toBeNull();
-    expect(fuzzyMatch("blendr", "Blender Fusion Elite")).not.toBeNull();
-    expect(fuzzyMatch("gh", "GitHub")).not.toBeNull();
+  it("finds the word anywhere, case ignored, with its positions", () => {
+    expect(fuzzyMatch("vg.no", "https://www.vg.no/")?.positions).toEqual([12, 13, 14, 15, 16]);
+    expect(fuzzyMatch("blender", "Electrolux Create 3 Blender, 1,5 liter")).not.toBeNull();
+    expect(fuzzyMatch("hub", "GitHub")?.positions).toEqual([3, 4, 5]);
   });
 
-  it("matches subsequences case-insensitively and reports positions", () => {
-    expect(fuzzyMatch("gh", "GitHub")?.positions).toEqual([0, 3]);
+  it("does not match initials or skipped letters in lowercase", () => {
+    expect(fuzzyMatch("bfe", "Blender Fusion Elite")).toBeNull();
+    expect(fuzzyMatch("blendr", "Blender Fusion Elite")).toBeNull();
+    expect(fuzzyMatch("gh", "GitHub")).toBeNull();
   });
 
-  it("returns null when the query is not a subsequence", () => {
-    expect(fuzzyMatch("xyz", "GitHub")).toBeNull();
+  it("ranks a whole word over a word start over a hump over a mid-word hit", () => {
+    expect(rank("port", ["Airport", "PortalView", "MyPortal", "Port Said"])).toEqual(["Port Said", "PortalView", "MyPortal", "Airport"]);
   });
 
-  it("prefers word-boundary matches over mid-word ones", () => {
-    expect(rank("gd", ["bigdata", "Google Docs"])[0]).toBe("Google Docs");
-  });
-
-  it("prefers consecutive matches over scattered ones", () => {
-    expect(rank("hub", ["xhxuxbx", "xxhubxx"])[0]).toBe("xxhubxx");
-  });
-
-  it("ranks a camelCase substring above scattered mid-word hits", () => {
-    expect(rank("hub", ["shrub hobby", "GitHub"])[0]).toBe("GitHub");
-  });
-
-  it("picks the best alignment, not the first", () => {
-    const m = fuzzyMatch("docs", "dashboard - Google Docs");
-    expect(m?.positions).toEqual([19, 20, 21, 22]);
-  });
-
-  it("rewards camelCase humps", () => {
-    expect(rank("pr", ["paper", "pullRequests"])[0]).toBe("pullRequests");
+  it("picks the best occurrence, not the first", () => {
+    expect(fuzzyMatch("docs", "adocsy dashboard - Google Docs")?.positions).toEqual([26, 27, 28, 29]);
   });
 });
 
-describe("fuzzyMatch piece limit", () => {
-  it("rejects letters scattered across a long title", () => {
-    expect(fuzzyMatch("porter", "Repositories – Artifact Registry – acme-core – Google Cloud console")).toBeNull();
-    expect(fuzzyMatch("porter", "Postmark: Fast, Reliable Email Delivery Service | SMTP | API")).toBeNull();
-    expect(fuzzyMatch("porter", "acme-styx-snap – Cloud Storage – Google Cloud console")).toBeNull();
+describe("fuzzyMatch: capitals match word starts (CamelHumps)", () => {
+  it("matches initials and humps in order", () => {
+    expect(fuzzyMatch("BFE", "Blender Fusion Elite 1200w")?.positions).toEqual([0, 8, 15]);
+    expect(fuzzyMatch("BuCa", "ID. Buzz Cargo kampanje")?.positions).toEqual([4, 5, 9, 10]);
+    expect(fuzzyMatch("GHA", "GitHub Actions")?.positions).toEqual([0, 3, 7]);
+    expect(fuzzyMatch("gR", "GitHub repos")?.positions).toEqual([0, 7]);
   });
 
-  it("still matches whole words and short abbreviations", () => {
-    expect(fuzzyMatch("porter", "Porter Admin")).not.toBeNull();
-    expect(fuzzyMatch("gha", "GitHub Actions")).not.toBeNull();
-    expect(fuzzyMatch("gcs", "Google Cloud Storage")).not.toBeNull();
+  it("never matches a hump in the middle of a word", () => {
+    expect(fuzzyMatch("VG", "https://www.volkswagen.no/")).toBeNull();
+  });
+
+  it("still matches capitals as-is", () => {
+    expect(fuzzyMatch("VG", "Forsiden - VG")?.positions).toEqual([11, 12]);
+    expect(fuzzyMatch("Porter", "acme/porter")).not.toBeNull();
   });
 });
 
@@ -148,13 +136,9 @@ describe("title and URL weighting", () => {
     { text: p.url, weight: URL_WEIGHT },
   ];
 
-  it("ranks clean URL matches and drops letters scattered over a long title", () => {
-    const out = rankByFields(pages, ["gitporter"], fields).map((r) => r.item.url);
-    expect(out).toEqual([
-      "https://github.com/acme/porter",
-      "https://github.com/acme/porter/pulls",
-      "https://github.com/acme/porter/pull/465",
-    ]);
+  it("ranks pages named after the word above pages that merely mention it", () => {
+    const out = rankByFields(pages, ["porter"], fields).map((r) => r.item.url);
+    expect(new Set(out.slice(0, 2))).toEqual(new Set(["https://github.com/acme/porter", "https://github.com/acme/porter/pulls"]));
   });
 
   it("prefers the shortest text ending where the query ends", () => {
@@ -164,7 +148,8 @@ describe("title and URL weighting", () => {
     ]);
   });
 
-  it("still ranks word-start abbreviations above mid-word hits", () => {
-    expect(rank("gha", ["Ughast notes", "GitHub Actions"])).toEqual(["GitHub Actions", "Ughast notes"]);
+  it("matches capitals as initials but lowercase only as-is", () => {
+    expect(rank("GHA", ["Ughast notes", "GitHub Actions"])).toEqual(["GitHub Actions", "Ughast notes"]);
+    expect(rank("gha", ["Ughast notes", "GitHub Actions"])).toEqual(["Ughast notes"]);
   });
 });

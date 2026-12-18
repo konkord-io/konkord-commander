@@ -8,7 +8,7 @@ title: Using the palette
 
 ## Search
 
-Type to search your bookmarks. Search is fzf-style: every space-separated word must match the title, URL or folder path, with its letters in order. A word may be split into at most three pieces, so `gha` finds **G**it**H**ub **A**ctions while letters scattered across a long title do not count. Title hits rank highest; word starts, camelCase humps and consecutive characters score extra.
+Type to search your bookmarks. Every space-separated word must appear in the title, URL or folder path, as typed (case is ignored), so `vg.no` finds `www.vg.no` and nothing else. Type capitals to search by word starts: `BFE` finds **B**lender **F**usion **E**lite and `BuCa` finds ID. **Bu**zz **Ca**rgo. Title hits rank highest; a whole word ranks above the start of a word, which ranks above a hit inside a word.
 
 Bookmarklets (`javascript:` URLs) are left out, because Chrome extensions cannot run them.
 

@@ -26,9 +26,8 @@ const MAX_LEADING_PENALTY = 12;
 const PENALTY_PIECE = 12;
 const PENALTY_TAIL = 1;
 const MAX_TAIL_PENALTY = 15;
-const MAX_START_CANDIDATES = 24;
-const MAX_PIECES = 3;
-const MAX_IN_WORD_SKIP = 2;
+const MAX_OCCURRENCES = 50;
+const BONUS_WHOLE_WORD = 8;
 
 /**
  * Tells whether a character is a letter or digit, so word boundaries can be
@@ -91,83 +90,84 @@ function scorePositions(text: string, positions: number[]): number {
 }
 
 /**
- * Greedily matches the query as a subsequence starting at a given index,
- * taking the earliest occurrence of each character. Returns null when the
- * query cannot be completed from that start.
+ * Finds every place the term appears as-is in the text (case ignored) and
+ * keeps the best: a whole word beats the start of a word, which beats a
+ * camelCase hump, which beats the middle of a word; then earlier and
+ * shorter texts win, as scorePositions weighs them.
  */
-function matchFrom(lowerText: string, lowerQuery: string, start: number): number[] | null {
-  const positions: number[] = [];
-  let qi = 0;
-  for (let i = start; i < lowerText.length && qi < lowerQuery.length; i++) {
-    if (lowerText[i] === lowerQuery[qi]) {
-      positions.push(i);
-      qi++;
+function substringMatch(lowerText: string, text: string, lowerTerm: string): FuzzyMatch | null {
+  let best: FuzzyMatch | null = null;
+  let tried = 0;
+  for (let at = lowerText.indexOf(lowerTerm); at !== -1 && tried < MAX_OCCURRENCES; at = lowerText.indexOf(lowerTerm, at + 1), tried++) {
+    const positions = Array.from({ length: lowerTerm.length }, (_, i) => at + i);
+    const end = at + lowerTerm.length;
+    const wholeWord = positionBonus(text, at) === BONUS_BOUNDARY && (end >= text.length || !isWordChar(text[end]));
+    const score = scorePositions(text, positions) + (wholeWord ? BONUS_WHOLE_WORD : 0);
+    if (!best || score > best.score) best = { score, positions };
+  }
+  return best;
+}
+
+/**
+ * Splits a term with capitals into its humps: each capital starts a new
+ * piece together with the letters typed after it, such as "BuCa" into "Bu"
+ * and "Ca", or "gR" into "g" and "R".
+ */
+function humpsOf(term: string): string[] {
+  return term.split(/(?=\p{Lu})/u).filter(Boolean);
+}
+
+/**
+ * Matches the humps of a term in order, IntelliJ-style: every hump must
+ * start a word or a camelCase hump in the text and continue there as
+ * typed, so "BFE" finds Blender Fusion Elite and "BuCa" finds ID. Buzz
+ * Cargo. Tries the possible starts (up to a cap) and keeps the best.
+ */
+function humpMatch(lowerText: string, text: string, humps: string[]): FuzzyMatch | null {
+  const lower = humps.map((h) => h.toLowerCase());
+  const starts: number[] = [];
+  for (let i = 0; i < text.length; i++) if (isWordChar(text[i]) && positionBonus(text, i) > 0) starts.push(i);
+  let best: FuzzyMatch | null = null;
+  let tried = 0;
+  const walk = (k: number, from: number, positions: number[]): void => {
+    if (tried >= MAX_OCCURRENCES) return;
+    if (k === lower.length) {
+      tried++;
+      const score = scorePositions(text, positions);
+      if (!best || score > best.score) best = { score, positions: [...positions] };
+      return;
     }
-  }
-  return qi === lowerQuery.length ? positions : null;
-}
-
-/**
- * Counts the runs of consecutive positions in a match, i.e. how many pieces
- * the term was split into across the text.
- */
-function countPieces(positions: number[]): number {
-  let pieces = positions.length > 0 ? 1 : 0;
-  for (let i = 1; i < positions.length; i++) {
-    if (positions[i] !== positions[i - 1] + 1) pieces++;
-  }
-  return pieces;
-}
-
-/**
- * Tells whether every piece after the first either starts a word (or a
- * camelCase hump) or continues inside the same word as the piece before
- * it, skipping at most two letters. That keeps substrings, initials ("bfe"
- * for Blender Fusion Elite) and a skipped letter or two ("blendr"), but
- * rejects a term pieced together from the middles and ends of other words,
- * such as "blender" from "durable wooden feeder", or letters picked far
- * apart inside one word, such as "vg.no" from "volkswagen.no".
- */
-function piecesStayInWords(text: string, positions: number[]): boolean {
-  for (let k = 1; k < positions.length; k++) {
-    const p = positions[k];
-    const prev = positions[k - 1];
-    if (p === prev + 1 || positionBonus(text, p) > 0) continue;
-    if (p - prev - 1 > MAX_IN_WORD_SKIP) return false;
-    for (let i = prev + 1; i < p; i++) {
-      if (!isWordChar(text[i])) return false;
+    for (const at of starts) {
+      if (at < from || !lowerText.startsWith(lower[k], at)) continue;
+      walk(k + 1, at + lower[k].length, [...positions, ...Array.from({ length: lower[k].length }, (_, i) => at + i)]);
     }
-  }
-  return true;
+  };
+  walk(0, 0, []);
+  return best;
 }
 
 /**
- * Fuzzy-matches one query term against a text, case-insensitively. Tries
- * every occurrence of the query's first character as a starting point (up to
- * a cap) and keeps the best-scoring alignment. Alignments that split the term
- * into more than MAX_PIECES pieces, or that jump into the middle of another
- * word, are ignored, so scattered letters across a long title do not count.
- * Returns null when no acceptable alignment exists.
+ * Matches one typed word against a text. A word in lowercase must appear
+ * as-is (case ignored). A word with capitals matches either as-is, such as
+ * "VG" in "Forsiden - VG", or as word starts, IntelliJ CamelHumps-style:
+ * each capital and the letters after it begin a word or camelCase hump, in
+ * order, such as "BFE" for Blender Fusion Elite. Letters are never picked
+ * from the middles of other words, so every hit visibly contains what was
+ * typed. Returns the best placement with its positions for highlighting,
+ * or null when the word is not there.
  */
 export function fuzzyMatch(query: string, text: string): FuzzyMatch | null {
   if (query.length === 0) return { score: 0, positions: [] };
   const lowerText = text.toLowerCase();
   const lowerQuery = query.toLowerCase();
   if (lowerQuery.length > lowerText.length) return null;
-  let best: FuzzyMatch | null = null;
-  let candidates = 0;
-  let from = lowerText.indexOf(lowerQuery[0]);
-  while (from !== -1 && candidates < MAX_START_CANDIDATES) {
-    const positions = matchFrom(lowerText, lowerQuery, from);
-    if (!positions) break;
-    if (countPieces(positions) <= MAX_PIECES && piecesStayInWords(text, positions)) {
-      const score = scorePositions(text, positions);
-      if (!best || score > best.score) best = { score, positions };
-    }
-    candidates++;
-    from = lowerText.indexOf(lowerQuery[0], from + 1);
-  }
-  return best;
+  const plain = substringMatch(lowerText, text, lowerQuery);
+  const humps = humpsOf(query);
+  if (!/\p{Lu}/u.test(query) || humps.length < 2) return plain;
+  const hump = humpMatch(lowerText, text, humps);
+  if (!plain) return hump;
+  if (!hump) return plain;
+  return hump.score > plain.score ? hump : plain;
 }
 
 /**

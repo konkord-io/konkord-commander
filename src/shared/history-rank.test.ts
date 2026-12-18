@@ -24,6 +24,14 @@ function urls(sort: Parameters<typeof rankHistory>[2], query: string, pages: His
   return rankHistory(pages, query.split(" "), sort, 50, NOW).map((r) => r.item.url!);
 }
 
+describe("matching", () => {
+  it("finds vg.no among many pages on volkswagen.no", () => {
+    const vw = Array.from({ length: 30 }, (_, i) => page(`https://www.volkswagen.no/no/varebil/kampanje/id-buzz-cargo.html?campaign=${i}`, "ID. Buzz Cargo kampanje | Spar opptil 100 000 kr", 0.5, 3));
+    const vg = page("https://www.vg.no/", "Forsiden - VG", 0, 1);
+    for (const sort of ["frecency", "match", "url", "recent"] as const) expect(urls(sort, "vg.no", [...vw, vg])).toEqual([vg.url]);
+  });
+});
+
 describe("frecency", () => {
   it("is 1 for a page visited often today and 0 for one seen once long ago", () => {
     expect(frecency(page("a", "", 0, 32), NOW)).toBeCloseTo(1);
@@ -61,7 +69,7 @@ describe("rankHistory", () => {
   });
 
   it("Frecency never lifts a poor match over a much better one", () => {
-    const habit = page("https://monitor.acme.test/", "Port Emergency Router", 0, 500);
+    const habit = page("https://monitor.acme.test/", "Teleporter monitoring", 0, 500);
     const exact = page("https://acme.test/porter", "Porter", 20, 1);
     expect(urls("frecency", "porter", [habit, exact])).toEqual([exact.url, habit.url]);
   });
