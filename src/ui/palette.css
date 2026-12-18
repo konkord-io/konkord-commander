@@ -1001,7 +1001,21 @@
   margin-left: 6px;
 }
 
-.bp-exclude-head .bp-field-note {
+.bp-exclude-form .bp-field-above {
+  grid-template-columns: 1fr;
+  gap: 4px;
+}
+
+.bp-exclude-form .bp-field-above .bp-field-label {
+  text-align: left;
+}
+
+.bp-exclude-form .bp-examples-title,
+.bp-exclude-form .bp-examples,
+.bp-exclude-form .bp-field-note {
   margin-left: 0;
-  padding-left: 0;
+}
+
+.bp-exclude-form .bp-examples-title {
+  margin-top: 4px;
 }

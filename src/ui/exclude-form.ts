@@ -97,8 +97,8 @@ export function excludeExamples(url: string): ExcludeExample[] {
  * changed later. ↵ saves and esc goes back.
  */
 export function createExcludeForm(spec: ExcludeFormSpec, callbacks: ExcludeFormCallbacks): ExcludeFormHandle {
-  const form = el("div", "bp-form");
-  const row = el("label", "bp-field");
+  const form = el("div", "bp-form bp-exclude-form");
+  const row = el("label", "bp-field bp-field-above");
   const input = el("input", "bp-field-input bp-field-mono");
   input.type = "text";
   input.spellcheck = false;
