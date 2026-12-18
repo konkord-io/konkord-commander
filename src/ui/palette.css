@@ -599,18 +599,10 @@
 }
 
 .bp-example-label {
-  flex: none;
-}
-
-.bp-example-pattern {
   min-width: 0;
-  margin-left: auto;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-family: ui-monospace, "SF Mono", Menlo, monospace;
-  font-size: 11.5px;
-  opacity: 0.8;
 }
 
 .bp-field-note.bp-note-warn {

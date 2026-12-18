@@ -120,7 +120,8 @@ export function createExcludeForm(spec: ExcludeFormSpec, callbacks: ExcludeFormC
     const item = el("li", "bp-example");
     item.setAttribute("role", "option");
     item.dataset.index = String(i);
-    item.append(el("span", "bp-example-label", example.label), el("code", "bp-example-pattern", example.pattern));
+    item.append(el("span", "bp-example-label", example.label));
+    item.title = example.pattern;
     list.append(item);
   }
   const examplesTitle = el("div", "bp-examples-title");
