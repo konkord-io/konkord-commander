@@ -7,6 +7,7 @@ import { applySettingsTo, nextRowLayout, OPEN_MODE_LABELS, resolveOpenMode, save
 import type { ActionDef, InfoCard, OpenMode, ResultItem, SearchResponse } from "../shared/types";
 import logoUrl from "./logo.png?inline";
 import { createBookmarkForm, type BookmarkFormHandle } from "./bookmark-form";
+import type { SettingsTab } from "../shared/settings-tabs";
 import { createExcludeForm, type ExcludeFormHandle } from "./exclude-form";
 import { createStackForm, type StackFormHandle } from "./stack-form";
 
@@ -17,7 +18,7 @@ export interface PaletteHost {
   search(query: string, seq: number, limit?: number): Promise<SearchResponse>;
   open(item: ResultItem, mode: OpenMode): Promise<void>;
   onClose(): void;
-  openSettings?(): void;
+  openSettings?(tab?: SettingsTab): void;
   actions?(item: ResultItem): Promise<ActionDef[]>;
   runAction?(item: ResultItem, actionId: string, value?: string, mode?: OpenMode): Promise<string | void>;
   commands?(): Promise<CommandInfo[]>;
@@ -71,12 +72,6 @@ const HINTS: Record<View["kind"], [string, string][]> = {
     ["esc", "Back"],
   ],
 };
-
-const EXCLUDE_FORM_HINTS: [string, string][] = [
-  ["↑↓", "Example"],
-  ["↵", "Hide pages"],
-  ["esc", "Back"],
-];
 
 const STACK_FORM_HINTS: [string, string][] = [
   ["tab", "Next field"],
@@ -480,7 +475,8 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   input.setAttribute("aria-controls", "bp-results");
   input.setAttribute("aria-expanded", "true");
   const scope = el("span", "bp-scope", "Bookmarks");
-  bar.append(searchIcon(), input, scope);
+  const formTitle = el("span", "bp-form-title");
+  bar.append(searchIcon(), input, formTitle, scope);
 
   const list = el("ul", "bp-results");
   list.id = "bp-results";
@@ -491,14 +487,16 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   const footer = el("div", "bp-footer");
   const hintsBox = el("div", "bp-hints");
   footer.append(hintsBox);
+  const settingsLabel = el("span", "", "⚙ Settings");
+  let settingsTab: SettingsTab | undefined;
   if (host.openSettings) {
-    const button = el("button", "bp-settings", "⚙ Settings");
-    button.append(el("kbd", "bp-kbd", `${MOD_LABEL};`));
+    const button = el("button", "bp-settings");
+    button.append(settingsLabel, el("kbd", "bp-kbd", `${MOD_LABEL};`));
     button.type = "button";
     button.title = `Open Konkord Commander settings (${MOD_LABEL};)`;
     button.addEventListener("mousedown", (e) => e.preventDefault());
     button.addEventListener("click", () => {
-      host.openSettings?.();
+      host.openSettings?.(settingsTab);
       if (live) close();
     });
     footer.append(button);
@@ -707,7 +705,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
           : enterLabel
         ? [["↵", enterLabel], [`${MOD_LABEL}K`, "Actions"], ["esc", "Close"]]
         : resultHints(settings.openMode);
-    const keys = kind === "results" ? results : kind === "confirm" ? [["↵", confirmHint], ...HINTS.confirm.slice(1)] : (kind === "form" && view.kind === "form" && view.action.stackForm ? STACK_FORM_HINTS : kind === "form" && view.kind === "form" && view.action.excludeForm ? EXCLUDE_FORM_HINTS : HINTS[kind]);
+    const keys = kind === "results" ? results : kind === "confirm" ? [["↵", confirmHint], ...HINTS.confirm.slice(1)] : (kind === "form" && view.kind === "form" && "hints" in view.form ? view.form.hints() : kind === "form" && view.kind === "form" && view.action.stackForm ? STACK_FORM_HINTS : HINTS[kind]);
     for (const [key, label] of keys) {
       const hint = el("span", "bp-hint");
       hint.append(el("kbd", "bp-kbd", key), document.createTextNode(label));
@@ -1184,7 +1182,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     const spec = action.form ?? action.stackForm ?? action.excludeForm;
     if (!spec) return;
     clearForm();
-    const callbacks = { onSubmit: () => void submitForm(), onBack: back };
+    const callbacks = { onSubmit: () => void submitForm(), onBack: back, onHintsChange: () => setHints("form") };
     const form = action.form
       ? createBookmarkForm(action.form, callbacks)
       : action.stackForm
@@ -1193,8 +1191,13 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     view = { kind: "form", item, action, actions, form };
     input.readOnly = true;
     input.value = "";
-    input.placeholder = spec.title;
-    scope.textContent = action.label;
+    bar.classList.add("bp-search-form");
+    formTitle.textContent = spec.title;
+    scope.textContent = providerLabel;
+    if (action.excludeForm) {
+      settingsLabel.textContent = "Change later in Settings → History";
+      settingsTab = "history";
+    }
     list.textContent = "";
     list.hidden = true;
     formHost.append(form.element);
@@ -1205,11 +1208,16 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   }
 
   /**
-   * Removes the bookmark, stack or exclude form when leaving its view.
+   * Removes the bookmark, stack or exclude form when leaving its view and
+   * puts the search bar back, so the search input can take focus again.
    */
   function clearForm(): void {
     formHost.textContent = "";
     formHost.hidden = true;
+    bar.classList.remove("bp-search-form");
+    formTitle.textContent = "";
+    settingsLabel.textContent = "⚙ Settings";
+    settingsTab = undefined;
   }
 
   /**
@@ -1226,6 +1234,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     try {
       const message = await host.runAction(item, action.id, JSON.stringify(form.value()));
       if (!closed) {
+        clearForm();
         input.focus({ preventScroll: true });
         showResults(item.id, message || undefined);
       }
@@ -1309,6 +1318,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
       if (view.actions) void showActions(view.item, view.actions);
       else showResults(view.item.id);
     } else if (view.kind === "form") {
+      clearForm();
       input.focus({ preventScroll: true });
       if (view.actions) void showActions(view.item, view.actions);
       else showResults(view.item.id);

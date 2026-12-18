@@ -22,7 +22,7 @@ export function backgroundHost(
     runAction: async (item, actionId, value, mode) =>
       (await request<RunActionResponse>({ type: "runAction", item, actionId, value, mode, ctx })).message,
     commands: async () => (await request<CommandsResponse>({ type: "commands" })).commands,
-    openSettings: () => void request({ type: "openOptions" }),
+    openSettings: (tab) => void request({ type: "openOptions", tab }),
   };
 }
 

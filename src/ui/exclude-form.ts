@@ -1,17 +1,34 @@
 import { el } from "../shared/dom";
-import { MOD_LABEL } from "../shared/platform";
+import { textField } from "./form-field";
 import type { ExcludeFormSpec } from "../shared/types";
+
+export type Hints = [string, string][];
 
 export interface ExcludeFormHandle {
   element: HTMLElement;
   focus(): void;
   value(): { pattern: string };
+  hints(): Hints;
 }
 
 interface ExcludeFormCallbacks {
   onSubmit(): void;
   onBack(): void;
+  onHintsChange(): void;
 }
+
+export interface HideChoice {
+  label: string;
+  pattern: string;
+}
+
+const FORM_HINTS: Hints = [
+  ["↑↓", "Choose"],
+  ["↵", "Hide pages"],
+  ["esc", "Back"],
+];
+
+const CUSTOM_HINT = "A regular expression; pages whose address contains a match are hidden. Ignores case.";
 
 /**
  * Finds what a pattern covers in a URL, the way exclude filters match:
@@ -29,19 +46,6 @@ export function excludeMatch(pattern: string, url: string): { start: number; end
   const m = regex.exec(url);
   return m ? { start: m.index, end: m.index + m[0].length } : null;
 }
-
-export interface ExcludeExample {
-  label: string;
-  pattern: string;
-}
-
-export const COMMON_EXCLUDES: ExcludeExample[] = [
-  { label: "GitHub pull requests", pattern: "github\\.com/[^/]+/[^/]+/pull/" },
-  { label: "Google searches", pattern: "google\\.[a-z.]+/search\\?" },
-  { label: "Sign-in and sign-out pages", pattern: "/(login|logout|signin|sign-in|signout|oauth|sso)\\b" },
-  { label: "Local development", pattern: "//(localhost|127\\.0\\.0\\.1)(:\\d+)?/" },
-  { label: "Any address with a query string", pattern: "\\?." },
-];
 
 /**
  * Escapes the characters that mean something in a regular expression.
@@ -83,15 +87,14 @@ export function reachesBeyondDomain(url: string, found: { start: number; end: nu
 }
 
 /**
- * Suggests exclude patterns for a page, broadest last: the exact page,
- * the page with any query, everything under each of its parent paths (up
- * to three), everything on its site, and the site with all its
- * subdomains, followed by the common patterns that match this page (such
- * as GitHub pull requests on a pull request). Common patterns that do not
- * match the page are left out.
+ * Lists what can be hidden for a page, narrowest path first: everything
+ * under its two closest folders, everything on its site, everything on its
+ * domain and subdomains, and only this page (thisPage, the pattern made
+ * from its whole address). An address that is not a web page gets only
+ * "Only this page".
  */
-export function excludeExamples(url: string): ExcludeExample[] {
-  const out: ExcludeExample[] = [];
+export function hideChoices(url: string, thisPage: string): HideChoice[] {
+  const out: HideChoice[] = [];
   let u: URL | null = null;
   try {
     u = new URL(url);
@@ -100,144 +103,219 @@ export function excludeExamples(url: string): ExcludeExample[] {
   }
   if (u && /^https?:$/.test(u.protocol)) {
     const host = u.hostname.replace(/^www\./, "");
-    const path = u.pathname;
-    out.push({ label: "This exact page", pattern: escapeRegex(`${host}${path}${u.search}`) });
-    if (u.search || u.hash) out.push({ label: "This page with any query", pattern: escapeRegex(`${host}${path}`) });
-    const parts = path.split("/").filter(Boolean);
-    const lastIsFolder = path.endsWith("/");
-    for (let n = parts.length - (lastIsFolder ? 0 : 1); n >= 1 && out.length < 5; n--) {
+    const parts = u.pathname.split("/").filter(Boolean);
+    const folders = u.pathname.endsWith("/") ? parts.length : parts.length - 1;
+    for (let n = Math.min(folders, 2); n >= 1; n--) {
       const prefix = `/${parts.slice(0, n).join("/")}/`;
-      if (prefix === path) continue;
       out.push({ label: `Everything under ${prefix}`, pattern: escapeRegex(`${host}${prefix}`) });
     }
     out.push({ label: `Everything on ${host}`, pattern: escapeRegex(`${host}/`) });
     const domain = siteDomain(host);
-    if (domain !== host) out.push({ label: `All of ${domain} and its subdomains`, pattern: escapeRegex(`${domain}/`) });
+    if (domain !== host) out.push({ label: `Everything on ${domain} and its subdomains`, pattern: escapeRegex(`${domain}/`) });
   }
-  const seen = new Set(out.map((e) => e.pattern));
-  const fits = COMMON_EXCLUDES.filter((e) => {
-    const found = excludeMatch(e.pattern, url);
-    return !seen.has(e.pattern) && found !== null && "start" in found;
-  });
-  return [...out, ...fits];
+  out.push({ label: "Only this page", pattern: thisPage });
+  return out;
 }
 
 /**
- * Builds the form for hiding pages like one from /history. At the top, set
- * off by a divider, a line saying what the pattern does, a line saying
- * where filters can later be changed, and the page's own URL with the part
- * the pattern covers in green, updated as you type. When the pattern does
- * not match the page, the URL turns orange with a warning under it; a
- * pattern that is not valid gets an error there. Below it the Pattern field, which starts
- * with the page's address as a regular expression, and right under that
- * examples for this page and common ones: ↑↓ or a click puts one in the
- * field. ↵ saves and esc goes back.
+ * Builds the form for hiding pages like one from /history. The page's URL
+ * sits at the top with the part that will be hidden in green, or in orange
+ * when it reaches other sites. Below it one "Hide" list: the page's paths,
+ * its site, its domain, only this page, and Custom pattern, which opens a
+ * regex field (filled from the choice before it) with a hint and any
+ * warning or error under it. ↑↓ chooses, ↵ hides; when a warning shows, ↵
+ * first asks "Are you sure this is a good idea?" with No (the default) and
+ * Yes, and No or esc returns to the form as it was. esc in the form goes
+ * back.
  */
 export function createExcludeForm(spec: ExcludeFormSpec, callbacks: ExcludeFormCallbacks): ExcludeFormHandle {
-  const form = el("div", "bp-form bp-exclude-form");
-  const row = el("label", "bp-field bp-field-above");
-  const input = el("input", "bp-field-input bp-field-mono");
-  input.type = "text";
-  input.spellcheck = false;
-  input.autocomplete = "off";
-  input.value = spec.pattern;
-  input.placeholder = "Regular expression for the addresses to hide";
-  row.append(el("span", "bp-field-label", "Pattern"), input);
+  const choices = hideChoices(spec.url, spec.pattern);
+  const customIndex = choices.length;
+  let selected = 0;
+  let confirming = false;
+  let yes = false;
+  let edited = false;
 
-  const head = el("div", "bp-exclude-head");
-  const preview = el("div", "bp-url-preview");
-  const about = el("div", "bp-field-note", "Hides every page whose address contains a match, like the green part below. Ignores case. Shorten it to hide more.");
-  const status = el("div", "bp-field-note bp-url-status");
-  const examples = excludeExamples(spec.url);
-  const list = el("ul", "bp-examples");
-  list.setAttribute("role", "listbox");
-  list.setAttribute("aria-label", "Examples");
-  for (const [i, example] of examples.entries()) {
-    const item = el("li", "bp-example");
-    item.setAttribute("role", "option");
-    item.dataset.index = String(i);
-    item.append(el("span", "bp-example-label", example.label));
-    item.title = example.pattern;
-    list.append(item);
-  }
-  const examplesTitle = el("div", "bp-examples-title");
-  examplesTitle.append(el("span", "", "Examples"), el("span", "bp-examples-help", "↑↓ or click to use one"));
-  const manage = el("div", "bp-field-note", `Your filters can later be changed or removed on the History tab in settings (${MOD_LABEL};).`);
-  head.append(about, manage, preview, status);
-  form.append(head, row, examplesTitle, list);
+  const form = el("div", "bp-hide");
+  form.tabIndex = -1;
+  const url = el("div", "bp-hide-url");
+  const page = el("div", "bp-hide-page");
+  page.append(url);
+
+  const body = el("div", "bp-hide-body");
+  const options = el("div", "bp-hide-options");
+  options.setAttribute("role", "radiogroup");
+  options.setAttribute("aria-label", "Hide");
+  const labels = [...choices.map((c) => c.label), "Custom pattern"];
+  const rows = labels.map((label, i) => {
+    const row = el("div", "bp-hide-option");
+    row.setAttribute("role", "radio");
+    row.append(el("span", "bp-hide-dot"), el("span", "", label));
+    row.addEventListener("mousedown", (e) => e.preventDefault());
+    row.addEventListener("click", () => choose(i));
+    options.append(row);
+    return row;
+  });
+
+  const custom = el("div", "bp-hide-custom");
+  const { row: patternRow, input } = textField("Pattern", "", "", true);
+  const callout = el("div", "bp-callout");
+  custom.append(patternRow, el("div", "bp-hide-hint", CUSTOM_HINT), callout);
+  body.append(el("div", "bp-hide-label", "Hide"), options, custom);
+
+  const ask = el("div", "bp-hide-confirm");
+  const askWarning = el("div", "bp-callout bp-callout-warn");
+  const noButton = el("button", "bp-hide-button", "No, go back");
+  const yesButton = el("button", "bp-hide-button bp-hide-yes", "Yes, hide them");
+  noButton.type = "button";
+  yesButton.type = "button";
+  const buttons = el("div", "bp-hide-buttons");
+  buttons.append(noButton, yesButton);
+  ask.append(askWarning, el("p", "bp-hide-question", "Are you sure this is a good idea?"), buttons);
+  ask.hidden = true;
+  form.append(page, body, ask);
 
   /**
-   * Redraws the page's URL: the part the pattern covers in green, or the
-   * whole URL in orange when the pattern does not match it, with a warning
-   * (also given, with the match in orange, when the match leaves out the
-   * page's domain, so it reaches other sites),
-   * an error for a pattern that is not valid, or a hint for an empty one
-   * under it.
+   * Reads the pattern of the current choice, or the custom field.
+   */
+  const pattern = (): string => (selected === customIndex ? input.value.trim() : choices[selected].pattern);
+
+  /**
+   * Shows a warning or an error in the callout under the custom field, or
+   * hides it when text is empty.
+   */
+  const setCallout = (text: string, kind: "warn" | "bad" | "" = ""): void => {
+    callout.textContent = text;
+    callout.className = kind ? `bp-callout bp-callout-${kind}` : "bp-callout";
+    callout.hidden = !text;
+  };
+
+  /**
+   * Redraws the choices and the URL: the part the pattern covers in green,
+   * or in orange when it reaches beyond the page's domain; the whole URL in
+   * orange when the pattern does not match it. Warnings and errors go in
+   * the callout under the custom field, the one choice that can cause them.
    */
   const render = (): void => {
-    const pattern = input.value.trim();
-    for (const item of list.querySelectorAll<HTMLElement>(".bp-example")) {
-      const on = examples[Number(item.dataset.index)]?.pattern === pattern;
-      item.toggleAttribute("aria-selected", on);
-      if (on) item.scrollIntoView({ block: "nearest" });
+    rows.forEach((row, i) => {
+      row.classList.toggle("bp-on", i === selected);
+      row.setAttribute("aria-checked", String(i === selected));
+    });
+    custom.hidden = selected !== customIndex;
+    setCallout("");
+    url.textContent = "";
+    url.classList.remove("bp-hide-miss");
+    const current = pattern();
+    const found = current ? excludeMatch(current, spec.url) : null;
+    if (found && "error" in found) {
+      url.textContent = spec.url;
+      setCallout(`Not a valid regular expression: ${found.error}`, "bad");
+      return;
     }
-    const found = pattern ? excludeMatch(pattern, spec.url) : null;
-    preview.textContent = "";
-    preview.classList.remove("bp-url-miss");
-    status.classList.remove("bp-note-bad", "bp-note-warn");
-    status.textContent = "";
-    if (found && "start" in found && found.end > found.start) {
-      const hit = el("mark", "bp-url-hit", spec.url.slice(found.start, found.end));
-      preview.append(spec.url.slice(0, found.start), hit, spec.url.slice(found.end));
-      const domain = reachesBeyondDomain(spec.url, found);
-      if (domain) {
-        hit.classList.add("bp-url-wide");
-        status.textContent = `This goes far wider than ${domain}: it hides every matching page on any site.`;
-        status.classList.add("bp-note-warn");
+    if (!found || found.end === found.start) {
+      url.textContent = spec.url;
+      if (current) {
+        url.classList.add("bp-hide-miss");
+        setCallout("Does not match this page, so it would hide other pages but not this one.", "warn");
       }
       return;
     }
-    preview.textContent = spec.url;
-    if (!pattern) {
-      status.textContent = "Write a regular expression for the addresses to hide.";
-    } else if (found && "error" in found) {
-      status.textContent = `Not a valid regular expression: ${found.error}`;
-      status.classList.add("bp-note-bad");
-    } else {
-      preview.classList.add("bp-url-miss");
-      status.textContent = "Does not match this page, so it would hide other pages but not this one.";
-      status.classList.add("bp-note-warn");
+    const hit = el("mark", "bp-hide-hit", spec.url.slice(found.start, found.end));
+    url.append(spec.url.slice(0, found.start), hit, spec.url.slice(found.end));
+    const domain = reachesBeyondDomain(spec.url, found);
+    if (domain) {
+      hit.classList.add("bp-hide-wide");
+      setCallout(`Goes far wider than ${domain}: hides every matching page on any site.`, "warn");
     }
   };
 
   /**
-   * Puts an example's pattern in the field and shows what it covers.
+   * Selects a choice. Custom pattern starts from the pattern of the choice
+   * it was reached from, until the field has been edited, and takes focus.
    */
-  const useExample = (index: number): void => {
-    const example = examples[(index + examples.length) % examples.length];
-    if (!example) return;
-    input.value = example.pattern;
+  const choose = (index: number): void => {
+    const from = selected;
+    selected = (index + rows.length) % rows.length;
+    if (selected === customIndex) {
+      if (!edited && from !== customIndex) input.value = choices[from].pattern;
+      input.focus({ preventScroll: true });
+    } else {
+      form.focus({ preventScroll: true });
+    }
     render();
   };
 
-  input.addEventListener("input", render);
-  list.addEventListener("mousedown", (e) => e.preventDefault());
-  list.addEventListener("click", (e) => {
-    const item = (e.target as HTMLElement).closest<HTMLElement>(".bp-example");
-    if (item) useExample(Number(item.dataset.index));
+  /**
+   * Shows which answer is selected in the are-you-sure step.
+   */
+  const markAnswer = (): void => {
+    noButton.classList.toggle("bp-on", !yes);
+    yesButton.classList.toggle("bp-on", yes);
+  };
+
+  /**
+   * Switches between the form and the are-you-sure step, with No selected
+   * when the question opens.
+   */
+  const setConfirming = (on: boolean): void => {
+    confirming = on;
+    yes = false;
+    markAnswer();
+    body.hidden = on;
+    ask.hidden = !on;
+    if (!on && selected === customIndex) input.focus({ preventScroll: true });
+    else form.focus({ preventScroll: true });
+    callbacks.onHintsChange();
+  };
+
+  /**
+   * Hides the pages: straight away when nothing warns, after asking when a
+   * warning shows, and not at all for a pattern that is empty or not valid.
+   */
+  const submit = (): void => {
+    if (!pattern() || callout.classList.contains("bp-callout-bad")) return;
+    if (callout.classList.contains("bp-callout-warn")) {
+      askWarning.textContent = callout.textContent;
+      setConfirming(true);
+      return;
+    }
+    callbacks.onSubmit();
+  };
+
+  input.addEventListener("input", () => {
+    edited = true;
+    render();
   });
+  for (const button of [noButton, yesButton]) button.addEventListener("mousedown", (e) => e.preventDefault());
+  noButton.addEventListener("click", () => setConfirming(false));
+  yesButton.addEventListener("click", () => callbacks.onSubmit());
   form.addEventListener("keydown", (e) => {
     if (e.isComposing) return;
-    if (e.key === "Enter") {
+    if (confirming) {
+      if (e.key === "ArrowLeft" || e.key === "ArrowRight" || e.key === "Tab") {
+        e.preventDefault();
+        yes = !yes;
+        markAnswer();
+        callbacks.onHintsChange();
+      } else if (e.key === "Enter") {
+        e.preventDefault();
+        if (yes) callbacks.onSubmit();
+        else setConfirming(false);
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        setConfirming(false);
+      }
+      return;
+    }
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
-      callbacks.onSubmit();
+      choose(selected + (e.key === "ArrowDown" ? 1 : -1));
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      submit();
     } else if (e.key === "Escape") {
       e.preventDefault();
       callbacks.onBack();
-    } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-      e.preventDefault();
-      const at = examples.findIndex((x) => x.pattern === input.value.trim());
-      useExample(at < 0 ? (e.key === "ArrowDown" ? 0 : -1) : at + (e.key === "ArrowDown" ? 1 : -1));
     }
   });
   render();
@@ -245,17 +323,23 @@ export function createExcludeForm(spec: ExcludeFormSpec, callbacks: ExcludeFormC
   return {
     element: form,
     /**
-     * Puts the caret at the end of the pattern, ready to shorten it.
+     * Focuses the form so ↑↓ and ↵ work without clicking first.
      */
     focus() {
-      input.focus({ preventScroll: true });
-      input.setSelectionRange(input.value.length, input.value.length);
+      form.focus({ preventScroll: true });
     },
     /**
-     * Reads the pattern the form holds now.
+     * Reads the pattern to hide: the chosen one, or the custom field.
      */
     value() {
-      return { pattern: input.value };
+      return { pattern: pattern() };
+    },
+    /**
+     * Gives the footer hints for the step showing: choosing in the form, or
+     * answering the are-you-sure question.
+     */
+    hints() {
+      return confirming ? [["←→", "Choose"], ["↵", yes ? "Yes, hide them" : "No, go back"], ["esc", "Back to the form"]] : FORM_HINTS;
     },
   };
 }

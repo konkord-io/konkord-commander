@@ -1,4 +1,5 @@
 import { el } from "../shared/dom";
+import { boxField, textField } from "./form-field";
 import type { StackMatch, StackRule } from "../shared/history-stacks";
 import type { StackFormSpec } from "../shared/types";
 
@@ -21,21 +22,6 @@ const MATCH_NOTES: Record<StackMatch, string> = {
 };
 
 /**
- * Builds one labelled text field of the form.
- */
-function field(label: string, value: string, placeholder: string): { row: HTMLLabelElement; input: HTMLInputElement } {
-  const row = el("label", "bp-field");
-  const input = el("input", "bp-field-input");
-  input.type = "text";
-  input.spellcheck = false;
-  input.autocomplete = "off";
-  input.value = value;
-  input.placeholder = placeholder;
-  row.append(el("span", "bp-field-label", label), input);
-  return { row, input };
-}
-
-/**
  * Builds the form for creating a /history stack inside the palette: Name,
  * Match (Start of URL or Regular expression, switched with ← and → or a
  * click) and Pattern, with a note under the pattern explaining the chosen
@@ -43,15 +29,13 @@ function field(label: string, value: string, placeholder: string): { row: HTMLLa
  */
 export function createStackForm(spec: StackFormSpec, callbacks: StackFormCallbacks): StackFormHandle {
   const form = el("div", "bp-form");
-  const name = field("Name", spec.name, "Stack name");
-  const matchRow = el("div", "bp-field");
+  const name = textField("Name", spec.name, "Stack name");
   const choices = el("div", "bp-choices");
   choices.setAttribute("role", "radiogroup");
   choices.setAttribute("aria-label", "Match");
   choices.tabIndex = 0;
-  matchRow.append(el("span", "bp-field-label", "Match"), choices);
-  const pattern = field("Pattern", spec.pattern, "");
-  pattern.input.classList.add("bp-field-mono");
+  const matchRow = boxField("Match", choices);
+  const pattern = textField("Pattern", spec.pattern, "", true);
   const note = el("div", "bp-field-note");
   form.append(name.row, matchRow, pattern.row, note);
 

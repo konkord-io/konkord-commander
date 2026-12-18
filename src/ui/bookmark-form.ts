@@ -1,4 +1,5 @@
 import { el } from "../shared/dom";
+import { textField } from "./form-field";
 import { rankByFields, splitTerms } from "../shared/fuzzy";
 import type { BookmarkFormSpec, BookmarkFormValue, FolderChoice } from "../shared/types";
 
@@ -14,21 +15,6 @@ interface BookmarkFormCallbacks {
 }
 
 /**
- * Builds one labelled text field of the form.
- */
-function field(label: string, value: string, placeholder: string): { row: HTMLLabelElement; input: HTMLInputElement } {
-  const row = el("label", "bp-field");
-  const input = el("input", "bp-field-input");
-  input.type = "text";
-  input.spellcheck = false;
-  input.autocomplete = "off";
-  input.value = value;
-  input.placeholder = placeholder;
-  row.append(el("span", "bp-field-label", label), input);
-  return { row, input };
-}
-
-/**
  * Builds the bookmark form shown inside the palette: Name and URL fields,
  * and a Folder field that fuzzy-filters the folder list below it. The
  * highlighted folder is the one the bookmark is saved to; typing picks the
@@ -37,9 +23,9 @@ function field(label: string, value: string, placeholder: string): { row: HTMLLa
  */
 export function createBookmarkForm(spec: BookmarkFormSpec, callbacks: BookmarkFormCallbacks): BookmarkFormHandle {
   const form = el("div", "bp-form");
-  const name = field("Name", spec.name, "Bookmark name");
-  const url = field("URL", spec.url, "https://…");
-  const folder = field("Folder", "", "");
+  const name = textField("Name", spec.name, "Bookmark name");
+  const url = textField("URL", spec.url, "https://…", true);
+  const folder = textField("Folder", "");
   const list = el("ul", "bp-folders");
   list.setAttribute("role", "listbox");
   list.setAttribute("aria-label", "Folders");

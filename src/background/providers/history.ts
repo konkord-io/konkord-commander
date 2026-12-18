@@ -370,13 +370,13 @@ export const historyProvider: Provider = {
       await bookmarkPageAction("Bookmark page", item.title, item.id),
       {
         id: "exclude",
-        label: "Hide pages like this…",
+        label: "Hide pages like this",
         kind: "form",
         excludeForm: { title: "Hide pages like this", pattern: excludePatternFor(item.id), url: item.id },
       },
       {
         id: "stack",
-        label: "Create stack…",
+        label: "Create stack",
         kind: "form",
         stackForm: { title: "Create stack", name: hostName(item.id), pattern: item.id, match: "prefix" },
       },

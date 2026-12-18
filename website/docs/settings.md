@@ -40,7 +40,7 @@ The **History** tab sets how `/history` sorts what you type for, which pages it 
 - **URL first:** matches in the URL count most, and the shortest URL wins, so sites and repos come before their subpages.
 - **Most recent:** every page that matches all your words, newest visit first.
 
-Under **Stacks**, **Add stack** gives a stack a name, a way to match and a pattern. You can also make one without leaving the palette: in `/history`, press `⌘K` on a page and pick **Create stack…**. The form starts with the page's URL as the pattern and its host name as the name; shorten the URL to the part the pages share, then press `↵`.
+Under **Stacks**, **Add stack** gives a stack a name, a way to match and a pattern. You can also make one without leaving the palette: in `/history`, press `⌘K` on a page and pick **Create stack**. The form starts with the page's URL as the pattern and its host name as the name; shorten the URL to the part the pages share, then press `↵`.
 
 There are two ways to match, both ignoring case:
 
@@ -66,7 +66,7 @@ Each stack shows how many of your pages from the last 30 days it gathers, or why
 
 Under **Exclude pages**, write one regular expression per line; a page is left out when its URL matches any of them, ignoring case. For example, `github\.com/[^/]+/[^/]+/pull/` hides GitHub pull requests but keeps the repos and their pull request lists.
 
-You can also add a filter from the palette: in `/history`, press `⌘K` on a page and pick **Hide pages like this…**. The form starts with the page's address written as a regular expression and shows the page's URL with the part the pattern covers in green, updated as you type; when the pattern no longer matches the page, the URL turns orange with a warning under it, and a warning also appears when the match leaves out the page's domain, since the filter would then hide matching pages on any site. Below it are examples for that page (this exact page, everything under one of its paths, the whole site, and common patterns that match it, such as GitHub pull requests); `↑`/`↓` or a click puts one in the field. Press `↵` to save.
+You can also add a filter from the palette: in `/history`, press `⌘K` on a page and pick **Hide pages like this**. The form shows the page's URL with the part that will be hidden in green, and lets you choose what to hide: everything under one of the page's folders, everything on its site, everything on its domain and subdomains, only this page, or a custom pattern. A custom pattern is a regular expression; when it does not match the page, or reaches beyond the page's domain so it would hide pages on other sites, the URL turns orange with a warning, and `↵` asks whether you are sure before saving. **Change later in Settings → History** at the bottom opens this tab.
 
 Common patterns:
 
