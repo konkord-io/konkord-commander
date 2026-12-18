@@ -87,12 +87,13 @@ export function excludeExamples(url: string): ExcludeExample[] {
 }
 
 /**
- * Builds the form for hiding pages like one from /history: a Pattern field
- * that starts with the page's address as a regular expression, and below it
- * the page's own URL with the part the pattern covers highlighted, updated
- * as you type, plus a line saying what will happen (or why the pattern is
- * not valid). Under it, examples for this page and common ones: ↑↓ or a
- * click puts one in the field. A last line says where the filters can be
+ * Builds the form for hiding pages like one from /history. At the top, set
+ * off by a divider, the page's own URL with the part the pattern covers
+ * highlighted, updated as you type, and a line saying what will happen (or
+ * why the pattern is not valid). Below it the Pattern field, which starts
+ * with the page's address as a regular expression, and right under that
+ * examples for this page and common ones: ↑↓ or a click puts one in the
+ * field. A last line says where the filters can be
  * changed later. ↵ saves and esc goes back.
  */
 export function createExcludeForm(spec: ExcludeFormSpec, callbacks: ExcludeFormCallbacks): ExcludeFormHandle {
@@ -106,10 +107,10 @@ export function createExcludeForm(spec: ExcludeFormSpec, callbacks: ExcludeFormC
   input.placeholder = "Regular expression for the addresses to hide";
   row.append(el("span", "bp-field-label", "Pattern"), input);
 
-  const previewRow = el("div", "bp-field");
+  const head = el("div", "bp-exclude-head");
   const preview = el("div", "bp-url-preview");
-  previewRow.append(el("span", "bp-field-label", "This page"), preview);
   const note = el("div", "bp-field-note");
+  head.append(preview, note);
   const examples = excludeExamples(spec.url);
   const list = el("ul", "bp-examples");
   list.setAttribute("role", "listbox");
@@ -122,7 +123,7 @@ export function createExcludeForm(spec: ExcludeFormSpec, callbacks: ExcludeFormC
     list.append(item);
   }
   const manage = el("div", "bp-field-note bp-form-footnote", `Your filters can be changed or removed on the History tab in settings (${MOD_LABEL};).`);
-  form.append(row, previewRow, note, el("div", "bp-examples-title", "Examples · ↑↓ or click to use one"), list, manage);
+  form.append(head, row, el("div", "bp-examples-title", "Examples · ↑↓ or click to use one"), list, manage);
 
   /**
    * Redraws the page's URL with the covered part highlighted, and the note
