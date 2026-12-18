@@ -929,6 +929,29 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   }
 
   /**
+   * Counts how many rows fit in the visible part of the list, less one so
+   * a page step keeps the last row in sight, for PgUp and PgDn.
+   */
+  function rowsPerPage(): number {
+    const row = list.querySelector<HTMLElement>(".bp-row");
+    const height = row?.offsetHeight || 40;
+    return Math.max(1, Math.floor(list.clientHeight / height) - 1);
+  }
+
+  /**
+   * Moves the selection a page up or down (PgUp, PgDn, or fn+↑/↓ on a Mac),
+   * stopping at the first and last row, and loads more results when it
+   * gets near the end of a list that has more.
+   */
+  function pageStep(direction: 1 | -1): void {
+    const count = rowCount();
+    if (count === 0) return;
+    const target = Math.min(Math.max(selected + direction * rowsPerPage(), 0), count - 1);
+    if (direction > 0 && view.kind === "results" && target >= items.length - NEAR_END_ROWS) loadMore();
+    select(target);
+  }
+
+  /**
    * Tells whether the result list is scrolled to within a few rows of its
    * end, or is too short to scroll at all.
    */
@@ -1370,6 +1393,9 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
       e.preventDefault();
       if (view.kind === "results" && selected >= items.length - NEAR_END_ROWS) loadMore();
       select(selected + 1);
+    } else if ((e.key === "PageDown" || e.key === "PageUp") && !e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      e.preventDefault();
+      pageStep(e.key === "PageDown" ? 1 : -1);
     } else if (e.key === "ArrowUp" || (ctrlOnly && e.key === "p")) {
       e.preventDefault();
       select(selected - 1);
