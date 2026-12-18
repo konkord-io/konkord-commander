@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { describeError, parseLastPage, parseNextLink, reposPath } from "./github-api";
+import { describeError, parseLastPage, parseNextLink, reposPath, tokenCreationUrl, TOKEN_NAME_MAX } from "./github-api";
 
 describe("parseNextLink", () => {
   it("finds the next page and stops on the last page", () => {
@@ -55,5 +55,20 @@ describe("describeError", () => {
 
   it("reports missing access", async () => {
     expect(await describeError(new Response("", { status: 404 }), "“secret-org”")).toBe("No access to “secret-org”.");
+  });
+});
+
+describe("tokenCreationUrl", () => {
+  it("fills in GitHub's fine-grained token form for one owner with read access to metadata", () => {
+    const url = new URL(tokenCreationUrl("acme-labs"));
+    expect(url.origin + url.pathname).toBe("https://github.com/settings/personal-access-tokens/new");
+    expect(url.searchParams.get("target_name")).toBe("acme-labs");
+    expect(url.searchParams.get("metadata")).toBe("read");
+    expect(url.searchParams.get("name")).toBe("Konkord Commander (acme-labs)");
+  });
+
+  it("keeps the token name within GitHub's limit", () => {
+    const name = new URL(tokenCreationUrl("a-very-long-organisation-name-indeed")).searchParams.get("name") ?? "";
+    expect(name.length).toBeLessThanOrEqual(TOKEN_NAME_MAX);
   });
 });

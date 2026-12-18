@@ -36,15 +36,15 @@ The `/tabs` and `/history` shortcuts open the palette with the command already f
 
 ## Your own commands
 
-Set them up in **Settings → Commands**:
+Set them up in **Settings → Commands**. The tab lists your commands, with anything that still needs doing in red, and the built-in ones with their shortcuts. **+ Add command** first asks what the command should search, then shows only what that source needs: which accounts, folders or address, then the keyword and name, with an example of what to type in the palette. The keyword and name are suggested from the first account, folder or service. The shortcut and the source's other choices are under **More options**.
 
-- **Bookmark folders**, such as `/w` for your Work folder. Subfolders are included. Results can be a flat list or grouped under a heading per folder.
+- **Bookmark folders**, such as `/w` for your Work folder. Subfolders are included. Results can be one list or grouped under a heading per folder.
 - **[GitHub repos](github.md)**, such as `/gha` for `acme` and `acme-labs`, or `/ghl` for your own user. One command can cover several orgs and users, each with its own token.
 - **[Custom sources](custom-sources.md)**: your own service, through a small JSON protocol.
 
 ## Command shortcuts
 
-Each command can have its own shortcut, such as `⌘1`, recorded in its editor. It works while the palette is open and jumps straight to the command, so `⌘⇧K` then `⌘1` starts a `/gha` search.
+Each command can have its own shortcut, such as `⌘1`, recorded under **More options** in its editor. It works while the palette is open and jumps straight to the command, so `⌘⇧K` then `⌘1` starts a `/gha` search.
 
 A shortcut needs ⌘, ⌃ or ⌥ plus a letter or digit. Keys the palette or Chrome already uses (⌘K, ⌘T, ⌘W, copy and paste, …) and keys another command has are refused. The `/` list shows each command's shortcut.
 

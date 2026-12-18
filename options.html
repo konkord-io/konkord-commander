@@ -156,244 +156,199 @@
       </div>
 
       <div class="opt-panel" role="tabpanel" id="panel-commands" aria-labelledby="tab-commands" hidden>
-      <section class="opt-group" aria-labelledby="prefix-h">
-        <h2 id="prefix-h">Command prefix</h2>
-        <div class="opt-card">
-          <div class="opt-row">
-            <span class="opt-text">
-              <span class="opt-label" id="prefix-l">Prefix</span>
-              <span class="opt-note">Starts a command in the palette</span>
-            </span>
-            <div class="opt-segmented opt-symbols" role="radiogroup" aria-labelledby="prefix-l" data-setting="commandPrefix">
-              <label><input type="radio" name="commandPrefix" value="/" />/</label>
-              <label><input type="radio" name="commandPrefix" value="&gt;" />&gt;</label>
-              <label><input type="radio" name="commandPrefix" value=":" />:</label>
-              <label><input type="radio" name="commandPrefix" value=";" />;</label>
-              <label><input type="radio" name="commandPrefix" value="!" />!</label>
+      <div id="cmd-home">
+        <section class="opt-group" aria-labelledby="commands-h">
+          <div class="opt-group-head">
+            <h2 id="commands-h">Your commands</h2>
+            <button type="button" class="opt-link" id="cmd-add">+ Add command</button>
+          </div>
+          <div class="opt-card" id="commands-list"></div>
+        </section>
+
+        <section class="opt-group" aria-labelledby="builtin-h">
+          <h2 id="builtin-h">Built in</h2>
+          <div class="opt-card" id="commands-builtin"></div>
+          <p class="opt-tip">Chrome keeps the shortcuts that open these. <button type="button" class="opt-link" id="cmd-chrome-shortcuts">Change them in Chrome</button></p>
+        </section>
+
+        <section class="opt-group" aria-labelledby="prefix-h">
+          <h2 id="prefix-h">Command prefix</h2>
+          <div class="opt-card">
+            <div class="opt-row">
+              <span class="opt-text">
+                <span class="opt-label" id="prefix-l">Commands start with</span>
+                <span class="opt-note">Type <kbd><span class="cmd-sym">/</span>history</kbd>, or <kbd class="cmd-sym">/</kbd> alone to list them all.</span>
+              </span>
+              <div class="opt-segmented opt-symbols" role="radiogroup" aria-labelledby="prefix-l" data-setting="commandPrefix">
+                <label><input type="radio" name="commandPrefix" value="/" />/</label>
+                <label><input type="radio" name="commandPrefix" value="&gt;" />&gt;</label>
+                <label><input type="radio" name="commandPrefix" value=":" />:</label>
+                <label><input type="radio" name="commandPrefix" value=";" />;</label>
+                <label><input type="radio" name="commandPrefix" value="!" />!</label>
+              </div>
             </div>
           </div>
-          <div class="opt-row">
-            <span class="opt-note">Type <kbd><span class="cmd-sym">/</span>history</kbd> to search your history, or <kbd class="cmd-sym">/</kbd> alone to list every command.</span>
+        </section>
+      </div>
+
+      <section class="opt-flow" id="cmd-choose" aria-labelledby="cmd-choose-h" hidden>
+        <nav class="opt-crumb" aria-label="Breadcrumb"><button type="button" class="opt-link" data-crumb="home">Commands</button><span class="opt-crumb-sep" aria-hidden="true">›</span><span id="cmd-choose-h">New command</span></nav>
+        <div class="opt-card">
+          <p class="opt-card-intro">A command searches one source. What should it search?</p>
+          <div class="opt-sources">
+            <button type="button" class="opt-source" data-source="github"><span class="opt-ico" data-icon="github"></span><b>GitHub repos</b><span>Find repos in your orgs or your own account, and jump to their issues, pull requests and actions.</span></button>
+            <button type="button" class="opt-source" data-source="bookmarks"><span class="opt-ico" data-icon="folder"></span><b>Bookmark folders</b><span>Search only some of your bookmarks, such as the Work folder and its subfolders.</span></button>
+            <button type="button" class="opt-source" data-source="custom"><span class="opt-ico" data-icon="plug"></span><b>Your own service</b><span>Search a service that speaks Konkord Commander's small JSON protocol. For developers.</span></button>
+          </div>
+          <div class="opt-row opt-actions">
+            <button type="button" class="opt-button" data-crumb="home">Cancel</button>
           </div>
         </div>
       </section>
 
-      <section class="opt-group" aria-labelledby="commands-h">
-        <h2 id="commands-h">Commands</h2>
-        <p class="opt-intro">Type a command such as <kbd><span class="cmd-sym">/</span>gha</kbd> in the palette to search one source. Typing <kbd class="cmd-sym">/</kbd> lists them all.</p>
-        <div class="opt-card" id="commands-list"></div>
-        <form class="opt-card opt-editor" id="command-editor" hidden novalidate>
-          <div class="opt-row opt-editor-head">
-            <span class="opt-editor-title" id="cmd-title">New command</span>
-            <div class="opt-segmented" role="radiogroup" aria-label="Searches" id="cmd-type">
-              <label><input type="radio" name="type" value="github" />GitHub repos</label>
-              <label><input type="radio" name="type" value="bookmarks" />Bookmark folders</label>
-              <label><input type="radio" name="type" value="custom" />Custom source</label>
-            </div>
-          </div>
-          <div class="opt-group-label">Command</div>
-          <div class="opt-row">
-            <label class="opt-label" for="cmd-prefix">Keyword</label>
-            <span class="opt-prefix-field"><span aria-hidden="true" class="cmd-sym">/</span><input id="cmd-prefix" name="prefix" autocomplete="off" spellcheck="false" placeholder="gha" maxlength="16" /></span>
-          </div>
-          <div class="opt-row">
-            <label class="opt-label" for="cmd-label">Name</label>
-            <input id="cmd-label" name="label" class="opt-input" autocomplete="off" placeholder="Acme repos" />
-          </div>
-          <div class="opt-row">
-            <span class="opt-text">
-              <span class="opt-label" id="cmd-shortcut-l">Shortcut</span>
-              <span class="opt-note">Jumps here while the palette is open.</span>
-            </span>
-            <span class="opt-buttons">
-              <button type="button" class="opt-button opt-shortcut" id="cmd-shortcut" aria-labelledby="cmd-shortcut-l cmd-shortcut">Record shortcut</button>
-              <button type="button" class="opt-button" id="cmd-shortcut-clear" hidden>Clear</button>
-            </span>
-          </div>
+      <form class="opt-flow" id="command-editor" hidden novalidate>
+        <nav class="opt-crumb" aria-label="Breadcrumb" id="cmd-crumb"></nav>
+        <div class="opt-card">
           <div data-type="github">
-            <div class="opt-group-label">GitHub</div>
-            <div class="opt-row opt-row-stack">
-              <span class="opt-text">
-                <span class="opt-label">Orgs and users</span>
-                <span class="opt-note">Each org or user is searched with its own token, kept only on this computer.</span>
-                <details class="opt-help">
-                  <summary>Which token do I need?</summary>
-                  <span class="opt-note">A classic token with the <code>repo</code> and <code>read:org</code> scopes, or a fine-grained token with read access to repository metadata. For orgs with single sign-on, authorize the token for them on GitHub.</span>
-                </details>
-              </span>
-              <div class="opt-orgs" id="cmd-orgs"></div>
+            <div class="opt-step">1 · Which accounts</div>
+            <p class="opt-step-note">Orgs and users whose repos you want to find. Each needs a GitHub token, kept only on this computer.</p>
+            <div class="opt-accounts" id="cmd-orgs"></div>
+            <div class="opt-device" id="cmd-device" hidden>
+              <span class="opt-note" id="cmd-device-status">Waiting for you to approve…</span>
+              <code class="opt-device-code" id="cmd-device-code"></code>
               <span class="opt-buttons">
-                <button type="button" class="opt-button" id="cmd-add-org">Add</button>
+                <button type="button" class="opt-button opt-primary" id="cmd-device-open">Copy code and open GitHub</button>
+                <button type="button" class="opt-button" id="cmd-device-cancel">Cancel</button>
               </span>
-              <div class="opt-device" id="cmd-device" hidden>
-                <span class="opt-note" id="cmd-device-status">Waiting for you to approve…</span>
-                <code class="opt-device-code" id="cmd-device-code"></code>
-                <span class="opt-buttons">
-                  <button type="button" class="opt-button opt-primary" id="cmd-device-open">Copy code and open GitHub</button>
-                  <button type="button" class="opt-button" id="cmd-device-cancel">Cancel</button>
-                </span>
-              </div>
             </div>
-            <div class="opt-row">
-              <span class="opt-text">
-                <span class="opt-label" id="cmd-refresh-l">Update repo list</span>
-                <span class="opt-note">How old the saved repo list may get before it is fetched again.</span>
-              </span>
-              <div class="opt-segmented" role="radiogroup" aria-labelledby="cmd-refresh-l" id="cmd-refresh">
-                <label><input type="radio" name="refresh" value="hour" />Hourly</label>
-                <label><input type="radio" name="refresh" value="day" />Daily</label>
-                <label><input type="radio" name="refresh" value="week" />Weekly</label>
-              </div>
-            </div>
-            <label class="opt-row">
-              <span class="opt-text">
-                <span class="opt-label">Include archived repos</span>
-                <span class="opt-note">Off: archived repos are left out.</span>
-              </span>
-              <input type="checkbox" role="switch" class="opt-switch" id="cmd-archived" />
-            </label>
           </div>
           <div data-type="bookmarks">
-            <div class="opt-group-label">Bookmarks</div>
-            <div class="opt-row opt-row-stack">
-              <span class="opt-text">
-                <span class="opt-label">Folders</span>
-                <span class="opt-note">Subfolders are included.</span>
-              </span>
-              <div class="opt-tree" id="cmd-folders"></div>
-            </div>
-            <div class="opt-row">
-              <span class="opt-text">
-                <span class="opt-label" id="cmd-layout-l">Results</span>
-                <span class="opt-note">Grouped shows a heading for each folder.</span>
-              </span>
-              <div class="opt-segmented" role="radiogroup" aria-labelledby="cmd-layout-l" id="cmd-layout">
-                <label><input type="radio" name="bmLayout" value="flat" />Flat list</label>
-                <label><input type="radio" name="bmLayout" value="grouped" />Grouped by folder</label>
-              </div>
-            </div>
+            <div class="opt-step">1 · Which folders</div>
+            <p class="opt-step-note">Subfolders are included.</p>
+            <div class="opt-tree" id="cmd-folders"></div>
           </div>
           <div data-type="custom">
-            <div class="opt-group-label">Custom source</div>
-            <div class="opt-row">
-              <span class="opt-text">
-                <label class="opt-label" for="cmd-source-url">Address</label>
-                <span class="opt-note">A Konkord Commander compatible endpoint. Saving asks Chrome for access to its site.</span>
-              </span>
-              <input id="cmd-source-url" class="opt-input opt-wide" type="url" autocomplete="off" spellcheck="false" placeholder="https://ops.acme.test/konkord" />
+            <div class="opt-step">1 · Where it is</div>
+            <div class="opt-fields">
+              <label class="opt-box opt-box-wide"><small>Address</small><input id="cmd-source-url" type="url" class="opt-mono" autocomplete="off" spellcheck="false" placeholder="https://ops.acme.test/konkord" /></label>
+              <label class="opt-box opt-box-wide"><small>Token, if the service needs one. Sent only to its own site and kept on this computer.</small><input id="cmd-source-token" type="password" autocomplete="off" spellcheck="false" /></label>
             </div>
-            <div class="opt-row">
-              <span class="opt-text">
-                <label class="opt-label" for="cmd-source-token">Token</label>
-                <span class="opt-note">Sent as a Bearer token, only to the source's own site. Stays on this computer. Leave empty if none is needed.</span>
-              </span>
-              <input id="cmd-source-token" class="opt-input opt-wide" type="password" autocomplete="off" spellcheck="false" />
-            </div>
-            <div class="opt-row">
-              <p class="opt-note opt-source-result" id="cmd-source-result" role="status">Check that the source answers before saving.</p>
-              <button type="button" class="opt-button" id="cmd-source-test">Test</button>
+            <div class="opt-row opt-check-row">
+              <p class="opt-note opt-source-result" id="cmd-source-result" role="status">Check asks the service what it offers. Saving asks Chrome for access to its site.</p>
+              <button type="button" class="opt-button" id="cmd-source-test">Check</button>
             </div>
           </div>
+
+          <div class="opt-step">2 · How you call it</div>
+          <div class="opt-fields">
+            <label class="opt-box"><small>Keyword</small><span class="opt-box-prefix"><span aria-hidden="true" class="cmd-sym">/</span><input id="cmd-prefix" class="opt-mono" autocomplete="off" spellcheck="false" placeholder="acme" maxlength="16" /></span></label>
+            <label class="opt-box"><small>Name</small><input id="cmd-label" autocomplete="off" placeholder="Acme repos" /></label>
+          </div>
+          <p class="opt-try" id="cmd-try"></p>
+
+          <details class="opt-more" id="cmd-more">
+            <summary id="cmd-more-summary">More options</summary>
+            <div class="opt-row">
+              <span class="opt-text">
+                <span class="opt-label" id="cmd-shortcut-l">Shortcut</span>
+                <span class="opt-note">Jumps straight to this command while the palette is open.</span>
+              </span>
+              <span class="opt-buttons">
+                <button type="button" class="opt-button opt-shortcut" id="cmd-shortcut" aria-labelledby="cmd-shortcut-l cmd-shortcut">Record shortcut</button>
+                <button type="button" class="opt-button" id="cmd-shortcut-clear" hidden>Clear</button>
+              </span>
+            </div>
+            <div data-type="github">
+              <div class="opt-row">
+                <span class="opt-text">
+                  <span class="opt-label" id="cmd-refresh-l">Refresh repo list</span>
+                  <span class="opt-note">New repos show up after this long.</span>
+                </span>
+                <div class="opt-segmented" role="radiogroup" aria-labelledby="cmd-refresh-l" id="cmd-refresh">
+                  <label><input type="radio" name="refresh" value="hour" />Hourly</label>
+                  <label><input type="radio" name="refresh" value="day" />Daily</label>
+                  <label><input type="radio" name="refresh" value="week" />Weekly</label>
+                </div>
+              </div>
+              <label class="opt-row">
+                <span class="opt-text">
+                  <span class="opt-label">Include archived repos</span>
+                  <span class="opt-note">Off: archived repos are left out.</span>
+                </span>
+                <input type="checkbox" role="switch" class="opt-switch" id="cmd-archived" />
+              </label>
+            </div>
+            <div data-type="bookmarks">
+              <div class="opt-row">
+                <span class="opt-text">
+                  <span class="opt-label" id="cmd-layout-l">Results</span>
+                  <span class="opt-note">One list, or a heading for each folder.</span>
+                </span>
+                <div class="opt-segmented" role="radiogroup" aria-labelledby="cmd-layout-l" id="cmd-layout">
+                  <label><input type="radio" name="bmLayout" value="flat" />One list</label>
+                  <label><input type="radio" name="bmLayout" value="grouped" />By folder</label>
+                </div>
+              </div>
+            </div>
+          </details>
+
           <div class="opt-row opt-actions">
             <p class="opt-error" id="cmd-error" role="alert"></p>
-            <button type="button" class="opt-button opt-danger" id="cmd-delete">Delete</button>
-            <button type="button" class="opt-button" id="cmd-cancel">Cancel</button>
+            <button type="button" class="opt-button opt-danger" id="cmd-delete">Delete command</button>
+            <button type="button" class="opt-button" data-crumb="home">Cancel</button>
             <button type="submit" class="opt-button opt-primary">Save</button>
           </div>
-        </form>
-      </section>
+        </div>
+      </form>
       </div>
 
       <div class="opt-panel" role="tabpanel" id="panel-history" aria-labelledby="tab-history" hidden>
       <section class="opt-group" aria-labelledby="history-h">
-        <h2 id="history-h">History</h2>
-        <p class="opt-intro">How <code><span class="cmd-sym">/</span>history</code> orders what you type for, which pages it stacks together, and which pages it leaves out.</p>
+        <h2 id="history-h">Results</h2>
+        <p class="opt-intro">How <code><span class="cmd-sym">/</span>history</code> orders and groups what you search for. Before you type, pages are listed by day, newest first.</p>
         <div class="opt-card">
           <div class="opt-row">
-            <span class="opt-text">
-              <span class="opt-label" id="history-sort-l">Sort results</span>
-              <span class="opt-note">The order of matches while you type. Before you type, pages are listed by day, newest first.</span>
-            </span>
+            <span class="opt-label" id="history-sort-l">Sort matches by</span>
+            <div class="opt-segmented" role="radiogroup" aria-labelledby="history-sort-l" data-setting="historySort">
+              <label><input type="radio" name="historySort" value="frecency" />Habit</label>
+              <label><input type="radio" name="historySort" value="match" />Best match</label>
+              <label><input type="radio" name="historySort" value="url" />Address</label>
+              <label><input type="radio" name="historySort" value="recent" />Newest</label>
+            </div>
           </div>
-          <div class="opt-choices" role="radiogroup" aria-labelledby="history-sort-l" data-setting="historySort">
-            <label class="opt-row opt-choice">
-              <input type="radio" name="historySort" value="frecency" />
-              <span class="opt-text">
-                <span class="opt-label">Frecency <span class="opt-tag">Default</span></span>
-                <span class="opt-note">Good matches rank higher the more often and the more recently you visited them. A page you open every day beats one you saw once, but a poor match never beats a clearly better one.</span>
-              </span>
-            </label>
-            <label class="opt-row opt-choice">
-              <input type="radio" name="historySort" value="match" />
-              <span class="opt-text">
-                <span class="opt-label">Best match</span>
-                <span class="opt-note">Ranks by how well your words match the page title and URL, with the title counting most. When two pages match equally well, the newest visit comes first.</span>
-              </span>
-            </label>
-            <label class="opt-row opt-choice">
-              <input type="radio" name="historySort" value="url" />
-              <span class="opt-text">
-                <span class="opt-label">URL first</span>
-                <span class="opt-note">Ranks by how well your words match the URL and prefers the shortest one, so <code>github.com/acme/porter</code> comes before its pull requests and other subpages.</span>
-              </span>
-            </label>
-            <label class="opt-row opt-choice">
-              <input type="radio" name="historySort" value="recent" />
-              <span class="opt-text">
-                <span class="opt-label">Most recent</span>
-                <span class="opt-note">Every page that matches all your words, newest visit first, however well it matches. For finding something you just had open.</span>
-              </span>
-            </label>
-          </div>
-        </div>
-        <div class="opt-card">
+          <p class="opt-desc" id="history-sort-desc" aria-live="polite"></p>
           <div class="opt-row">
-            <span class="opt-text">
-              <span class="opt-label" id="history-stack-mode-l">Stacks</span>
-              <span class="opt-note">Pages that match a stack fold into one row with the stack's name and how many pages it holds. Press ↵ on a stack to open or fold it.</span>
-            </span>
+            <span class="opt-label" id="history-stack-mode-l">Fold stacks</span>
+            <div class="opt-segmented" role="radiogroup" aria-labelledby="history-stack-mode-l" data-setting="historyStackMode">
+              <label><input type="radio" name="historyStackMode" value="always" />Always</label>
+              <label><input type="radio" name="historyStackMode" value="several" />Over 3 pages</label>
+              <label><input type="radio" name="historyStackMode" value="never" />Never</label>
+            </div>
           </div>
-          <div class="opt-choices" role="radiogroup" aria-labelledby="history-stack-mode-l" data-setting="historyStackMode">
-            <label class="opt-row opt-choice">
-              <input type="radio" name="historyStackMode" value="always" />
-              <span class="opt-text">
-                <span class="opt-label">Always stack <span class="opt-tag">Default</span></span>
-                <span class="opt-note">Every stack with two or more pages starts folded.</span>
-              </span>
-            </label>
-            <label class="opt-row opt-choice">
-              <input type="radio" name="historyStackMode" value="several" />
-              <span class="opt-text">
-                <span class="opt-label">Stack when more than 3 pages</span>
-                <span class="opt-note">Stacks with up to three pages start open, so you see the pages right away; bigger stacks start folded.</span>
-              </span>
-            </label>
-            <label class="opt-row opt-choice">
-              <input type="radio" name="historyStackMode" value="never" />
-              <span class="opt-text">
-                <span class="opt-label">Never stack</span>
-                <span class="opt-note">Every page is its own row. Your stacks are kept for when you turn them back on.</span>
-              </span>
-            </label>
-          </div>
-          <fieldset class="opt-stack-rules" id="history-stack-rules">
-          <div class="opt-row opt-row-stack">
-            <span class="opt-text">
-              <span class="opt-label">Your stacks</span>
-              <span class="opt-note"><b>Start of URL</b> takes pages whose address begins with the pattern, such as <code>github.com/acme/porter/pull/</code>. A <b>regular expression</b> can match anywhere, and a group in parentheses makes one stack per value: <code>github\.com/([^/]+/[^/]+)/pull/</code> stacks pull requests per repo. You can also create a stack from a page in <code><span class="cmd-sym">/</span>history</code> with ⌘K.</span>
-            </span>
-            <div class="opt-stacks" id="history-stacks"></div>
-            <span class="opt-buttons">
-              <button type="button" class="opt-button" id="history-add-stack">Add stack</button>
-            </span>
-          </div>
-          </fieldset>
+          <p class="opt-desc" id="history-fold-desc" aria-live="polite"></p>
         </div>
-        <div class="opt-card">
+      </section>
+
+      <section class="opt-group" id="history-stack-rules" aria-labelledby="stacks-h">
+        <div class="opt-group-head">
+          <h2 id="stacks-h">Stacks</h2>
+          <button type="button" class="opt-link" id="history-add-stack">+ Add stack</button>
+        </div>
+        <div class="opt-card" id="history-stacks"></div>
+        <p class="opt-tip">Pages that match a stack fold into one row. In <code><span class="cmd-sym">/</span>history</code>, ⌘K on a page → Create stack fills this in for you.</p>
+      </section>
+
+      <section class="opt-group" aria-labelledby="excludes-h">
+        <div class="opt-group-head">
+          <h2 id="excludes-h">Hidden pages</h2>
+          <button type="button" class="opt-link" id="history-add-exclude">+ Hide pages</button>
+        </div>
+        <div class="opt-card" id="history-excludes-list"></div>
+        <div class="opt-card" id="history-excludes-text" hidden>
           <div class="opt-row opt-row-stack">
             <label class="opt-text" for="history-excludes">
-              <span class="opt-label">Exclude pages</span>
-              <span class="opt-note">One regular expression per line; a page is hidden when its address contains a match, ignoring case. Lines that are not valid are ignored. You can also add one from a page in <code><span class="cmd-sym">/</span>history</code> with ⌘K → Hide pages like this.</span>
+              <span class="opt-label">One regular expression per line</span>
+              <span class="opt-note">A page is hidden when its address contains a match, ignoring case. Lines that are not valid are ignored.</span>
               <details class="opt-help">
                 <summary>Examples</summary>
                 <table class="opt-examples"><tr><td>A whole site</td><td><code>acme\.test/</code></td></tr><tr><td>A site and all its subdomains</td><td><code>google\.no/</code></td></tr><tr><td>Everything under a path</td><td><code>github\.com/acme/porter/</code></td></tr><tr><td>One page with any query</td><td><code>acme\.test/search</code></td></tr><tr><td>GitHub pull requests</td><td><code>github\.com/[^/]+/[^/]+/pull/</code></td></tr><tr><td>Google searches</td><td><code>google\.[a-z.]+/search\?</code></td></tr><tr><td>Sign-in and sign-out pages</td><td><code>/(login|logout|signin|sign-in|signout|oauth|sso)\b</code></td></tr><tr><td>Local development</td><td><code>//(localhost|127\.0\.0\.1)(:\d+)?/</code></td></tr><tr><td>Any address with a query string</td><td><code>\?.</code></td></tr></table>
@@ -404,6 +359,7 @@
             <ul class="opt-exclude-list" id="history-excludes-status" aria-live="polite"></ul>
           </div>
         </div>
+        <p class="opt-tip">Pages stay in Chrome's history; they are only left out of <code><span class="cmd-sym">/</span>history</code>. ⌘K on a page there → Hide pages like this. <button type="button" class="opt-link" id="history-excludes-mode">Edit all as text</button></p>
       </section>
       </div>
 

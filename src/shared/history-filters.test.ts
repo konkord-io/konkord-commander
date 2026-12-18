@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { compileExcludes, excludePatternFor, EXCLUDE_EXAMPLE, excludeTest, MAX_HISTORY_EXCLUDES, splitExcludes } from "./history-filters";
+import { compileExcludes, describeExclude, excludePatternFor, EXCLUDE_EXAMPLE, excludeTest, MAX_HISTORY_EXCLUDES, splitExcludes } from "./history-filters";
 import { normalizeSettings } from "./settings";
 
 describe("splitExcludes", () => {
@@ -68,5 +68,24 @@ describe("excludePatternFor", () => {
     const test = excludeTest([excludePatternFor("https://a.b/x(1)")]);
     expect(test("https://a.b/x(1)")).toBe(true);
     expect(test("https://axb/x(1)")).toBe(false);
+  });
+});
+
+describe("describeExclude", () => {
+  it("names a whole site", () => {
+    expect(describeExclude("google\\.no/")).toBe("Everything on google.no");
+  });
+
+  it("names a page with any query", () => {
+    expect(describeExclude("acme\\.test/search(?:[?#]|$)")).toBe("Every acme.test/search page, any query");
+  });
+
+  it("names any other plain address", () => {
+    expect(describeExclude("github\\.com/acme/porter/")).toBe("Addresses containing github.com/acme/porter/");
+  });
+
+  it("leaves a real regular expression to be shown as it is", () => {
+    expect(describeExclude("github\\.com/[^/]+/[^/]+/pull/")).toBeNull();
+    expect(describeExclude("/(login|logout)")).toBeNull();
   });
 });

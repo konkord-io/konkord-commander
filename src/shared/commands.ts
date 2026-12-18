@@ -78,6 +78,13 @@ export interface CommandConfig {
 export const BUILTIN_PREFIXES = ["tabs", "history", "about", "settings"] as const;
 export type BuiltinType = (typeof BUILTIN_PREFIXES)[number];
 
+export const BUILTIN_LABELS: Record<BuiltinType, string> = {
+  tabs: "Open tabs",
+  history: "Browser history",
+  about: "About Konkord Commander",
+  settings: "Konkord Commander settings",
+};
+
 export interface CommandInfo {
   id: string;
   prefix: string;

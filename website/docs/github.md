@@ -17,14 +17,15 @@ Before you type, a command lists its orgs and users under **Orgs and users**, th
 
 ## Repo lists
 
-Repo lists are cached on this computer. Each GitHub command has an **Update repo list** setting: every hour (the default), every day, or every week. Once the cached list is older than that, the next search fetches a fresh one in the background. `⌘K` on an org or user → **Refresh repo list** downloads the lists again right away. Saving a command clears its cache.
+Repo lists are cached on this computer. Each GitHub command has a **Refresh repo list** setting under **More options**: every hour (the default), every day, or every week. Once the cached list is older than that, the next search fetches a fresh one in the background. `⌘K` on an org or user → **Refresh repo list** downloads the lists again right away. Saving a command clears its cache.
 
 Archived repos are left out unless the command has **Include archived repos** turned on.
 
 ## Tokens
 
-Each org or user in a GitHub command has its own token, so orgs that need different tokens can still share one command. In the command editor, a new org row starts with the token of the row above it, a checked token is also given to rows that have none yet, and the org suggestions show which orgs each token can see.
+Each org or user in a GitHub command has its own token, so orgs that need different tokens can still share one command. In the command editor, an org or user you add starts with the token of the one above it, a checked token is also given to those that have none yet, and the suggestions under **Add an org or user** show which other orgs a token can see.
 
+- **Connect:** opens two steps. **Create a token on GitHub** opens GitHub's new fine-grained token page with the org, read access to repository metadata and a one-year lifetime filled in; choose **All repositories** and generate it. Then paste it and press **Check**.
 - **Paste a token:** a classic token with the `repo` and `read:org` scopes, or a fine-grained token with read access to repository metadata. For orgs with SAML single sign-on, authorize the token for each org on GitHub. If you don't, the palette shows the link to do it.
 - **Sign in with GitHub:** uses GitHub's device flow, once the extension is built with the client ID of an OAuth App that has **Enable Device Flow** turned on. The first sign-in asks for access to `github.com`, because the sign-in endpoints don't allow cross-origin calls.
 

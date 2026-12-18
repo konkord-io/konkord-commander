@@ -3,6 +3,25 @@ export const DEVICE_FLOW_PERMISSIONS = ["https://github.com/*"];
 const OAUTH_SCOPES = "repo read:org";
 export const GITHUB_CLIENT_ID: string = "";
 export const SIGN_IN_EXPIRED = "The sign-in code expired. Start again.";
+export const TOKEN_NAME_MAX = 40;
+
+/**
+ * Builds the address of GitHub's "new fine-grained token" page with the
+ * form filled in for one org or user: a name, a description, that account
+ * as the resource owner, a year's lifetime and read access to repository
+ * metadata, which is all listing and searching repos needs. GitHub cannot
+ * pre-select "All repositories", so the person still picks that.
+ */
+export function tokenCreationUrl(owner: string): string {
+  const params = new URLSearchParams({
+    name: `Konkord Commander (${owner})`.slice(0, TOKEN_NAME_MAX),
+    description: "Lets Konkord Commander list and search these repos.",
+    target_name: owner,
+    expires_in: "366",
+    metadata: "read",
+  });
+  return `https://github.com/settings/personal-access-tokens/new?${params}`;
+}
 const REQUEST_TIMEOUT_MS = 20_000;
 const PARALLEL_PAGES = 6;
 

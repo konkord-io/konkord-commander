@@ -8,7 +8,7 @@ A custom source lets a `/` command search your own service. You give the command
 
 ![A custom source with grouped results](/img/screens/custom-source.png)
 
-Saving the command asks Chrome for access to the source's site and checks that the source answers; the **Test** button in the command editor runs the same check at any time. The token is sent as a Bearer token, only to that site, and kept on this computer.
+Saving the command asks Chrome for access to the source's site and checks that the source answers; the **Check** button in the command editor runs the same check at any time, and suggests a keyword and name from the source's own name. The token is sent as a Bearer token, only to that site, and kept on this computer.
 
 Try it with the example server from the repository root, which needs only Node:
 
@@ -16,7 +16,7 @@ Try it with the example server from the repository root, which needs only Node:
 node examples/custom-source/server.mjs
 ```
 
-Then add a command in ⚙ Settings → Commands → **Custom source** with address `http://localhost:8787/konkord` and token `dev-token`.
+Then add a command in ⚙ Settings → Commands → **+ Add command** → **Your own service** with address `http://localhost:8787/konkord` and token `dev-token`.
 
 ## Requests
 

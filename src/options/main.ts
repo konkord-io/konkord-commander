@@ -1,6 +1,7 @@
 import { mountPaletteStyles } from "../ui/background-host";
 import "./options.css";
 import "./editor.css";
+import "./flow.css";
 import { createPalette, resultHints, type PaletteHandle } from "../ui/palette";
 import { faviconUrl } from "../shared/favicon";
 import { appearanceDefaults, loadSettings, saveSettings, watchSettings, type Settings } from "../shared/settings";
@@ -9,6 +10,7 @@ import { initCommands } from "./commands";
 import { initTabs } from "./tabs";
 import { initBackup } from "./backup";
 import { initHistory } from "./history";
+import { fillPageIcons } from "./icons";
 
 const SAMPLES: [string, string, string, number[], number[]][] = [
   ["GitHub – konkord-io/konkord-commander", "github.com/konkord-io/konkord-commander", "Bookmarks bar / Work", [0, 3], []],
@@ -134,6 +136,7 @@ function mountPreview(container: HTMLElement, settings: Settings): PaletteHandle
  */
 async function main(): Promise<void> {
   initTabs();
+  fillPageIcons();
   initBackup();
   const settings = await loadSettings();
   syncControls(settings);

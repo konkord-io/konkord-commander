@@ -64,3 +64,32 @@ export function excludeTest(sources: string[]): (url: string) => boolean {
   if (regexes.length === 0) return () => false;
   return (url) => regexes.some((r) => r.test(url));
 }
+
+const ANY_QUERY = "(?:[?#]|$)";
+
+/**
+ * Reads a filter back as plain text when it is only an escaped address,
+ * such as google\.no/ for google.no/, or returns null when it uses any
+ * regular-expression syntax.
+ */
+function literalOf(pattern: string): string | null {
+  if (!/^(?:[^\\.*+?^${}()|[\]]|\\[.*+?^${}()|[\]\\/-])+$/.test(pattern)) return null;
+  return pattern.replace(/\\(.)/g, "$1");
+}
+
+/**
+ * Describes a hide filter in words for the settings list: "Everything on
+ * google.no" for a whole site, "Every acme.test/search page, any query"
+ * for a page with any query, "Addresses containing …" for another plain
+ * address, and null for a real regular expression, which is shown as is.
+ */
+export function describeExclude(pattern: string): string | null {
+  if (pattern.endsWith(ANY_QUERY)) {
+    const page = literalOf(pattern.slice(0, -ANY_QUERY.length));
+    if (page) return `Every ${page} page, any query`;
+  }
+  const literal = literalOf(pattern);
+  if (!literal) return null;
+  if (/^[^/]+\/$/.test(literal)) return `Everything on ${literal.slice(0, -1)}`;
+  return `Addresses containing ${literal}`;
+}

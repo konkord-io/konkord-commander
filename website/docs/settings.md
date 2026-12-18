@@ -33,14 +33,14 @@ Hidden text is still searched. Press `⌘.` (`Ctrl+.`) in the palette to cycle b
 
 The **History** tab sets how `/history` sorts what you type for, which pages it stacks together, and which pages it leaves out.
 
-**Sort results** picks the order while you type (before you type, pages are always listed by day, newest first):
+**Sort matches by** picks the order while you type (before you type, pages are always listed by day, newest first). The line under it explains the current choice:
 
-- **Frecency** (the default): good matches you visit often and recently come first. Your habits reorder close matches, but never lift a poor match above a much better one.
+- **Habit** (the default): good matches you visit often and recently come first. Your habits reorder close matches, but never lift a poor match above a much better one.
 - **Best match:** the best match on title and URL comes first; the newest visit breaks ties.
-- **URL first:** matches in the URL count most, and the shortest URL wins, so sites and repos come before their subpages.
-- **Most recent:** every page that matches all your words, newest visit first.
+- **Address:** matches in the URL count most, and the shortest URL wins, so sites and repos come before their subpages.
+- **Newest:** every page that matches all your words, newest visit first.
 
-Under **Stacks**, **Add stack** gives a stack a name, a way to match and a pattern. You can also make one without leaving the palette: in `/history`, press `⌘K` on a page and pick **Create stack**. The form starts with the page's URL as the pattern and its host name as the name; shorten the URL to the part the pages share, then press `⌘↵` (`Ctrl+↵`) to create it.
+Under **Stacks**, each stack shows its name, what it matches and how many pages from your last 30 days it gathers. Click one to change or delete it. **+ Add stack** asks for a name and the start of the addresses to stack, and lists a few of your recent pages that would go into it, with the matching part marked. **Use a regular expression instead** switches the pattern to a regular expression. You can also make one without leaving the palette: in `/history`, press `⌘K` on a page and pick **Create stack**. The form starts with the page's URL as the pattern and its host name as the name; shorten the URL to the part the pages share, then press `⌘↵` (`Ctrl+↵`) to create it.
 
 There are two ways to match, both ignoring case:
 
@@ -49,11 +49,11 @@ There are two ways to match, both ignoring case:
 
 In `/history`, the pages that match fold into one row titled with the stack's name. It says how many pages the stack holds (while you type, how many match) and which page is on top, with card edges beneath it. `↵` or `→` opens the stack right where it is, with its pages indented below. `↵` on a page opens it, and `↵` on the stack's row, or `←` anywhere in it, folds it again.
 
-**Show stacks** sets when stacks fold:
+**Fold stacks** sets when stacks fold:
 
-- **Always stack** (the default): every stack with two or more pages starts folded.
-- **Stack when more than 3 pages**: stacks with up to three pages start open, so you see the pages right away; bigger stacks start folded.
-- **Never stack**: every page is its own row. Your stacks are kept, greyed out, for when you turn them back on.
+- **Always** (the default): every stack with two or more pages starts folded.
+- **Over 3 pages**: stacks with up to three pages start open, so you see the pages right away; bigger stacks start folded.
+- **Never**: every page is its own row. Your stacks are kept, greyed out, for when you turn them back on.
 
 More about how stacks behave:
 
@@ -62,9 +62,11 @@ More about how stacks behave:
 - In a regular expression, a part in parentheses makes one stack per value. With `github\.com/([^/]+/[^/]+)/pull/` named "Pull requests", you get "Pull requests · acme/porter" and "Pull requests · acme/api".
 - A page goes into the first stack it matches, and a stack with only one page shows as a plain page.
 
-Each stack shows how many of your pages from the last 30 days it gathers, or why its expression is not valid. Stacks that are not valid are ignored.
+A stack whose expression is not valid says so and is ignored.
 
-Under **Exclude pages**, write one regular expression per line; a page is left out when its URL matches any of them, ignoring case. For example, `github\.com/[^/]+/[^/]+/pull/` hides GitHub pull requests but keeps the repos and their pull request lists.
+Under **Hidden pages**, each rule says what it hides, such as "Everything on google.no", and how many pages from your last 30 days it hides; **Remove** takes it away. Pages stay in Chrome's history; they are only left out of `/history`. **+ Hide pages** asks for an address you want gone, then offers how much like it to hide: the same page with any query, everything under one of its folders, everything on its site or domain, only this page, or a regular expression. Each choice shows how many pages it would hide.
+
+**Edit all as text** shows every rule as one regular expression per line; a page is left out when its URL matches any of them, ignoring case. For example, `github\.com/[^/]+/[^/]+/pull/` hides GitHub pull requests but keeps the repos and their pull request lists.
 
 You can also add a filter from the palette: in `/history`, press `⌘K` on a page and pick **Hide pages like this**. The form shows the page's URL with the part that will be hidden in green, and lets you choose what to hide: the same page with any query (such as every Google search), everything under one of the page's folders, everything on its site, everything on its domain and subdomains, only this page, or a custom pattern. A custom pattern is a regular expression; when it does not match the page, or reaches beyond the page's domain so it would hide pages on other sites, the URL turns orange with a warning, and `⌘↵` (`Ctrl+↵`) asks whether you are sure before saving. **Change later in Settings → History** at the bottom opens this tab.
 

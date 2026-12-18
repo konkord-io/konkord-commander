@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { compileStackRules, foldByKey, foldIntoStacks, normalizeStackRules, stackOf } from "./history-stacks";
+import { compileStackRules, foldByKey, foldIntoStacks, normalizeStackRules, previewStack, stackOf } from "./history-stacks";
 import { normalizeSettings } from "./settings";
 
 const PRS = { name: "Pull requests", pattern: "github\\.com/([^/]+/[^/]+)/pull/", match: "regex" as const };
@@ -155,5 +155,36 @@ describe("foldByKey", () => {
       "1:bd",
       "2:c",
     ]);
+  });
+});
+
+describe("previewStack", () => {
+  const urls = [
+    "https://github.com/acme/porter/pull/1",
+    "https://github.com/acme/porter/pull/2",
+    "https://github.com/acme/web/pull/7",
+    "https://www.acme.test/docs",
+  ];
+
+  it("shows a start-of-URL rule's pages the way it compares them, with the start marked", () => {
+    const preview = previewStack({ name: "Porter", pattern: "github.com/acme/porter/pull/", match: "prefix" }, urls);
+    expect(preview.pages).toBe(2);
+    expect(preview.stacks).toBe(1);
+    expect(preview.examples[0]).toEqual({ text: "github.com/acme/porter/pull/1", start: 0, end: "github.com/acme/porter/pull/".length });
+  });
+
+  it("counts one stack per group value and marks the match in the address", () => {
+    const preview = previewStack(PRS, urls, 1);
+    expect(preview.pages).toBe(3);
+    expect(preview.stacks).toBe(2);
+    expect(preview.examples).toHaveLength(1);
+    const [first] = preview.examples;
+    expect(first.text.slice(first.start, first.end)).toBe("github.com/acme/porter/pull/");
+  });
+
+  it("gives the browser's error for a pattern that does not compile", () => {
+    const preview = previewStack({ name: "Broken", pattern: "(", match: "regex" }, urls);
+    expect(preview.error).toBeTruthy();
+    expect(preview.pages).toBe(0);
   });
 });

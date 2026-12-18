@@ -163,3 +163,42 @@ export function foldIntoStacks<T>(
   }
   return out.map((f) => (f.kind === "stack" && f.items.length === 1 ? { kind: "item", item: f.items[0] } : f));
 }
+
+export interface StackPreview {
+  examples: { text: string; start: number; end: number }[];
+  pages: number;
+  stacks: number;
+  error: string | null;
+}
+
+/**
+ * Shows what one stack rule would gather from the given addresses: up to
+ * a few example addresses with the matching part marked, how many pages
+ * match, into how many stacks (more than one when a regular expression has
+ * a group), or the browser's error for a pattern that does not compile.
+ * "Start of URL" examples are shown the way that match compares them,
+ * without http(s):// and "www.".
+ */
+export function previewStack(rule: StackRule, urls: string[], limit = 3): StackPreview {
+  const [compiled] = compileStackRules([rule]);
+  const preview: StackPreview = { examples: [], pages: 0, stacks: 0, error: compiled.error };
+  if (!compiled.matcher) return preview;
+  const keys = new Set<string>();
+  const regex = rule.match === "regex" ? new RegExp(rule.pattern.trim(), "i") : null;
+  const start = prefixForm(rule.pattern);
+  for (const url of urls) {
+    const stack = stackOf(url, [compiled]);
+    if (!stack) continue;
+    preview.pages += 1;
+    keys.add(stack.key);
+    if (preview.examples.length >= limit) continue;
+    if (regex) {
+      const m = regex.exec(url);
+      preview.examples.push({ text: url, start: m?.index ?? 0, end: (m?.index ?? 0) + (m?.[0].length ?? 0) });
+    } else {
+      preview.examples.push({ text: prefixForm(url), start: 0, end: start.length });
+    }
+  }
+  preview.stacks = keys.size;
+  return preview;
+}
