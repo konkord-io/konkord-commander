@@ -1,5 +1,5 @@
 import { el } from "../shared/dom";
-import { textField } from "./form-field";
+import { isSaveChord, SAVE_KEY, textField } from "./form-field";
 import type { ExcludeFormSpec } from "../shared/types";
 
 export type Hints = [string, string][];
@@ -24,7 +24,7 @@ export interface HideChoice {
 
 const FORM_HINTS: Hints = [
   ["↑↓", "Choose"],
-  ["↵", "Hide pages"],
+  [SAVE_KEY, "Hide pages"],
   ["esc", "Back"],
 ];
 
@@ -127,8 +127,8 @@ export function hideChoices(url: string, thisPage: string): HideChoice[] {
  * when it reaches other sites. Below it one "Hide" list: the page's paths,
  * its site, its domain, only this page, and Custom pattern, which opens a
  * regex field (filled from the choice before it) with a hint and any
- * warning or error under it. ↑↓ chooses, ↵ hides; when a warning shows, ↵
- * first asks "Are you sure this is a good idea?" with No (the default) and
+ * warning or error under it. ↑↓ chooses, ⌘↵ hides (↵ alone does not);
+ * when a warning shows, ⌘↵ first asks "Are you sure this is a good idea?" with No (the default) and
  * Yes, and No or esc returns to the form as it was. esc in the form goes
  * back.
  */
@@ -314,9 +314,11 @@ export function createExcludeForm(spec: ExcludeFormSpec, callbacks: ExcludeFormC
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
       choose(selected + (e.key === "ArrowDown" ? 1 : -1));
-    } else if (e.key === "Enter") {
+    } else if (isSaveChord(e)) {
       e.preventDefault();
       submit();
+    } else if (e.key === "Enter") {
+      e.preventDefault();
     } else if (e.key === "Escape") {
       e.preventDefault();
       callbacks.onBack();

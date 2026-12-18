@@ -1,7 +1,6 @@
 import { el } from "../shared/dom";
-import { textField } from "./form-field";
-import { rankByFields, splitTerms } from "../shared/fuzzy";
-import type { BookmarkFormSpec, BookmarkFormValue, FolderChoice } from "../shared/types";
+import type { BookmarkFormSpec, BookmarkFormValue } from "../shared/types";
+import { isSaveChord, textField, type PickRequest } from "./form-field";
 
 export interface BookmarkFormHandle {
   element: HTMLElement;
@@ -12,96 +11,93 @@ export interface BookmarkFormHandle {
 interface BookmarkFormCallbacks {
   onSubmit(): void;
   onBack(): void;
+  choose(request: PickRequest): void;
 }
 
 /**
- * Builds the bookmark form shown inside the palette: Name and URL fields,
- * and a Folder field that fuzzy-filters the folder list below it. The
- * highlighted folder is the one the bookmark is saved to; typing picks the
- * best match, ↑↓ move through the list and a click picks a folder. Tab
- * moves between fields, ↵ saves from any field and esc goes back.
+ * Splits a folder path such as "Bookmarks bar / Work / Tools" into the
+ * folder's own name and the path of the folders above it.
+ */
+export function splitFolderPath(path: string): { name: string; parent: string } {
+  const at = path.lastIndexOf(" / ");
+  return at < 0 ? { name: path, parent: "" } : { name: path.slice(at + 3), parent: path.slice(0, at) };
+}
+
+/**
+ * Builds the bookmark form shown inside the palette: Name and URL fields
+ * and a Folder field showing the chosen folder. ↵ in Name or URL moves to
+ * the next field; ↵, ↓ or a click on Folder opens the folders as a list in
+ * the palette, where ↵ picks one and esc comes back. ⌘↵ saves from any
+ * field and esc goes back.
  */
 export function createBookmarkForm(spec: BookmarkFormSpec, callbacks: BookmarkFormCallbacks): BookmarkFormHandle {
   const form = el("div", "bp-form");
   const name = textField("Name", spec.name, "Bookmark name");
   const url = textField("URL", spec.url, "https://…", true);
-  const folder = textField("Folder", "");
-  const list = el("ul", "bp-folders");
-  list.setAttribute("role", "listbox");
-  list.setAttribute("aria-label", "Folders");
-  form.append(name.row, url.row, folder.row, list);
+  const folderRow = el("div", "bp-box bp-select");
+  folderRow.tabIndex = 0;
+  folderRow.setAttribute("role", "button");
+  folderRow.setAttribute("aria-haspopup", "listbox");
+  const folderName = el("span", "bp-select-value");
+  const folderParent = el("span", "bp-select-detail");
+  const folderLine = el("div", "bp-select-line");
+  folderLine.append(folderName, folderParent, el("span", "bp-select-arrow", "›"));
+  folderRow.append(el("span", "bp-box-label", "Folder"), folderLine);
+  form.append(name.row, url.row, folderRow);
 
-  let chosen: string = spec.folderId;
-  let shown: FolderChoice[] = spec.folders;
+  let chosen = spec.folderId;
 
   /**
-   * Shows the chosen folder's path as the Folder field's placeholder, so it
-   * is visible before anything is typed there.
+   * Shows the chosen folder's name, with the folders above it in grey.
    */
-  const syncPlaceholder = (): void => {
+  const renderFolder = (): void => {
     const current = spec.folders.find((f) => f.id === chosen);
-    folder.input.placeholder = current ? current.path : "Type to find a folder";
+    const { name: own, parent } = splitFolderPath(current?.path ?? "Choose a folder");
+    folderName.textContent = own;
+    folderParent.textContent = parent;
   };
 
   /**
-   * Draws the folder list for what is typed in the Folder field, with the
-   * chosen folder highlighted and scrolled into view.
+   * Opens the folder list in the palette and, when one is picked, makes it
+   * the chosen folder. Focus comes back to the Folder field either way.
    */
-  const renderFolders = (): void => {
-    list.textContent = "";
-    shown.forEach((f) => {
-      const row = el("li", "bp-folder", f.path);
-      row.setAttribute("role", "option");
-      row.dataset.id = f.id;
-      if (f.id === chosen) row.setAttribute("aria-selected", "true");
-      list.append(row);
+  const openFolders = (): void => {
+    callbacks.choose({
+      placeholder: "Search folders",
+      tag: "Folder",
+      enterLabel: "Choose folder",
+      selectedId: chosen,
+      options: spec.folders.map((f) => {
+        const { name: own, parent } = splitFolderPath(f.path);
+        return { id: f.id, title: own, detail: parent };
+      }),
+      onChosen(id) {
+        if (id) chosen = id;
+        renderFolder();
+        folderRow.focus({ preventScroll: true });
+      },
     });
-    list.querySelector<HTMLElement>("[aria-selected]")?.scrollIntoView({ block: "nearest" });
-    syncPlaceholder();
   };
 
-  /**
-   * Filters the folders by the Folder field and picks the best match.
-   */
-  const filter = (): void => {
-    const terms = splitTerms(folder.input.value);
-    shown = terms.length ? rankByFields(spec.folders, terms, (f) => [{ text: f.path, weight: 1 }]).map((r) => r.item) : spec.folders;
-    if (terms.length && shown[0]) chosen = shown[0].id;
-    renderFolders();
-  };
-
-  /**
-   * Moves the chosen folder up or down the shown list, wrapping around.
-   */
-  const step = (by: number): void => {
-    if (shown.length === 0) return;
-    const at = shown.findIndex((f) => f.id === chosen);
-    chosen = shown[(at + by + shown.length) % shown.length].id;
-    renderFolders();
-  };
-
-  folder.input.addEventListener("input", filter);
+  folderRow.addEventListener("click", openFolders);
   form.addEventListener("keydown", (e) => {
     if (e.isComposing) return;
-    if (e.key === "Enter") {
+    if (isSaveChord(e)) {
       e.preventDefault();
       callbacks.onSubmit();
     } else if (e.key === "Escape") {
       e.preventDefault();
       callbacks.onBack();
-    } else if ((e.key === "ArrowDown" || e.key === "ArrowUp") && e.target === folder.input) {
+    } else if (e.target === folderRow && (e.key === "Enter" || e.key === " " || e.key === "ArrowDown")) {
       e.preventDefault();
-      step(e.key === "ArrowDown" ? 1 : -1);
+      openFolders();
+    } else if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      if (e.target === name.input) url.input.focus({ preventScroll: true });
+      else if (e.target === url.input) folderRow.focus({ preventScroll: true });
     }
   });
-  list.addEventListener("mousedown", (e) => e.preventDefault());
-  list.addEventListener("click", (e) => {
-    const row = (e.target as HTMLElement).closest<HTMLElement>(".bp-folder");
-    if (!row?.dataset.id) return;
-    chosen = row.dataset.id;
-    renderFolders();
-  });
-  renderFolders();
+  renderFolder();
 
   return {
     element: form,

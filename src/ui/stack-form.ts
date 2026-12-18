@@ -1,5 +1,5 @@
 import { el } from "../shared/dom";
-import { boxField, textField } from "./form-field";
+import { boxField, isSaveChord, textField } from "./form-field";
 import type { StackMatch, StackRule } from "../shared/history-stacks";
 import type { StackFormSpec } from "../shared/types";
 
@@ -25,7 +25,8 @@ const MATCH_NOTES: Record<StackMatch, string> = {
  * Builds the form for creating a /history stack inside the palette: Name,
  * Match (Start of URL or Regular expression, switched with ← and → or a
  * click) and Pattern, with a note under the pattern explaining the chosen
- * match. Tab moves between fields, ↵ saves from any field and esc goes back.
+ * match. Tab or ↵ moves to the next field, ⌘↵ saves from any field and
+ * esc goes back.
  */
 export function createStackForm(spec: StackFormSpec, callbacks: StackFormCallbacks): StackFormHandle {
   const form = el("div", "bp-form");
@@ -69,9 +70,13 @@ export function createStackForm(spec: StackFormSpec, callbacks: StackFormCallbac
   });
   form.addEventListener("keydown", (e) => {
     if (e.isComposing) return;
-    if (e.key === "Enter") {
+    if (isSaveChord(e)) {
       e.preventDefault();
       callbacks.onSubmit();
+    } else if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      if (e.target === name.input) choices.focus({ preventScroll: true });
+      else if (e.target === choices) pattern.input.focus({ preventScroll: true });
     } else if (e.key === "Escape") {
       e.preventDefault();
       callbacks.onBack();

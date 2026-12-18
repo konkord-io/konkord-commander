@@ -8,6 +8,7 @@ import type { ActionDef, InfoCard, OpenMode, ResultItem, SearchResponse } from "
 import logoUrl from "./logo.png?inline";
 import { createBookmarkForm, type BookmarkFormHandle } from "./bookmark-form";
 import type { SettingsTab } from "../shared/settings-tabs";
+import { SAVE_KEY, type PickOption, type PickRequest } from "./form-field";
 import { createExcludeForm, type ExcludeFormHandle } from "./exclude-form";
 import { createStackForm, type StackFormHandle } from "./stack-form";
 
@@ -36,7 +37,10 @@ type View =
   | { kind: "actions"; item: ResultItem; actions: ActionDef[]; shown: ActionDef[] }
   | { kind: "prompt"; item: ResultItem; action: ActionDef; actions?: ActionDef[] }
   | { kind: "confirm"; item: ResultItem; action: ActionDef; actions?: ActionDef[] }
-  | { kind: "form"; item: ResultItem; action: ActionDef; actions?: ActionDef[]; form: BookmarkFormHandle | StackFormHandle | ExcludeFormHandle };
+  | { kind: "form"; item: ResultItem; action: ActionDef; actions?: ActionDef[]; form: BookmarkFormHandle | StackFormHandle | ExcludeFormHandle }
+  | { kind: "pick"; request: PickRequest; shown: PickOption[]; form: FormView };
+
+type FormView = Extract<View, { kind: "form" }>;
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const FOCUS_HINT = "Click here to search";
@@ -66,17 +70,21 @@ const HINTS: Record<View["kind"], [string, string][]> = {
     ["esc", "Cancel"],
   ],
   form: [
-    ["tab", "Next field"],
-    ["↑↓", "Folder"],
-    ["↵", "Save"],
+    ["tab / ↵", "Next field"],
+    [SAVE_KEY, "Save"],
     ["esc", "Back"],
+  ],
+  pick: [
+    ["↑↓", "Move"],
+    ["↵", "Choose"],
+    ["esc", "Back to the form"],
   ],
 };
 
 const STACK_FORM_HINTS: [string, string][] = [
-  ["tab", "Next field"],
+  ["tab / ↵", "Next field"],
   ["←→", "Match"],
-  ["↵", "Create stack"],
+  [SAVE_KEY, "Create stack"],
   ["esc", "Back"],
 ];
 
@@ -274,6 +282,23 @@ function renderActionRow(label: string, index: number, positions: number[], dang
   renderHighlighted(title, label, positions);
   li.append(title);
   if (shortcut) li.append(el("kbd", "bp-shortcut", formatShortcut(`${IS_MAC ? "Meta" : "Ctrl"}+${shortcut}`, IS_MAC)));
+  return li;
+}
+
+/**
+ * Builds one row of a pick list, such as a bookmark folder: a folder icon,
+ * the option's name and, under it, its detail (the folders above it), with
+ * the typed words highlighted.
+ */
+function renderPickRow(option: PickOption, index: number, positions: number[][]): HTMLLIElement {
+  const li = baseRow(index, "bp-row");
+  const text = el("div", "bp-text");
+  const title = el("div", "bp-title");
+  renderHighlighted(title, option.title, positions[0] ?? []);
+  const sub = el("div", "bp-sub");
+  renderHighlighted(sub, option.detail ?? "", positions[1] ?? []);
+  text.append(title, sub);
+  li.append(folderIcon(false), text);
   return li;
 }
 
@@ -689,7 +714,8 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
    * the open-mode keys, unless the source has its own ↵ action (such as
    * /tabs switching to a tab), which then is the only ↵ hint. An action
    * row shows only ↵ and esc, since it opens a form and has no actions, and
-   * so does a history stack, which ↵ expands or folds.
+   * so does a history stack, which ↵ expands or folds. confirmHint names
+   * what ↵ does in a confirm step or a pick list.
    */
   function setHints(kind: View["kind"], confirmHint = "Confirm"): void {
     hintsBox.textContent = "";
@@ -705,7 +731,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
           : enterLabel
         ? [["↵", enterLabel], [`${MOD_LABEL}K`, "Actions"], ["esc", "Close"]]
         : resultHints(settings.openMode);
-    const keys = kind === "results" ? results : kind === "confirm" ? [["↵", confirmHint], ...HINTS.confirm.slice(1)] : (kind === "form" && view.kind === "form" && "hints" in view.form ? view.form.hints() : kind === "form" && view.kind === "form" && view.action.stackForm ? STACK_FORM_HINTS : HINTS[kind]);
+    const keys = kind === "results" ? results : kind === "confirm" ? [["↵", confirmHint], ...HINTS.confirm.slice(1)] : kind === "pick" ? [HINTS.pick[0], ["↵", confirmHint], HINTS.pick[2]] : (kind === "form" && view.kind === "form" && "hints" in view.form ? view.form.hints() : kind === "form" && view.kind === "form" && view.action.stackForm ? STACK_FORM_HINTS : HINTS[kind]);
     for (const [key, label] of keys) {
       const hint = el("span", "bp-hint");
       hint.append(el("kbd", "bp-kbd", key), document.createTextNode(label));
@@ -749,7 +775,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
    */
   function rowCount(): number {
     if (view.kind === "results") return items.length;
-    if (view.kind === "commands" || view.kind === "actions") return view.shown.length;
+    if (view.kind === "commands" || view.kind === "actions" || view.kind === "pick") return view.shown.length;
     if (view.kind === "confirm") return 1;
     return 0;
   }
@@ -1182,7 +1208,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     const spec = action.form ?? action.stackForm ?? action.excludeForm;
     if (!spec) return;
     clearForm();
-    const callbacks = { onSubmit: () => void submitForm(), onBack: back, onHintsChange: () => setHints("form") };
+    const callbacks = { onSubmit: () => void submitForm(), onBack: back, onHintsChange: () => setHints("form"), choose: showPick };
     const form = action.form
       ? createBookmarkForm(action.form, callbacks)
       : action.stackForm
@@ -1205,6 +1231,69 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     setHints("form");
     setStatus("");
     form.focus();
+  }
+
+  /**
+   * Opens a pick list over a form, such as the bookmark form's folders: the
+   * search bar becomes a filter with the request's placeholder and tag, the
+   * options are listed as rows with the current one selected, ↵ or a click
+   * picks one and esc goes back to the form unchanged.
+   */
+  function showPick(request: PickRequest): void {
+    if (view.kind !== "form") return;
+    const form = view;
+    view = { kind: "pick", request, shown: request.options, form };
+    formHost.hidden = true;
+    bar.classList.remove("bp-search-form");
+    input.readOnly = false;
+    input.value = "";
+    input.placeholder = request.placeholder;
+    scope.textContent = request.tag;
+    input.focus({ preventScroll: true });
+    renderPick(request.selectedId);
+  }
+
+  /**
+   * Lists the pick options that match what is typed, best first, and
+   * selects the current option (before anything is typed) or the best match.
+   */
+  function renderPick(selectedId?: string): void {
+    if (view.kind !== "pick") return;
+    const terms = splitTerms(input.value);
+    const rows = terms.length
+      ? rankByFields(view.request.options, terms, (o) => [
+          { text: o.title, weight: 1 },
+          { text: o.detail ?? "", weight: 0.5 },
+        ])
+      : view.request.options.map((item) => ({ item, positions: [[], []] }));
+    view.shown = rows.map((r) => r.item);
+    list.textContent = "";
+    rows.forEach((r, i) => list.append(renderPickRow(r.item, i, r.positions)));
+    list.hidden = rows.length === 0;
+    setHints("pick", view.request.enterLabel);
+    setStatus(rows.length === 0 ? "Nothing matches" : "");
+    const at = selectedId ? view.shown.findIndex((o) => o.id === selectedId) : -1;
+    select(Math.max(0, at));
+  }
+
+  /**
+   * Leaves the pick list and returns to its form as it was, telling the
+   * form which option was picked, or null when esc went back.
+   */
+  function finishPick(id: string | null): void {
+    if (view.kind !== "pick") return;
+    const { request, form } = view;
+    view = form;
+    list.textContent = "";
+    list.hidden = true;
+    setStatus("");
+    input.value = "";
+    input.readOnly = true;
+    bar.classList.add("bp-search-form");
+    scope.textContent = providerLabel;
+    formHost.hidden = false;
+    setHints("form");
+    request.onChosen(id);
   }
 
   /**
@@ -1317,6 +1406,8 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     if (view.kind === "prompt" || view.kind === "confirm") {
       if (view.actions) void showActions(view.item, view.actions);
       else showResults(view.item.id);
+    } else if (view.kind === "pick") {
+      finishPick(null);
     } else if (view.kind === "form") {
       clearForm();
       input.focus({ preventScroll: true });
@@ -1343,6 +1434,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     else if (view.kind === "commands") completeCommand(view.shown[index]);
     else if (view.kind === "actions" && view.shown[index]) void chooseAction(view.item, view.shown[index], view.actions, modeFromEvent(e, settings.openMode));
     else if (view.kind === "confirm") void submitAction();
+    else if (view.kind === "pick") finishPick(view.shown[index]?.id ?? null);
   }
 
   /**
@@ -1377,6 +1469,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     if (view.kind === "results") clearPicks();
     if (view.kind === "results" || view.kind === "commands") onQueryInput();
     else if (view.kind === "actions") renderActions();
+    else if (view.kind === "pick") renderPick();
     else if (view.kind === "prompt") setStatus("");
   });
 

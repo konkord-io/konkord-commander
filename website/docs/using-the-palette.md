@@ -29,7 +29,7 @@ The bookmark search shows an **Actions** group, then your **Favorites**, then yo
 
 **Add current site as bookmark** opens a form with the page's title as the name, its URL, and the folder you last saved to (the Bookmarks bar the first time). When the page is already bookmarked it reads **Edit bookmark for this page** instead. **Create new bookmark** opens the same form empty.
 
-In the form, `tab` moves between Name, URL and Folder. Typing in Folder filters your folders and `↑↓` picks one. `↵` saves and `esc` goes back. `https://` is added to a URL without a scheme.
+In the form, `tab` or `↵` moves between Name, URL and Folder. `↵` on Folder opens your folders as a list: type to filter, `↵` picks one and `esc` goes back to the form. `⌘↵` (`Ctrl+↵`) saves and `esc` goes back. `https://` is added to a URL without a scheme.
 
 In a bookmark-folder command such as `/w` the actions are there too, and new bookmarks start in the command's folder.
 

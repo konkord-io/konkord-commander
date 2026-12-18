@@ -1,4 +1,5 @@
 import { el } from "../shared/dom";
+import { IS_MAC, MOD_LABEL } from "../shared/platform";
 
 export interface TextField {
   row: HTMLLabelElement;
@@ -31,4 +32,29 @@ export function boxField(label: string, control: HTMLElement): HTMLDivElement {
   const row = el("div", "bp-box");
   row.append(el("span", "bp-box-label", label), control);
   return row;
+}
+
+export const SAVE_KEY = `${MOD_LABEL}↵`;
+
+/**
+ * Tells whether a key event is the chord that saves a form: ⌘↵ on a Mac,
+ * Ctrl+↵ elsewhere. ↵ alone never saves a form.
+ */
+export function isSaveChord(e: KeyboardEvent): boolean {
+  return e.key === "Enter" && (IS_MAC ? e.metaKey : e.ctrlKey) && !e.altKey;
+}
+
+export interface PickOption {
+  id: string;
+  title: string;
+  detail?: string;
+}
+
+export interface PickRequest {
+  placeholder: string;
+  tag: string;
+  enterLabel: string;
+  options: PickOption[];
+  selectedId?: string;
+  onChosen(id: string | null): void;
 }
