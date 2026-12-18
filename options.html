@@ -368,7 +368,12 @@
           <div class="opt-row opt-row-stack">
             <label class="opt-text" for="history-excludes">
               <span class="opt-label">Exclude pages</span>
-              <span class="opt-note">For example, <code>github\.com/[^/]+/[^/]+/pull/</code> hides GitHub pull requests. Lines that are not valid are ignored.</span>
+              <span class="opt-note">One regular expression per line; a page is hidden when its address contains a match, ignoring case. Lines that are not valid are ignored. You can also add one from a page in <code>/history</code> with ⌘K → Hide pages like this.</span>
+              <details class="opt-help">
+                <summary>Examples</summary>
+                <table class="opt-examples"><tr><td>A whole site</td><td><code>acme\.test/</code></td></tr><tr><td>A site and all its subdomains</td><td><code>google\.no/</code></td></tr><tr><td>Everything under a path</td><td><code>github\.com/acme/porter/</code></td></tr><tr><td>One page with any query</td><td><code>acme\.test/search</code></td></tr><tr><td>GitHub pull requests</td><td><code>github\.com/[^/]+/[^/]+/pull/</code></td></tr><tr><td>Google searches</td><td><code>google\.[a-z.]+/search\?</code></td></tr><tr><td>Sign-in and sign-out pages</td><td><code>/(login|logout|signin|sign-in|signout|oauth|sso)\b</code></td></tr><tr><td>Local development</td><td><code>//(localhost|127\.0\.0\.1)(:\d+)?/</code></td></tr><tr><td>Any address with a query string</td><td><code>\?.</code></td></tr></table>
+                <span class="opt-note">Escape a dot as <code>\.</code>, a question mark as <code>\?</code>. <code>[^/]+</code> stands for one part of a path, <code>(a|b)</code> for either word.</span>
+              </details>
             </label>
             <textarea id="history-excludes" class="opt-input opt-wide opt-textarea" rows="6" spellcheck="false" autocomplete="off"></textarea>
             <ul class="opt-exclude-list" id="history-excludes-status" aria-live="polite"></ul>

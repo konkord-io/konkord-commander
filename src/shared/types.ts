@@ -54,6 +54,12 @@ export interface BookmarkFormSpec {
   folders: FolderChoice[];
 }
 
+export interface ExcludeFormSpec {
+  title: string;
+  pattern: string;
+  url: string;
+}
+
 export interface StackFormSpec {
   title: string;
   name: string;
@@ -81,9 +87,8 @@ export interface ActionDef {
   busyLabel?: string;
   form?: BookmarkFormSpec;
   stackForm?: StackFormSpec;
+  excludeForm?: ExcludeFormSpec;
   shortcut?: string;
-  note?: string;
-  keepValue?: boolean;
 }
 
 export interface InfoCard {

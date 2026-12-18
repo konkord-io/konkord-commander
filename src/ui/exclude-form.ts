@@ -1,0 +1,207 @@
+import { el } from "../shared/dom";
+import { MOD_LABEL } from "../shared/platform";
+import type { ExcludeFormSpec } from "../shared/types";
+
+export interface ExcludeFormHandle {
+  element: HTMLElement;
+  focus(): void;
+  value(): { pattern: string };
+}
+
+interface ExcludeFormCallbacks {
+  onSubmit(): void;
+  onBack(): void;
+}
+
+/**
+ * Finds what a pattern covers in a URL, the way exclude filters match:
+ * the first match anywhere, ignoring case. Returns the match's start and
+ * end, null when it does not match, or the browser's error for a pattern
+ * that is not a valid regular expression.
+ */
+export function excludeMatch(pattern: string, url: string): { start: number; end: number } | null | { error: string } {
+  let regex: RegExp;
+  try {
+    regex = new RegExp(pattern, "i");
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : String(e) };
+  }
+  const m = regex.exec(url);
+  return m ? { start: m.index, end: m.index + m[0].length } : null;
+}
+
+export interface ExcludeExample {
+  label: string;
+  pattern: string;
+}
+
+export const COMMON_EXCLUDES: ExcludeExample[] = [
+  { label: "GitHub pull requests", pattern: "github\\.com/[^/]+/[^/]+/pull/" },
+  { label: "Google searches", pattern: "google\\.[a-z.]+/search\\?" },
+  { label: "Sign-in and sign-out pages", pattern: "/(login|logout|signin|sign-in|signout|oauth|sso)\\b" },
+  { label: "Local development", pattern: "//(localhost|127\\.0\\.0\\.1)(:\\d+)?/" },
+  { label: "Any address with a query string", pattern: "\\?." },
+];
+
+/**
+ * Escapes the characters that mean something in a regular expression.
+ */
+function escapeRegex(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/**
+ * Suggests exclude patterns for a page, broadest last: the exact page,
+ * the page with any query, everything under each of its parent paths (up
+ * to three), everything on its site, and the site with all its
+ * subdomains, followed by common patterns that are not about this page.
+ */
+export function excludeExamples(url: string): ExcludeExample[] {
+  const out: ExcludeExample[] = [];
+  let u: URL | null = null;
+  try {
+    u = new URL(url);
+  } catch {
+    u = null;
+  }
+  if (u && /^https?:$/.test(u.protocol)) {
+    const host = u.hostname.replace(/^www\./, "");
+    const path = u.pathname;
+    out.push({ label: "This exact page", pattern: escapeRegex(`${host}${path}${u.search}`) });
+    if (u.search || u.hash) out.push({ label: "This page with any query", pattern: escapeRegex(`${host}${path}`) });
+    const parts = path.split("/").filter(Boolean);
+    const lastIsFolder = path.endsWith("/");
+    for (let n = parts.length - (lastIsFolder ? 0 : 1); n >= 1 && out.length < 5; n--) {
+      const prefix = `/${parts.slice(0, n).join("/")}/`;
+      if (prefix === path) continue;
+      out.push({ label: `Everything under ${prefix}`, pattern: escapeRegex(`${host}${prefix}`) });
+    }
+    out.push({ label: `Everything on ${host}`, pattern: escapeRegex(`${host}/`) });
+    const labels = host.split(".");
+    const twoPartEnding = labels.length > 2 && /^[a-z]{2}$/.test(labels[labels.length - 1]) && /^(co|com|org|net|ac|gov|edu)$/.test(labels[labels.length - 2]);
+    const domain = labels.slice(twoPartEnding ? -3 : -2).join(".");
+    if (domain !== host) out.push({ label: `All of ${domain} and its subdomains`, pattern: escapeRegex(`${domain}/`) });
+  }
+  const seen = new Set(out.map((e) => e.pattern));
+  return [...out, ...COMMON_EXCLUDES.filter((e) => !seen.has(e.pattern))];
+}
+
+/**
+ * Builds the form for hiding pages like one from /history: a Pattern field
+ * that starts with the page's address as a regular expression, and below it
+ * the page's own URL with the part the pattern covers highlighted, updated
+ * as you type, plus a line saying what will happen (or why the pattern is
+ * not valid). Under it, examples for this page and common ones: ↑↓ or a
+ * click puts one in the field. A last line says where the filters can be
+ * changed later. ↵ saves and esc goes back.
+ */
+export function createExcludeForm(spec: ExcludeFormSpec, callbacks: ExcludeFormCallbacks): ExcludeFormHandle {
+  const form = el("div", "bp-form");
+  const row = el("label", "bp-field");
+  const input = el("input", "bp-field-input bp-field-mono");
+  input.type = "text";
+  input.spellcheck = false;
+  input.autocomplete = "off";
+  input.value = spec.pattern;
+  input.placeholder = "Regular expression for the addresses to hide";
+  row.append(el("span", "bp-field-label", "Pattern"), input);
+
+  const previewRow = el("div", "bp-field");
+  const preview = el("div", "bp-url-preview");
+  previewRow.append(el("span", "bp-field-label", "This page"), preview);
+  const note = el("div", "bp-field-note");
+  const examples = excludeExamples(spec.url);
+  const list = el("ul", "bp-examples");
+  list.setAttribute("role", "listbox");
+  list.setAttribute("aria-label", "Examples");
+  for (const [i, example] of examples.entries()) {
+    const item = el("li", "bp-example");
+    item.setAttribute("role", "option");
+    item.dataset.index = String(i);
+    item.append(el("span", "bp-example-label", example.label), el("code", "bp-example-pattern", example.pattern));
+    list.append(item);
+  }
+  const manage = el("div", "bp-field-note bp-form-footnote", `Your filters can be changed or removed on the History tab in settings (${MOD_LABEL};).`);
+  form.append(row, previewRow, note, el("div", "bp-examples-title", "Examples · ↑↓ or click to use one"), list, manage);
+
+  /**
+   * Redraws the page's URL with the covered part highlighted, and the note
+   * under it.
+   */
+  const render = (): void => {
+    const pattern = input.value.trim();
+    for (const item of list.querySelectorAll<HTMLElement>(".bp-example")) {
+      const on = examples[Number(item.dataset.index)]?.pattern === pattern;
+      item.toggleAttribute("aria-selected", on);
+      if (on) item.scrollIntoView({ block: "nearest" });
+    }
+    const found = pattern ? excludeMatch(pattern, spec.url) : null;
+    preview.textContent = "";
+    note.classList.remove("bp-note-bad", "bp-note-warn");
+    if (found && "start" in found && found.end > found.start) {
+      const hit = el("mark", "bp-url-hit", spec.url.slice(found.start, found.end));
+      preview.append(spec.url.slice(0, found.start), hit, spec.url.slice(found.end));
+      note.textContent = "Hides every page whose address contains a match, like the highlighted part. Ignores case. Shorten it to hide more.";
+      return;
+    }
+    preview.textContent = spec.url;
+    if (!pattern) {
+      note.textContent = "Write a regular expression for the addresses to hide.";
+    } else if (found && "error" in found) {
+      note.textContent = `Not a valid regular expression: ${found.error}`;
+      note.classList.add("bp-note-bad");
+    } else {
+      note.textContent = "Does not match this page, so it would hide other pages but not this one.";
+      note.classList.add("bp-note-warn");
+    }
+  };
+
+  /**
+   * Puts an example's pattern in the field and shows what it covers.
+   */
+  const useExample = (index: number): void => {
+    const example = examples[(index + examples.length) % examples.length];
+    if (!example) return;
+    input.value = example.pattern;
+    render();
+  };
+
+  input.addEventListener("input", render);
+  list.addEventListener("mousedown", (e) => e.preventDefault());
+  list.addEventListener("click", (e) => {
+    const item = (e.target as HTMLElement).closest<HTMLElement>(".bp-example");
+    if (item) useExample(Number(item.dataset.index));
+  });
+  form.addEventListener("keydown", (e) => {
+    if (e.isComposing) return;
+    if (e.key === "Enter") {
+      e.preventDefault();
+      callbacks.onSubmit();
+    } else if (e.key === "Escape") {
+      e.preventDefault();
+      callbacks.onBack();
+    } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      const at = examples.findIndex((x) => x.pattern === input.value.trim());
+      useExample(at < 0 ? (e.key === "ArrowDown" ? 0 : -1) : at + (e.key === "ArrowDown" ? 1 : -1));
+    }
+  });
+  render();
+
+  return {
+    element: form,
+    /**
+     * Puts the caret at the end of the pattern, ready to shorten it.
+     */
+    focus() {
+      input.focus({ preventScroll: true });
+      input.setSelectionRange(input.value.length, input.value.length);
+    },
+    /**
+     * Reads the pattern the form holds now.
+     */
+    value() {
+      return { pattern: input.value };
+    },
+  };
+}

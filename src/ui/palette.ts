@@ -7,6 +7,7 @@ import { applySettingsTo, nextRowLayout, OPEN_MODE_LABELS, resolveOpenMode, save
 import type { ActionDef, InfoCard, OpenMode, ResultItem, SearchResponse } from "../shared/types";
 import logoUrl from "./logo.png?inline";
 import { createBookmarkForm, type BookmarkFormHandle } from "./bookmark-form";
+import { createExcludeForm, type ExcludeFormHandle } from "./exclude-form";
 import { createStackForm, type StackFormHandle } from "./stack-form";
 
 export interface PaletteHost {
@@ -34,7 +35,7 @@ type View =
   | { kind: "actions"; item: ResultItem; actions: ActionDef[]; shown: ActionDef[] }
   | { kind: "prompt"; item: ResultItem; action: ActionDef; actions?: ActionDef[] }
   | { kind: "confirm"; item: ResultItem; action: ActionDef; actions?: ActionDef[] }
-  | { kind: "form"; item: ResultItem; action: ActionDef; actions?: ActionDef[]; form: BookmarkFormHandle | StackFormHandle };
+  | { kind: "form"; item: ResultItem; action: ActionDef; actions?: ActionDef[]; form: BookmarkFormHandle | StackFormHandle | ExcludeFormHandle };
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const FOCUS_HINT = "Click here to search";
@@ -70,6 +71,12 @@ const HINTS: Record<View["kind"], [string, string][]> = {
     ["esc", "Back"],
   ],
 };
+
+const EXCLUDE_FORM_HINTS: [string, string][] = [
+  ["↑↓", "Example"],
+  ["↵", "Hide pages"],
+  ["esc", "Back"],
+];
 
 const STACK_FORM_HINTS: [string, string][] = [
   ["tab", "Next field"],
@@ -700,7 +707,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
           : enterLabel
         ? [["↵", enterLabel], [`${MOD_LABEL}K`, "Actions"], ["esc", "Close"]]
         : resultHints(settings.openMode);
-    const keys = kind === "results" ? results : kind === "confirm" ? [["↵", confirmHint], ...HINTS.confirm.slice(1)] : (kind === "form" && view.kind === "form" && view.action.stackForm ? STACK_FORM_HINTS : HINTS[kind]);
+    const keys = kind === "results" ? results : kind === "confirm" ? [["↵", confirmHint], ...HINTS.confirm.slice(1)] : (kind === "form" && view.kind === "form" && view.action.stackForm ? STACK_FORM_HINTS : kind === "form" && view.kind === "form" && view.action.excludeForm ? EXCLUDE_FORM_HINTS : HINTS[kind]);
     for (const [key, label] of keys) {
       const hint = el("span", "bp-hint");
       hint.append(el("kbd", "bp-kbd", key), document.createTextNode(label));
@@ -1150,10 +1157,9 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
       input.placeholder = action.placeholder ?? "";
       scope.textContent = action.label;
       setHints("prompt");
-      setStatus(action.note ?? "");
+      setStatus("");
       input.focus({ preventScroll: true });
-      if (action.keepValue) input.setSelectionRange(input.value.length, input.value.length);
-      else input.select();
+      input.select();
       return;
     }
     view = { kind: "confirm", item, action, actions };
@@ -1175,11 +1181,15 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
    * action row in the results, esc goes back to the results.
    */
   function showForm(item: ResultItem, action: ActionDef, actions?: ActionDef[]): void {
-    const spec = action.form ?? action.stackForm;
+    const spec = action.form ?? action.stackForm ?? action.excludeForm;
     if (!spec) return;
     clearForm();
     const callbacks = { onSubmit: () => void submitForm(), onBack: back };
-    const form = action.form ? createBookmarkForm(action.form, callbacks) : createStackForm(action.stackForm!, callbacks);
+    const form = action.form
+      ? createBookmarkForm(action.form, callbacks)
+      : action.stackForm
+        ? createStackForm(action.stackForm, callbacks)
+        : createExcludeForm(action.excludeForm!, callbacks);
     view = { kind: "form", item, action, actions, form };
     input.readOnly = true;
     input.value = "";
@@ -1195,7 +1205,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   }
 
   /**
-   * Removes the bookmark or stack form when leaving its view.
+   * Removes the bookmark, stack or exclude form when leaving its view.
    */
   function clearForm(): void {
     formHost.textContent = "";
@@ -1203,7 +1213,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   }
 
   /**
-   * Saves the bookmark or stack form through the provider and goes back to
+   * Saves the bookmark, stack or exclude form through the provider and goes back to
    * the results with the provider's confirmation (such as where the
    * bookmark went), or shows what went wrong (such as an invalid URL or
    * regular expression) under the form and stays.

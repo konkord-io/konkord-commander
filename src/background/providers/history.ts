@@ -233,12 +233,13 @@ function hostName(url: string): string {
 }
 
 /**
- * Adds an exclude filter from the Hide pages like this prompt: checks that
+ * Adds an exclude filter from the Hide pages like this form: checks that
  * it is a valid regular expression, saves it after the filters there are
  * (once), and says how many recent pages it hides.
  */
 async function addExclude(value: string | undefined): Promise<string> {
-  const pattern = (value ?? "").trim().slice(0, MAX_EXCLUDE_LENGTH);
+  const form = value ? (JSON.parse(value) as { pattern?: unknown }) : {};
+  const pattern = (typeof form.pattern === "string" ? form.pattern : "").trim().slice(0, MAX_EXCLUDE_LENGTH);
   if (!pattern) throw new Error("Write a regular expression for the addresses to hide.");
   const [compiled] = compileExcludes([pattern]);
   if (!compiled.regex) throw new Error(`Not a valid regular expression: ${compiled.error}`);
@@ -370,12 +371,8 @@ export const historyProvider: Provider = {
       {
         id: "exclude",
         label: "Hide pages like this…",
-        kind: "prompt",
-        initialValue: excludePatternFor(item.id),
-        placeholder: "Regular expression for the addresses to hide",
-        note: "Shorten it to hide more pages, such as everything under a path. Ignores case; manage filters on the History settings tab.",
-        keepValue: true,
-        removesItem: true,
+        kind: "form",
+        excludeForm: { title: "Hide pages like this", pattern: excludePatternFor(item.id), url: item.id },
       },
       {
         id: "stack",

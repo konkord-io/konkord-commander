@@ -66,7 +66,23 @@ Each stack shows how many of your pages from the last 30 days it gathers, or why
 
 Under **Exclude pages**, write one regular expression per line; a page is left out when its URL matches any of them, ignoring case. For example, `github\.com/[^/]+/[^/]+/pull/` hides GitHub pull requests but keeps the repos and their pull request lists.
 
-You can also add a filter from the palette: in `/history`, press `⌘K` on a page and pick **Hide pages like this…**. It starts with the page's address written as a regular expression (without `https://` and `www.`, with dots and other special characters escaped). Shorten it to hide more, such as `github\.com/acme/porter/pull/`, and press `↵`.
+You can also add a filter from the palette: in `/history`, press `⌘K` on a page and pick **Hide pages like this…**. The form starts with the page's address written as a regular expression and shows the page's URL with the part the pattern covers highlighted, updated as you type. Below it are examples for that page (this exact page, everything under one of its paths, the whole site) and common ones; `↑`/`↓` or a click puts one in the field. Press `↵` to save.
+
+Common patterns:
+
+| To hide | Pattern |
+| --- | --- |
+| A whole site | `acme\.test/` |
+| A site and all its subdomains | `google\.no/` |
+| Everything under a path | `github\.com/acme/porter/` |
+| One page with any query | `acme\.test/search` |
+| GitHub pull requests | `github\.com/[^/]+/[^/]+/pull/` |
+| Google searches | `google\.[a-z.]+/search\?` |
+| Sign-in and sign-out pages | `/(login\|logout\|signin\|sign-in\|signout\|oauth\|sso)\b` |
+| Local development | `//(localhost\|127\.0\.0\.1)(:\d+)?/` |
+| Any address with a query string | `\?.` |
+
+In a pattern, escape a dot as `\.` and a question mark as `\?`; `[^/]+` stands for one part of a path, and `(a|b)` for either word.
 
 Each line shows how many of your pages from the last 30 days it hides, or why it is not a valid regular expression. Lines that are not valid are ignored, so a typo never breaks the search. The filters only hide pages in `/history`; your Chrome history is not changed.
 
