@@ -1,3 +1,4 @@
+import type { ActionIcon } from "./action-icons";
 import type { StackMatch } from "./history-stacks";
 import type { CommandInfo } from "./commands";
 import type { Favorite } from "./favorites";
@@ -89,6 +90,7 @@ export interface ActionDef {
   stackForm?: StackFormSpec;
   excludeForm?: ExcludeFormSpec;
   shortcut?: string;
+  icon?: ActionIcon;
 }
 
 export interface InfoCard {

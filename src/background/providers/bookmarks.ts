@@ -312,8 +312,8 @@ async function saveBookmarkFromForm(id: string, value: string | undefined): Prom
  */
 export async function bookmarkPageAction(label: string, title: string | undefined, url: string): Promise<ActionDef> {
   const existing = (await getEntries()).find((e) => e.url === url);
-  if (existing) return { id: "editBookmark", label: "Edit bookmark", kind: "form", form: await editBookmarkForm(existing.id) };
-  return { id: "bookmark", label, kind: "form", form: await newBookmarkForm(label, { name: title || toDisplayUrl(url), url }) };
+  if (existing) return { id: "editBookmark", label: "Edit bookmark", kind: "form", form: await editBookmarkForm(existing.id), icon: "edit" };
+  return { id: "bookmark", label, kind: "form", form: await newBookmarkForm(label, { name: title || toDisplayUrl(url), url }), icon: "bookmarkAdd" };
 }
 
 /**
@@ -441,20 +441,20 @@ export function createBookmarksProvider(options: BookmarksProviderOptions): Prov
       if (item.id === ADD_CURRENT_ID) {
         const tab = await getTab(ctx.tabId);
         const page = tab?.url ? { name: tab.title ?? "", url: tab.url } : undefined;
-        return [{ id: "add", label: "Add current site as bookmark", kind: "form", form: await newBookmarkForm("Add bookmark", page, scope[0]) }];
+        return [{ id: "add", label: "Add current site as bookmark", kind: "form", form: await newBookmarkForm("Add bookmark", page, scope[0]), icon: "bookmarkAdd" }];
       }
       if (item.id === NEW_ID) {
-        return [{ id: "add", label: "Create new bookmark", kind: "form", form: await newBookmarkForm("New bookmark", undefined, scope[0]) }];
+        return [{ id: "add", label: "Create new bookmark", kind: "form", form: await newBookmarkForm("New bookmark", undefined, scope[0]), icon: "bookmarkAdd" }];
       }
       if (item.id.startsWith(EDIT_PREFIX)) {
-        return [{ id: "edit", label: "Edit bookmark", kind: "form", form: await editBookmarkForm(item.id.slice(EDIT_PREFIX.length)) }];
+        return [{ id: "edit", label: "Edit bookmark", kind: "form", form: await editBookmarkForm(item.id.slice(EDIT_PREFIX.length)), icon: "edit" }];
       }
       const entry = (await getEntries()).find((e) => e.id === item.id);
       if (!entry) return [];
       return [
-        { id: "edit", label: "Edit bookmark", kind: "form", form: await editBookmarkForm(entry.id) },
+        { id: "edit", label: "Edit bookmark", kind: "form", form: await editBookmarkForm(entry.id), icon: "edit" },
         copyUrlAction(entry.url),
-        { id: "delete", label: "Delete", kind: "confirm", confirmLabel: `Delete “${entry.title}”`, confirmHint: "Delete", removesItem: true, danger: true },
+        { id: "delete", label: "Delete", kind: "confirm", confirmLabel: `Delete “${entry.title}”`, confirmHint: "Delete", removesItem: true, danger: true, icon: "trash" },
       ];
     },
 

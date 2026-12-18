@@ -39,7 +39,7 @@ export function urlRow(
  * The shared "Copy URL" action for rows that have one URL to copy.
  */
 export function copyUrlAction(url: string): ActionDef {
-  return { id: "copyUrl", label: "Copy URL", kind: "copy", text: url };
+  return { id: "copyUrl", label: "Copy URL", kind: "copy", text: url, icon: "copy" };
 }
 
 /**

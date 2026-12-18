@@ -231,7 +231,7 @@ export const tabsProvider: Provider = {
     if (!tab) return [];
     const current = await currentWindowId(ctx);
     const actions: ActionDef[] = [
-      { id: "close", label: "Close tab", kind: "run", busyLabel: "Closing…" },
+      { id: "close", label: "Close tab", kind: "run", busyLabel: "Closing…", icon: "close" },
       {
         id: "closeOthers",
         label: "Close other tabs in this tab's window",
@@ -239,11 +239,12 @@ export const tabsProvider: Provider = {
         confirmLabel: "Close the other tabs in this window (pinned tabs stay)",
         confirmHint: "Close tabs",
         danger: true,
+        icon: "closeOthers",
       },
       copyUrlAction(tab.url ?? ""),
       ...(tab.url ? [await bookmarkPageAction("Bookmark tab", tab.title, tab.url)] : []),
     ];
-    if (tab.windowId !== current) actions.push({ id: "move", label: "Move to this window", kind: "run", busyLabel: "Moving…" });
+    if (tab.windowId !== current) actions.push({ id: "move", label: "Move to this window", kind: "run", busyLabel: "Moving…", icon: "move" });
     return actions;
   },
 

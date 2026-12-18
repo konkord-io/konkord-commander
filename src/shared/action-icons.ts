@@ -1,0 +1,36 @@
+import type { ActionDef } from "./types";
+
+export const ACTION_ICONS = {
+  copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
+  bookmarkAdd: '<path d="M6 4h12v16l-6-4-6 4z"/><path d="M12 8v5M9.5 10.5h5"/>',
+  edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
+  hide: '<path d="M3 3l18 18"/><path d="M10.6 6.1A9.7 9.7 0 0 1 12 6c5 0 8.5 4.5 9 6a11 11 0 0 1-2.4 3.3M6.6 6.6C4.4 8 3.3 10.1 3 12c.5 1.5 4 6 9 6 1.6 0 3-.4 4.3-1.1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
+  stack: '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>',
+  star: '<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/>',
+  starOff: '<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/><path d="M4 20L20 4"/>',
+  trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>',
+  close: '<path d="M6 6l12 12M18 6L6 18"/>',
+  closeOthers: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M9.5 9.5l5 5M14.5 9.5l-5 5"/>',
+  move: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M8 12h8M13 9l3 3-3 3"/>',
+  open: '<path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
+  refresh: '<path d="M20 11a8 8 0 0 0-14.3-4.9L4 8M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.3 4.9L20 16M20 20v-4h-4"/>',
+  terminal: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M13 15h4"/>',
+  run: '<path d="M7 5l12 7-12 7z"/>',
+} as const;
+
+export type ActionIcon = keyof typeof ACTION_ICONS;
+
+/**
+ * Picks the icon for an action: the one it names, or else one that fits
+ * what it does, so actions from custom sources get icons too: the trash
+ * can for a dangerous action, sheets for copy, an arrow out of a box for
+ * open, a pencil for a form and a play sign for anything else it runs.
+ */
+export function iconForAction(action: Pick<ActionDef, "icon" | "kind" | "danger">): ActionIcon {
+  if (action.icon) return action.icon;
+  if (action.danger) return "trash";
+  if (action.kind === "copy") return "copy";
+  if (action.kind === "open") return "open";
+  if (action.kind === "form") return "edit";
+  return "run";
+}

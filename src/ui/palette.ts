@@ -8,6 +8,7 @@ import type { ActionDef, InfoCard, OpenMode, ResultItem, SearchResponse } from "
 import logoUrl from "./logo.png?inline";
 import { createBookmarkForm, type BookmarkFormHandle } from "./bookmark-form";
 import type { SettingsTab } from "../shared/settings-tabs";
+import { ACTION_ICONS, iconForAction, type ActionIcon } from "../shared/action-icons";
 import { SAVE_KEY, type PickOption, type PickRequest } from "./form-field";
 import { createExcludeForm, type ExcludeFormHandle } from "./exclude-form";
 import { createStackForm, type StackFormHandle } from "./stack-form";
@@ -276,13 +277,28 @@ function folderIcon(open: boolean, color?: string): HTMLElement {
  * it is destructive, with the action's own key on the right when it has
  * one (such as ⌘⇧S for Add to favorites).
  */
-function renderActionRow(label: string, index: number, positions: number[], danger = false, shortcut?: string): HTMLLIElement {
+function renderActionRow(label: string, index: number, positions: number[], danger = false, shortcut?: string, icon?: ActionIcon): HTMLLIElement {
   const li = baseRow(index, `bp-row bp-action${danger ? " bp-danger" : ""}`);
   const title = el("div", "bp-title");
   renderHighlighted(title, label, positions);
+  if (icon) li.append(actionIcon(icon));
   li.append(title);
   if (shortcut) li.append(el("kbd", "bp-shortcut", formatShortcut(`${IS_MAC ? "Meta" : "Ctrl"}+${shortcut}`, IS_MAC)));
   return li;
+}
+
+/**
+ * Draws an action's line icon, in the accent colour (red for a dangerous
+ * action, white on the selected row, as the stylesheet sets).
+ */
+function actionIcon(name: ActionIcon): SVGSVGElement {
+  const svg = document.createElementNS(SVG_NS, "svg");
+  svg.setAttribute("class", "bp-action-icon");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("aria-hidden", "true");
+  const markup = new DOMParser().parseFromString(`<svg xmlns="${SVG_NS}">${ACTION_ICONS[name]}</svg>`, "image/svg+xml");
+  for (const shape of [...markup.documentElement.children]) svg.append(document.importNode(shape, true));
+  return svg;
 }
 
 /**
@@ -1085,7 +1101,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
       : view.actions.map((item) => ({ item, positions: [[]] }));
     view.shown = rows.map((r) => r.item);
     list.textContent = "";
-    rows.forEach((r, i) => list.append(renderActionRow(r.item.label, i, r.positions[0] ?? [], r.item.danger, r.item.shortcut)));
+    rows.forEach((r, i) => list.append(renderActionRow(r.item.label, i, r.positions[0] ?? [], r.item.danger, r.item.shortcut, iconForAction(r.item))));
     list.hidden = rows.length === 0;
     setStatus(rows.length === 0 ? "No matching actions" : "");
     select(0);
@@ -1192,7 +1208,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     input.placeholder = `${action.confirmLabel ?? action.label}?`;
     scope.textContent = action.label;
     list.textContent = "";
-    list.append(renderActionRow(action.confirmLabel ?? action.label, 0, [], action.danger));
+    list.append(renderActionRow(action.confirmLabel ?? action.label, 0, [], action.danger, undefined, iconForAction(action)));
     list.hidden = false;
     setHints("confirm", action.confirmHint);
     setStatus("");

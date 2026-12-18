@@ -838,6 +838,26 @@
   color: inherit;
 }
 
+.bp-action-icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-right: 12px;
+  fill: none;
+  stroke: var(--bp-accent-text);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.bp-row.bp-danger .bp-action-icon {
+  stroke: light-dark(#d70015, #ff6961);
+}
+
+.bp-row[aria-selected="true"] .bp-action-icon {
+  stroke: currentColor;
+}
+
 .bp-row.bp-danger .bp-title {
   color: light-dark(#d70015, #ff6961);
 }

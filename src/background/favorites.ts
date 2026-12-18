@@ -56,7 +56,7 @@ export async function searchWithFavorites(provider: Provider, query: string, lim
  * Builds the ⌘K action that marks or unmarks a result as a favorite.
  */
 export function favoriteAction(on: boolean): ActionDef {
-  return { id: FAVORITE_ACTION_ID, label: on ? "Remove from favorites" : "Add to favorites", kind: "run", shortcut: "Shift+S" };
+  return { id: FAVORITE_ACTION_ID, label: on ? "Remove from favorites" : "Add to favorites", kind: "run", shortcut: "Shift+S", icon: on ? "starOff" : "star" };
 }
 
 /**
@@ -102,8 +102,8 @@ export async function bulkActionsFor(provider: Provider | undefined, items: Resu
   const can = items.filter((i) => i.favoriteKey);
   const on = can.filter((i) => keys.has(i.favoriteKey ?? "")).length;
   const actions: ActionDef[] = [];
-  if (can.length > on) actions.push({ id: BULK_ADD_ID, label: `Add ${pages(can.length - on)} to favorites`, kind: "run", busyLabel: "Adding…" });
-  if (on > 0) actions.push({ id: BULK_REMOVE_ID, label: `Remove ${pages(on)} from favorites`, kind: "run", busyLabel: "Removing…" });
+  if (can.length > on) actions.push({ id: BULK_ADD_ID, label: `Add ${pages(can.length - on)} to favorites`, kind: "run", busyLabel: "Adding…", icon: "star" });
+  if (on > 0) actions.push({ id: BULK_REMOVE_ID, label: `Remove ${pages(on)} from favorites`, kind: "run", busyLabel: "Removing…", icon: "starOff" });
   return [...((await provider?.bulkActions?.(items, ctx)) ?? []), ...actions];
 }
 

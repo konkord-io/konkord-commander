@@ -135,6 +135,7 @@ export function createGithubProvider(cmd: CommandConfig): Provider {
     label: `Refresh repo list for /${cmd.prefix}`,
     kind: "run",
     busyLabel: "Refreshing repo lists from GitHub…",
+    icon: "refresh",
   };
 
   /**
@@ -269,7 +270,7 @@ export function createGithubProvider(cmd: CommandConfig): Provider {
       if (owner) {
         const pages = await pagesFor(owner);
         return [
-          ...pages.map((p): ActionDef => ({ id: `${PAGE_ACTION_PREFIX}${p.id}`, label: `Open ${p.label}`, kind: "open" })),
+          ...pages.map((p): ActionDef => ({ id: `${PAGE_ACTION_PREFIX}${p.id}`, label: `Open ${p.label}`, kind: "open", icon: "open" })),
           copyUrlAction(ownerUrl(owner)),
           refreshAction,
         ];
@@ -279,8 +280,8 @@ export function createGithubProvider(cmd: CommandConfig): Provider {
         { id: "issues", label: "Open issues", kind: "open" },
         { id: "pulls", label: "Open pull requests", kind: "open" },
         { id: "actions", label: "Open Actions", kind: "open" },
-        { id: "cloneSsh", label: "Copy clone URL (SSH)", kind: "copy", text: `git@github.com:${name}.git` },
-        { id: "cloneHttps", label: "Copy clone URL (HTTPS)", kind: "copy", text: repoUrl(name, ".git") },
+        { id: "cloneSsh", label: "Copy clone URL (SSH)", kind: "copy", text: `git@github.com:${name}.git`, icon: "terminal" },
+        { id: "cloneHttps", label: "Copy clone URL (HTTPS)", kind: "copy", text: repoUrl(name, ".git"), icon: "terminal" },
         { id: "copyUrl", label: "Copy repo URL", kind: "copy", text: repoUrl(name) },
         { id: "copyName", label: "Copy repo name", kind: "copy", text: name },
       ];

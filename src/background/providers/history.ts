@@ -372,15 +372,17 @@ export const historyProvider: Provider = {
         id: "exclude",
         label: "Hide pages like this",
         kind: "form",
+        icon: "hide",
         excludeForm: { title: "Hide pages like this", pattern: excludePatternFor(item.id), url: item.id },
       },
       {
         id: "stack",
         label: "Create stack",
         kind: "form",
+        icon: "stack",
         stackForm: { title: "Create stack", name: hostName(item.id), pattern: item.id, match: "prefix" },
       },
-      { id: "remove", label: "Remove from history", kind: "run", busyLabel: "Removing…", danger: true },
+      { id: "remove", label: "Remove from history", kind: "run", busyLabel: "Removing…", danger: true, icon: "trash" },
     ];
   },
 
@@ -391,7 +393,7 @@ export const historyProvider: Provider = {
   async bulkActions(items): Promise<ActionDef[]> {
     const n = items.length;
     const label = `Remove ${n === 1 ? "1 page" : `${n} pages`} from history`;
-    return [{ id: "remove", label, kind: "confirm", confirmLabel: label, danger: true, removesItem: true }];
+    return [{ id: "remove", label, kind: "confirm", confirmLabel: label, danger: true, removesItem: true, icon: "trash" }];
   },
 
   /**
