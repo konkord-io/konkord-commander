@@ -18,6 +18,8 @@ describe("fuzzyMatch", () => {
     expect(fuzzyMatch("blender", "durable rustic wooden squirrel feeder viewing window")).toBeNull();
     expect(fuzzyMatch("blender", "a double quote · Dependabot alert #143")).toBeNull();
     expect(fuzzyMatch("porter", "Report Center")).toBeNull();
+    expect(fuzzyMatch("vg.no", "https://www.volkswagen.no/no/varebil/kampanje/id-buzz-cargo.html")).toBeNull();
+    expect(fuzzyMatch("vg.no", "https://www.vg.no/")).not.toBeNull();
   });
 
   it("still matches substrings, initials and a skipped letter", () => {

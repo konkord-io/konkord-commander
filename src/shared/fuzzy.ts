@@ -28,6 +28,7 @@ const PENALTY_TAIL = 1;
 const MAX_TAIL_PENALTY = 15;
 const MAX_START_CANDIDATES = 24;
 const MAX_PIECES = 3;
+const MAX_IN_WORD_SKIP = 2;
 
 /**
  * Tells whether a character is a letter or digit, so word boundaries can be
@@ -121,16 +122,18 @@ function countPieces(positions: number[]): number {
 /**
  * Tells whether every piece after the first either starts a word (or a
  * camelCase hump) or continues inside the same word as the piece before
- * it. That keeps substrings, initials ("bfe" for Blender Fusion Elite) and
- * a skipped letter ("blendr"), but rejects a term pieced together from the
- * middles and ends of other words, such as "blender" from "durable wooden
- * feeder".
+ * it, skipping at most two letters. That keeps substrings, initials ("bfe"
+ * for Blender Fusion Elite) and a skipped letter or two ("blendr"), but
+ * rejects a term pieced together from the middles and ends of other words,
+ * such as "blender" from "durable wooden feeder", or letters picked far
+ * apart inside one word, such as "vg.no" from "volkswagen.no".
  */
 function piecesStayInWords(text: string, positions: number[]): boolean {
   for (let k = 1; k < positions.length; k++) {
     const p = positions[k];
     const prev = positions[k - 1];
     if (p === prev + 1 || positionBonus(text, p) > 0) continue;
+    if (p - prev - 1 > MAX_IN_WORD_SKIP) return false;
     for (let i = prev + 1; i < p; i++) {
       if (!isWordChar(text[i])) return false;
     }
