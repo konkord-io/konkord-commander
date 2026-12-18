@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { excludePatternFor } from "../shared/history-filters";
-import { COMMON_EXCLUDES, excludeExamples, excludeMatch } from "./exclude-form";
+import { COMMON_EXCLUDES, excludeExamples, excludeMatch, reachesBeyondDomain } from "./exclude-form";
 
 describe("excludeMatch", () => {
   const url = "https://accounts.google.no/accounts/SetSID?ssdc=1&sid=abc";
@@ -69,5 +69,31 @@ describe("excludeExamples", () => {
       expect(excludeMatch(e.pattern, samples[e.label]), e.label).toHaveProperty("start");
     }
     expect(excludeMatch(COMMON_EXCLUDES[2].pattern, "https://acme.test/loginpage")).toBeNull();
+  });
+});
+
+describe("reachesBeyondDomain", () => {
+  const url = "https://acme.cloudflareaccess.com/cdn-cgi/access/refresh-identity?success=true";
+  const reach = (pattern: string, u = url) => {
+    const found = excludeMatch(pattern, u);
+    if (!found || !("start" in found)) throw new Error(`no match for ${pattern}`);
+    return reachesBeyondDomain(u, found);
+  };
+
+  it("warns when the match leaves out the domain", () => {
+    expect(reach("/access/")).toBe("cloudflareaccess.com");
+    expect(reach("\\?.")).toBe("cloudflareaccess.com");
+    expect(reach("cloudflareaccess")).toBe("cloudflareaccess.com");
+  });
+
+  it("is quiet when the match covers the domain", () => {
+    expect(reach("acme\\.cloudflareaccess\\.com/cdn-cgi/")).toBeNull();
+    expect(reach("cloudflareaccess\\.com/")).toBeNull();
+    expect(reach("bbc\\.co\\.uk/", "https://news.bbc.co.uk/sport")).toBeNull();
+    expect(reach("co\\.uk/", "https://news.bbc.co.uk/sport")).toBe("bbc.co.uk");
+  });
+
+  it("covers every example made for the page", () => {
+    for (const e of excludeExamples(url).filter((x) => !COMMON_EXCLUDES.includes(x))) expect(reach(e.pattern), e.label).toBeNull();
   });
 });

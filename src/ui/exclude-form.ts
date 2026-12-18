@@ -51,6 +51,38 @@ function escapeRegex(text: string): string {
 }
 
 /**
+ * Finds a host's domain without its subdomains, such as google.no for
+ * accounts.google.no, keeping two-part endings such as bbc.co.uk whole.
+ */
+export function siteDomain(host: string): string {
+  const labels = host.split(".");
+  const twoPartEnding = labels.length > 2 && /^[a-z]{2}$/.test(labels[labels.length - 1]) && /^(co|com|org|net|ac|gov|edu)$/.test(labels[labels.length - 2]);
+  return labels.slice(twoPartEnding ? -3 : -2).join(".");
+}
+
+/**
+ * Tells whether a match in a page's URL leaves out the page's domain, so
+ * the pattern is not tied to that site and would hide matching pages on
+ * any site. Returns the domain it reaches beyond, or null when the match
+ * covers the domain (or the URL has no web address to compare with).
+ */
+export function reachesBeyondDomain(url: string, found: { start: number; end: number }): string | null {
+  let u: URL;
+  try {
+    u = new URL(url);
+  } catch {
+    return null;
+  }
+  if (!/^https?:$/.test(u.protocol)) return null;
+  const hostStart = url.toLowerCase().indexOf(u.hostname, u.protocol.length);
+  if (hostStart < 0) return null;
+  const domain = siteDomain(u.hostname.replace(/^www\./, ""));
+  const domainEnd = hostStart + u.hostname.length;
+  const domainStart = domainEnd - domain.length;
+  return found.start <= domainStart && found.end >= domainEnd ? null : domain;
+}
+
+/**
  * Suggests exclude patterns for a page, broadest last: the exact page,
  * the page with any query, everything under each of its parent paths (up
  * to three), everything on its site, and the site with all its
@@ -79,9 +111,7 @@ export function excludeExamples(url: string): ExcludeExample[] {
       out.push({ label: `Everything under ${prefix}`, pattern: escapeRegex(`${host}${prefix}`) });
     }
     out.push({ label: `Everything on ${host}`, pattern: escapeRegex(`${host}/`) });
-    const labels = host.split(".");
-    const twoPartEnding = labels.length > 2 && /^[a-z]{2}$/.test(labels[labels.length - 1]) && /^(co|com|org|net|ac|gov|edu)$/.test(labels[labels.length - 2]);
-    const domain = labels.slice(twoPartEnding ? -3 : -2).join(".");
+    const domain = siteDomain(host);
     if (domain !== host) out.push({ label: `All of ${domain} and its subdomains`, pattern: escapeRegex(`${domain}/`) });
   }
   const seen = new Set(out.map((e) => e.pattern));
@@ -138,7 +168,9 @@ export function createExcludeForm(spec: ExcludeFormSpec, callbacks: ExcludeFormC
 
   /**
    * Redraws the page's URL: the part the pattern covers in green, or the
-   * whole URL in orange when the pattern does not match it, with a warning,
+   * whole URL in orange when the pattern does not match it, with a warning
+   * (also given when the match leaves out the page's domain, so it reaches
+   * other sites),
    * an error for a pattern that is not valid, or a hint for an empty one
    * under it.
    */
@@ -157,6 +189,11 @@ export function createExcludeForm(spec: ExcludeFormSpec, callbacks: ExcludeFormC
     if (found && "start" in found && found.end > found.start) {
       const hit = el("mark", "bp-url-hit", spec.url.slice(found.start, found.end));
       preview.append(spec.url.slice(0, found.start), hit, spec.url.slice(found.end));
+      const domain = reachesBeyondDomain(spec.url, found);
+      if (domain) {
+        status.textContent = `This goes far wider than ${domain}: it hides every matching page on any site.`;
+        status.classList.add("bp-note-warn");
+      }
       return;
     }
     preview.textContent = spec.url;
