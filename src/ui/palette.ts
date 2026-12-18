@@ -206,8 +206,8 @@ function renderRow(item: ResultItem, index: number, expanded = false): HTMLLIEle
   let icon: HTMLElement;
   if (item.stack) {
     icon = folderIcon(expanded, item.stack.color);
-  } else if (item.actionIcon) {
-    const svg = actionIcon(item.actionIcon);
+  } else if (item.lineIcon) {
+    const svg = actionIcon(item.lineIcon);
     svg.classList.add("bp-icon");
     icon = svg as unknown as HTMLElement;
   } else {

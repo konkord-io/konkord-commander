@@ -53,7 +53,7 @@
   },
   "web_accessible_resources": [
     {
-      "resources": ["_favicon/*", "icons/icon-32.png"],
+      "resources": ["_favicon/*"],
       "matches": ["<all_urls>"]
     }
   ]

@@ -9,11 +9,12 @@ const SETTINGS_PROVIDER_ID = "builtin:settings";
 const SETTINGS_PREFIX = BUILTIN_PREFIXES[3];
 
 /**
- * Builds the row for one settings tab, with the extension's own icon.
+ * Builds the row for one settings tab, with the tab's line icon drawn in
+ * the palette (no file from the extension, so pages cannot detect it).
  */
 function tabRow(tab: (typeof SETTINGS_TABS)[number], positions?: number[][]): ResultItem {
   return resultItem(
-    { id: tab.id, providerId: SETTINGS_PROVIDER_ID, title: tab.label, subtitle: tab.note, iconUrl: chrome.runtime.getURL("icons/icon-32.png") },
+    { id: tab.id, providerId: SETTINGS_PROVIDER_ID, title: tab.label, subtitle: tab.note, lineIcon: tab.icon },
     positions,
   );
 }

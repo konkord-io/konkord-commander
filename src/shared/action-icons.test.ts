@@ -16,6 +16,6 @@ describe("iconForAction", () => {
   });
 
   it("only draws with plain shapes", () => {
-    for (const markup of Object.values(ACTION_ICONS)) expect(markup).toMatch(/^(<(path|rect) [^<>]*\/>)+$/);
+    for (const markup of Object.values(ACTION_ICONS)) expect(markup).toMatch(/^(<(path|rect|circle) [^<>]*\/>)+$/);
   });
 });

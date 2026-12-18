@@ -1,8 +1,8 @@
 export const SETTINGS_TABS = [
-  { id: "appearance", label: "Appearance", note: "Theme, accent colour, size, blur and how results open" },
-  { id: "commands", label: "Commands", note: "Your / commands for bookmark folders, GitHub and custom sources" },
-  { id: "history", label: "History", note: "How /history sorts, stacks and leaves out pages" },
-  { id: "backup", label: "Export/Import", note: "Save your settings, commands and favorites to a file, or load them" },
+  { id: "appearance", icon: "appearance", label: "Appearance", note: "Theme, accent colour, size, blur and how results open" },
+  { id: "commands", icon: "commands", label: "Commands", note: "Your / commands for bookmark folders, GitHub and custom sources" },
+  { id: "history", icon: "history", label: "History", note: "How /history sorts, stacks and leaves out pages" },
+  { id: "backup", icon: "transfer", label: "Export/Import", note: "Save your settings, commands and favorites to a file, or load them" },
 ] as const;
 
 export type SettingsTab = (typeof SETTINGS_TABS)[number]["id"];

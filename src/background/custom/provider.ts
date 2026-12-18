@@ -95,7 +95,7 @@ function actionRow(providerId: string, action: SourceAction, positions?: number[
       subtitle: action.description,
       group: ACTIONS_GROUP,
       actionId: ACTION_ID + action.id,
-      actionIcon: action.danger ? "trash" : ACTION_ICONS_BY_TYPE[action.type],
+      lineIcon: action.danger ? "trash" : ACTION_ICONS_BY_TYPE[action.type],
     },
     positions,
   );
