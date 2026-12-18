@@ -384,11 +384,14 @@ const ALT_LABEL = IS_MAC ? "⌥" : "Alt+";
 
 /**
  * Tells whether a key event is the platform's ⌘/ / Ctrl+/ chord that shows
- * the keyboard shortcuts.
+ * the keyboard shortcuts. Besides the / key itself it takes Shift with the
+ * 7 key, which is how "/" is typed on keyboards such as the Norwegian or
+ * German one; with ⌘ held, Chrome often reports that as "7".
  */
 function isKeysChord(e: KeyboardEvent): boolean {
   const mod = IS_MAC ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey;
-  return mod && !e.altKey && (e.key === "/" || e.code === "Slash");
+  if (!mod || e.altKey) return false;
+  return e.key === "/" || e.code === "Slash" || (e.shiftKey && (e.key === "7" || e.code === "Digit7"));
 }
 
 /**

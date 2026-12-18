@@ -32,7 +32,7 @@ Lists the settings tabs (Appearance, Commands, History, Export/Import); `↵` op
 
 Lists every keyboard shortcut, grouped by where it works: stacks and tab groups, results, everywhere, the command list, actions and forms. Type to find one by what it does or by its keys. Shortcuts Chrome holds, such as the one that opens the palette, are shown as Chrome has them, and each of your commands with its own shortcut is listed too.
 
-`⌘/` (`Ctrl+/`), or **Shortcuts** at the bottom of the palette, opens `/keys` from anywhere, with the shortcuts for what you were doing first. `esc` takes you back.
+`⌘/` (`Ctrl+/`; `⌘⇧7` or `Ctrl+Shift+7` on keyboards where / is Shift+7, such as Norwegian or German), or **Shortcuts** at the bottom of the palette, opens `/keys` from anywhere, with the shortcuts for what you were doing first. `esc` takes you back.
 
 ### /about
 
