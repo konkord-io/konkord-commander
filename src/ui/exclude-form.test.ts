@@ -26,8 +26,9 @@ describe("hideChoices", () => {
   const url = "https://acme.cloudflareaccess.com/cdn-cgi/access/refresh-identity?success=true";
   const thisPage = excludePatternFor(url);
 
-  it("offers the two closest folders, the site, the domain and only this page", () => {
+  it("offers the page with any query, the two closest folders, the site, the domain and only this page", () => {
     expect(hideChoices(url, thisPage)).toEqual([
+      { label: "Every acme.cloudflareaccess.com/cdn-cgi/access/refresh-identity page, any query", pattern: "acme\\.cloudflareaccess\\.com/cdn-cgi/access/refresh-identity(?:[?#]|$)" },
       { label: "Everything under /cdn-cgi/access/", pattern: "acme\\.cloudflareaccess\\.com/cdn-cgi/access/" },
       { label: "Everything under /cdn-cgi/", pattern: "acme\\.cloudflareaccess\\.com/cdn-cgi/" },
       { label: "Everything on acme.cloudflareaccess.com", pattern: "acme\\.cloudflareaccess\\.com/" },
@@ -39,6 +40,19 @@ describe("hideChoices", () => {
   it("leaves out www, folders a page does not have, and a domain that is the site", () => {
     const labels = hideChoices("https://www.acme.test/page", "acme\\.test/page").map((c) => c.label);
     expect(labels).toEqual(["Everything on acme.test", "Only this page"]);
+  });
+
+  it("offers every search for a search page, without other pages that start the same", () => {
+    const searches = "https://www.google.com/search?q=mui+form+fields&sourceid=chrome";
+    const [first] = hideChoices(searches, excludePatternFor(searches));
+    expect(first.label).toBe("Every google.com/search page, any query");
+    expect(excludeMatch(first.pattern, "https://www.google.com/search?q=other")).not.toBeNull();
+    expect(excludeMatch(first.pattern, "https://www.google.com/search")).not.toBeNull();
+    expect(excludeMatch(first.pattern, "https://www.google.com/searchsettings")).toBeNull();
+  });
+
+  it("offers no any-query choice for a page without a query", () => {
+    expect(hideChoices("https://acme.test/docs/page", "x").map((c) => c.label)).toEqual(["Everything under /docs/", "Everything on acme.test", "Only this page"]);
   });
 
   it("keeps two-part endings whole", () => {

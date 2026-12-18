@@ -87,7 +87,8 @@ export function reachesBeyondDomain(url: string, found: { start: number; end: nu
 }
 
 /**
- * Lists what can be hidden for a page, narrowest path first: everything
+ * Lists what can be hidden for a page, narrowest first: the same page with
+ * any query (when it has one, such as every Google search), everything
  * under its two closest folders, everything on its site, everything on its
  * domain and subdomains, and only this page (thisPage, the pattern made
  * from its whole address). An address that is not a web page gets only
@@ -105,6 +106,9 @@ export function hideChoices(url: string, thisPage: string): HideChoice[] {
     const host = u.hostname.replace(/^www\./, "");
     const parts = u.pathname.split("/").filter(Boolean);
     const folders = u.pathname.endsWith("/") ? parts.length : parts.length - 1;
+    if ((u.search || u.hash) && !u.pathname.endsWith("/")) {
+      out.push({ label: `Every ${host}${u.pathname} page, any query`, pattern: `${escapeRegex(`${host}${u.pathname}`)}(?:[?#]|$)` });
+    }
     for (let n = Math.min(folders, 2); n >= 1; n--) {
       const prefix = `/${parts.slice(0, n).join("/")}/`;
       out.push({ label: `Everything under ${prefix}`, pattern: escapeRegex(`${host}${prefix}`) });
