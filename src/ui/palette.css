@@ -1030,3 +1030,13 @@
   background: var(--bp-warn-strong);
   color: #fff;
 }
+
+.bp-keys-button + .bp-settings {
+  margin-left: 0;
+}
+
+.bp-keys {
+  display: flex;
+  flex: none;
+  gap: 4px;
+}

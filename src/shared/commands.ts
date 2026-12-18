@@ -75,7 +75,7 @@ export interface CommandConfig {
   shortcut?: string;
 }
 
-export const BUILTIN_PREFIXES = ["tabs", "history", "about", "settings"] as const;
+export const BUILTIN_PREFIXES = ["tabs", "history", "about", "settings", "keys"] as const;
 export type BuiltinType = (typeof BUILTIN_PREFIXES)[number];
 
 export const BUILTIN_LABELS: Record<BuiltinType, string> = {
@@ -83,6 +83,7 @@ export const BUILTIN_LABELS: Record<BuiltinType, string> = {
   history: "Browser history",
   about: "About Konkord Commander",
   settings: "Konkord Commander settings",
+  keys: "Keyboard shortcuts",
 };
 
 export interface CommandInfo {

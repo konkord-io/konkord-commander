@@ -47,7 +47,7 @@ There are two ways to match, both ignoring case:
 - **Start of URL** (the default) takes pages whose address begins with the pattern, ignoring `http://`, `https://` and `www.`. `github.com/acme/porter/pull/` gathers the pull requests of one repo.
 - **Regular expression** matches anywhere in the address.
 
-In `/history`, the pages that match fold into one row titled with the stack's name. It says how many pages the stack holds (while you type, how many match) and which page is on top, with card edges beneath it. `↵` or `→` opens the stack right where it is, with its pages indented below. `↵` on a page opens it, and `↵` on the stack's row, or `←` anywhere in it, folds it again.
+In `/history`, the pages that match fold into one row titled with the stack's name. It says how many pages the stack holds (while you type, how many match) and which page is on top, with card edges beneath it. `↵` or `→` opens the stack right where it is, with its pages indented below. `↵` on a page opens it, and `↵` on the stack's row, or `←` anywhere in it, folds it again. `→` and `←` do this when the cursor is at the end or start of the search text, so they still move the cursor while you edit. `⌥→` (`Alt+→`) opens every stack in the list at once and `⌥←` (`Alt+←`) folds them all, wherever the cursor is.
 
 **Fold stacks** sets when stacks fold:
 

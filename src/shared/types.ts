@@ -26,6 +26,7 @@ export interface ResultItem {
   stack?: StackInfo;
   inStack?: string;
   bulk?: ResultItem[];
+  keys?: string[];
 }
 
 export interface StackInfo {

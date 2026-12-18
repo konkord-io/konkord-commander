@@ -1,4 +1,5 @@
-import type { CommandInfo } from "../shared/commands";
+import { BUILTIN_PREFIXES, type CommandInfo } from "../shared/commands";
+import { KEY_VIEW_TITLES, KEYS_PROVIDER_ID, type KeyView } from "../shared/shortcut-list";
 import { rankByFields, splitTerms } from "../shared/fuzzy";
 import { el } from "../shared/dom";
 import { IS_MAC, MOD_LABEL } from "../shared/platform";
@@ -51,7 +52,7 @@ const COPIED_CLOSE_MS = 600;
 const LOADING_DELAY_MS = 180;
 const SLOW_LOADING_MS = 2500;
 const SLOW_LOADING_TEXT = "Still loading… The first search downloads the full repo list, which takes a moment for large orgs.";
-const TYPE_LABELS: Record<CommandInfo["type"], string> = { bookmarks: "Bookmarks", github: "GitHub", custom: "Custom", tabs: "Built-in", history: "Built-in", settings: "Built-in", about: "Built-in" };
+const TYPE_LABELS: Record<CommandInfo["type"], string> = { bookmarks: "Bookmarks", github: "GitHub", custom: "Custom", tabs: "Built-in", history: "Built-in", settings: "Built-in", about: "Built-in", keys: "Built-in" };
 
 const HINTS: Record<View["kind"], [string, string][]> = {
   results: [],
@@ -242,6 +243,10 @@ function renderRow(item: ResultItem, index: number, expanded = false): HTMLLIEle
     if (item.stack.items.length < item.stack.count) tag.title = `Opens the first ${item.stack.items.length}`;
     tag.append(el("span", "bp-stack-count", String(item.stack.count)));
     li.append(tag);
+  } else if (item.keys) {
+    const caps = el("div", "bp-keys");
+    for (const key of item.keys) caps.append(el("kbd", "bp-shortcut", key));
+    li.append(caps);
   } else if (item.detail) {
     const detail = el("div", "bp-detail");
     renderHighlighted(detail, keepFolderNamesWhole(item.detail), item.detailMatches);
@@ -373,6 +378,26 @@ export function resultHints(base: OpenMode): [string, string][] {
     [`${MOD_LABEL}K`, "Actions"],
     ["esc", "Close"],
   ];
+}
+
+const ALT_LABEL = IS_MAC ? "⌥" : "Alt+";
+
+/**
+ * Tells whether a key event is the platform's ⌘/ / Ctrl+/ chord that shows
+ * the keyboard shortcuts.
+ */
+function isKeysChord(e: KeyboardEvent): boolean {
+  const mod = IS_MAC ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey;
+  return mod && !e.altKey && (e.key === "/" || e.code === "Slash");
+}
+
+/**
+ * Moves the rows of one group to the front of a list, keeping the order
+ * within the groups, so /keys starts with the shortcuts for where you came
+ * from.
+ */
+function withGroupFirst(items: ResultItem[], group: string): ResultItem[] {
+  return [...items.filter((i) => i.group === group), ...items.filter((i) => i.group !== group)];
 }
 
 /**
@@ -521,6 +546,16 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   const footer = el("div", "bp-footer");
   const hintsBox = el("div", "bp-hints");
   footer.append(hintsBox);
+  const keysButton = el("button", "bp-settings");
+  keysButton.append(el("span", "", "Shortcuts"), el("kbd", "bp-kbd", `${MOD_LABEL}/`));
+  keysButton.type = "button";
+  keysButton.title = `Show the keyboard shortcuts (${MOD_LABEL}/)`;
+  keysButton.addEventListener("mousedown", (e) => e.preventDefault());
+  keysButton.addEventListener("click", () => {
+    if (live) showKeys();
+  });
+  keysButton.classList.add("bp-keys-button");
+  footer.append(keysButton);
   const settingsLabel = el("span", "", "⚙ Settings");
   let settingsTab: SettingsTab | undefined;
   if (host.openSettings) {
@@ -559,6 +594,9 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   let busy = false;
   let placeholder = input.placeholder;
   let providerLabel = scope.textContent ?? "";
+  let providerId = "";
+  let keysFirst: string | null = null;
+  let keysReturn: string | null = null;
   let enterLabel: string | undefined;
   let savedQuery = "";
   let reselectId: string | null = null;
@@ -706,6 +744,52 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   }
 
   /**
+   * Opens or folds every stack in the list at once (⌥→ and ⌥←). The
+   * selected row stays selected, or, when its stack folds, the stack's row
+   * is selected instead.
+   */
+  function setAllStacks(open: boolean): void {
+    if (view.kind !== "results") return;
+    const current = items[selected];
+    for (const row of foldedItems) {
+      if (!row.stack) continue;
+      const changed = row.stack.startOpen ? foldedStacks : expandedStacks;
+      if (open === !row.stack.startOpen) changed.add(row.id);
+      else changed.delete(row.id);
+    }
+    items = withExpandedStacks();
+    reselectId = !open && current?.inStack ? current.inStack : (current?.id ?? null);
+    renderResults();
+    setHints("results");
+  }
+
+  /**
+   * Names the group of shortcuts that belongs to what the palette shows
+   * now, so /keys opened with ⌘/ lists it first.
+   */
+  function keysView(): KeyView {
+    if (view.kind === "commands") return "commands";
+    if (view.kind === "actions" || view.kind === "prompt" || view.kind === "confirm") return "actions";
+    if (view.kind === "form" || view.kind === "pick") return "forms";
+    return providerId === "builtin:history" || providerId === "builtin:tabs" ? "stacks" : "results";
+  }
+
+  /**
+   * Shows the shortcut list (⌘/ or the footer's Shortcuts button), with
+   * the shortcuts for the current view first. esc then brings back what
+   * was typed before.
+   */
+  function showKeys(): void {
+    keysFirst = KEY_VIEW_TITLES[keysView()];
+    if (providerId !== KEYS_PROVIDER_ID) keysReturn = input.value;
+    if (view.kind === "form") clearForm();
+    input.readOnly = false;
+    input.value = `${commandText(settings.commandPrefix, BUILTIN_PREFIXES[4])} `;
+    leaveCommands();
+    input.focus({ preventScroll: true });
+  }
+
+  /**
    * Tells whether the caret sits at the end of the search field, or at the
    * start of what was typed after the command (such as right after
    * "/history "), with nothing selected, so ← and → can fold and expand
@@ -729,14 +813,16 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   function setHints(kind: View["kind"], confirmHint = "Confirm"): void {
     hintsBox.textContent = "";
     hintsForRow = rowKind();
-    const results: [string, string][] = picked.size > 0 && kind === "results"
+    const results: [string, string][] = providerId === KEYS_PROVIDER_ID
+      ? [["↑↓", "Move"], ["esc", keysReturn !== null ? "Back" : "Close"]]
+      : picked.size > 0 && kind === "results"
       ? [[`${MOD_LABEL}K`, `Actions for ${picked.size} ${picked.size === 1 ? "page" : "pages"}`], ["⇧↑↓", "Pick more"], ["esc", "Clear selection"]]
       : hintsForRow === "action"
       ? [["↵", "Open"], ["esc", "Close"]]
       : hintsForRow === "stack"
-        ? [["↵", "Expand stack"], ["esc", "Close"]]
+        ? [["↵", "Expand stack"], [`${ALT_LABEL}→`, "Open all"], ["esc", "Close"]]
         : hintsForRow === "stack-open"
-          ? [["↵", "Fold stack"], ["esc", "Close"]]
+          ? [["↵", "Fold stack"], [`${ALT_LABEL}←`, "Fold all"], ["esc", "Close"]]
           : enterLabel
         ? [["↵", enterLabel], [`${MOD_LABEL}K`, "Actions"], ["esc", "Close"]]
         : resultHints(settings.openMode);
@@ -884,7 +970,9 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
    */
   function onResults(response: SearchResponse): void {
     const before = items;
-    foldedItems = response.items;
+    const previousProvider = providerId;
+    providerId = response.providerId;
+    foldedItems = providerId === KEYS_PROVIDER_ID && keysFirst ? withGroupFirst(response.items, keysFirst) : response.items;
     items = withExpandedStacks();
     providerLabel = response.providerLabel;
     placeholder = response.placeholder;
@@ -894,7 +982,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     multiSelect = !!response.multiSelect;
     more = !!response.more;
     if (!multiSelect) picked.clear();
-    const hintsChanged = enterLabel !== response.enterLabel;
+    const hintsChanged = enterLabel !== response.enterLabel || providerId !== previousProvider;
     enterLabel = response.enterLabel;
     if (view.kind !== "results") return;
     if (hintsChanged) setHints("results");
@@ -1427,6 +1515,11 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     } else if (view.kind === "commands") {
       input.value = "";
       leaveCommands();
+    } else if (keysReturn !== null && providerId === KEYS_PROVIDER_ID) {
+      input.value = keysReturn;
+      keysReturn = null;
+      keysFirst = null;
+      leaveCommands();
     } else if (live) {
       close();
     }
@@ -1499,6 +1592,9 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
       e.preventDefault();
       host.openSettings();
       close();
+    } else if (isKeysChord(e) && live) {
+      e.preventDefault();
+      showKeys();
     } else if (isLayoutChord(e) && live) {
       e.preventDefault();
       cycleRowLayout();
@@ -1522,6 +1618,9 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     } else if (e.key === "ArrowUp" || (ctrlOnly && e.key === "p")) {
       e.preventDefault();
       select(selected - 1);
+    } else if (e.altKey && !e.metaKey && !e.ctrlKey && !e.shiftKey && (e.key === "ArrowRight" || e.key === "ArrowLeft") && view.kind === "results" && foldedItems.some((i) => i.stack)) {
+      e.preventDefault();
+      setAllStacks(e.key === "ArrowRight");
     } else if (e.key === "ArrowRight" && view.kind === "results" && items[selected]?.stack && caretAt(true) && !e.shiftKey) {
       e.preventDefault();
       toggleStack(selected, true);

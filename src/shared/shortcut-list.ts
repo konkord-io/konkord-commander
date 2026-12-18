@@ -1,0 +1,113 @@
+import { commandText } from "./query";
+import { formatShortcut } from "./shortcut";
+
+export const KEYS_PROVIDER_ID = "builtin:keys";
+export const KEY_VIEWS = ["stacks", "results", "everywhere", "commands", "actions", "forms"] as const;
+export type KeyView = (typeof KEY_VIEWS)[number];
+
+export const KEY_VIEW_TITLES: Record<KeyView, string> = {
+  stacks: "Stacks and tab groups",
+  results: "Results",
+  everywhere: "Everywhere",
+  commands: "Command list",
+  actions: "Actions",
+  forms: "Forms",
+};
+
+export interface KeyRow {
+  label: string;
+  keys: string[];
+  note?: string;
+}
+
+export interface KeyGroup {
+  view: KeyView;
+  title: string;
+  rows: KeyRow[];
+}
+
+export interface ShortcutListInput {
+  mac: boolean;
+  symbol: string;
+  chromeKeys: { palette?: string; tabs?: string; history?: string };
+  commands: { prefix: string; shortcut?: string }[];
+}
+
+type Modifier = "mod" | "alt" | "shift";
+
+/**
+ * Writes a key combination the way the platform shows it: ⌥⇧⌘ symbols on a
+ * Mac, Ctrl+Alt+Shift+ names elsewhere.
+ */
+function combo(mods: Modifier[], key: string, mac: boolean): string {
+  const order: Modifier[] = ["alt", "shift", "mod"];
+  const used = order.filter((m) => mods.includes(m));
+  if (mac) return used.map((m) => ({ alt: "⌥", shift: "⇧", mod: "⌘" })[m]).join("") + key;
+  const names = ["mod", "alt", "shift"].filter((m) => mods.includes(m as Modifier)).map((m) => ({ mod: "Ctrl", alt: "Alt", shift: "Shift" })[m as Modifier]);
+  return [...names, key].join("+");
+}
+
+/**
+ * Builds the row for one of the extension's Chrome shortcuts, noting when
+ * none is set (Chrome lets you remove or change them).
+ */
+function chromeRow(label: string, key: string | undefined): KeyRow {
+  return key ? { label, keys: [key] } : { label, keys: [], note: "No shortcut set. Add one at chrome://extensions/shortcuts" };
+}
+
+/**
+ * Lists every keyboard shortcut of the palette, grouped by the view it
+ * works in, written for the platform and with the chosen command symbol.
+ * The Chrome shortcuts are the ones Chrome reports, and each of your
+ * commands with its own shortcut gets a row in the command list group.
+ */
+export function shortcutGroups(input: ShortcutListInput): KeyGroup[] {
+  const { mac, symbol } = input;
+  const k = (mods: Modifier[], key: string): string => combo(mods, key, mac);
+  const groups: Record<KeyView, KeyRow[]> = {
+    stacks: [
+      { label: "Open the selected stack", keys: ["→", "↵"], note: "→ with the cursor at the end of the search text" },
+      { label: "Fold the stack you are in", keys: ["←"], note: "With the cursor at the start of the search text" },
+      { label: "Open every stack", keys: [k(["alt"], "→")] },
+      { label: "Fold every stack", keys: [k(["alt"], "←")] },
+      { label: "Pick more pages or tabs", keys: [k(["shift"], "↑"), k(["shift"], "↓")] },
+      { label: "Actions for the picked ones", keys: [k(["mod"], "K")] },
+    ],
+    results: [
+      { label: "Move", keys: ["↑", "↓"] },
+      { label: "Move a page at a time", keys: ["PgUp", "PgDn"] },
+      { label: "Open", keys: ["↵"], note: "Where it opens follows Settings → Appearance → Open with ↵" },
+      { label: "Open another way", keys: [k(["mod"], "↵"), k(["shift"], "↵")] },
+      { label: "Actions", keys: [k(["mod"], "K")] },
+      { label: "Add to or remove from favorites", keys: [k(["mod", "shift"], "S")] },
+      { label: "Show more or less of each row", keys: [k(["mod"], ".")] },
+    ],
+    everywhere: [
+      chromeRow("Open or close the palette", input.chromeKeys.palette),
+      chromeRow(`Open ${commandText(symbol, "tabs")}`, input.chromeKeys.tabs),
+      chromeRow(`Open ${commandText(symbol, "history")}`, input.chromeKeys.history),
+      { label: "Show these shortcuts", keys: [k(["mod"], "/")] },
+      { label: "Open settings", keys: [k(["mod"], ";")] },
+      { label: "Go back, or close the palette", keys: ["esc"] },
+    ],
+    commands: [
+      { label: "List the commands", keys: [symbol] },
+      { label: "Complete the selected command", keys: ["tab"] },
+      { label: "Run the selected command", keys: ["↵"] },
+      ...input.commands
+        .filter((c) => c.shortcut)
+        .map((c) => ({ label: `Jump to ${commandText(symbol, c.prefix)}`, keys: [formatShortcut(c.shortcut ?? "", mac)] })),
+    ],
+    actions: [
+      { label: "Run the selected action", keys: ["↵"] },
+      { label: "Back to the results", keys: [k(["mod"], "K"), "esc"] },
+    ],
+    forms: [
+      { label: "Next field", keys: ["tab", "↵"] },
+      { label: "Save", keys: [k(["mod"], "↵")] },
+      { label: "Choose from a list", keys: ["↑", "↓"] },
+      { label: "Back without saving", keys: ["esc"] },
+    ],
+  };
+  return KEY_VIEWS.map((view) => ({ view, title: KEY_VIEW_TITLES[view], rows: groups[view] }));
+}

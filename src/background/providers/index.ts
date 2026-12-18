@@ -8,6 +8,7 @@ import { bookmarksProvider, createBookmarksProvider } from "./bookmarks";
 import { CHROME_COMMANDS } from "../chrome-commands";
 import { aboutProvider } from "./about";
 import { historyProvider } from "./history";
+import { keysProvider } from "./keys";
 import { settingsProvider } from "./settings";
 import { tabsProvider } from "./tabs";
 
@@ -27,6 +28,10 @@ const BUILTINS: { provider: Provider; info: Omit<CommandInfo, "shortcutLabel">; 
   {
     provider: settingsProvider,
     info: { id: settingsProvider.id, prefix: BUILTIN_PREFIXES[3], label: BUILTIN_LABELS.settings, type: BUILTIN_PREFIXES[3] },
+  },
+  {
+    provider: keysProvider,
+    info: { id: keysProvider.id, prefix: BUILTIN_PREFIXES[4], label: BUILTIN_LABELS.keys, type: BUILTIN_PREFIXES[4] },
   },
   {
     provider: aboutProvider,
