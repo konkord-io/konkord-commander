@@ -169,8 +169,8 @@ export function createExcludeForm(spec: ExcludeFormSpec, callbacks: ExcludeFormC
   /**
    * Redraws the page's URL: the part the pattern covers in green, or the
    * whole URL in orange when the pattern does not match it, with a warning
-   * (also given when the match leaves out the page's domain, so it reaches
-   * other sites),
+   * (also given, with the match in orange, when the match leaves out the
+   * page's domain, so it reaches other sites),
    * an error for a pattern that is not valid, or a hint for an empty one
    * under it.
    */
@@ -191,6 +191,7 @@ export function createExcludeForm(spec: ExcludeFormSpec, callbacks: ExcludeFormC
       preview.append(spec.url.slice(0, found.start), hit, spec.url.slice(found.end));
       const domain = reachesBeyondDomain(spec.url, found);
       if (domain) {
+        hit.classList.add("bp-url-wide");
         status.textContent = `This goes far wider than ${domain}: it hides every matching page on any site.`;
         status.classList.add("bp-note-warn");
       }
