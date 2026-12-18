@@ -35,12 +35,13 @@ function sampleItems(): ResultItem[] {
 }
 
 /**
- * Sets the options page's own light/dark appearance to match the theme
- * setting, so the page previews the choice too.
+ * Sets the options page's own light/dark appearance and colour to match
+ * the theme and colour settings, so the page previews the choice too.
  */
 function applyPageTheme(settings: Settings): void {
   document.documentElement.style.colorScheme =
     settings.theme === "system" ? "light dark" : settings.theme;
+  document.documentElement.dataset.accent = settings.accent;
 }
 
 /**

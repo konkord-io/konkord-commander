@@ -252,8 +252,8 @@ kbd,
 }
 
 .opt-tabs [role="tab"][aria-selected="true"] {
-  background: var(--opt-seg-bg);
-  color: var(--opt-focus);
+  background: var(--opt-soft);
+  color: var(--opt-accent-text);
 }
 
 .opt-tabs [role="tab"]:focus-visible {

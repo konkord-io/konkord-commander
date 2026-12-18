@@ -1,15 +1,27 @@
 :root {
   color-scheme: light dark;
   --opt-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "Segoe UI", system-ui, sans-serif;
-  --opt-bg: light-dark(#f2f2f7, #1c1c1e);
-  --opt-card: light-dark(#ffffff, #2c2c2e);
-  --opt-divider: light-dark(rgba(0, 0, 0, 0.08), rgba(255, 255, 255, 0.08));
-  --opt-text: light-dark(#1d1d1f, #f5f5f7);
-  --opt-text-2: light-dark(rgba(29, 29, 31, 0.6), rgba(245, 245, 247, 0.6));
-  --opt-seg-bg: light-dark(rgba(0, 0, 0, 0.06), rgba(255, 255, 255, 0.08));
-  --opt-seg-on: light-dark(#ffffff, #636366);
-  --opt-focus: #0a64d8;
+  --opt-h: 40;
+  --opt-c: 1;
+  --opt-bg: light-dark(oklch(0.965 calc(0.012 * var(--opt-c)) var(--opt-h)), oklch(0.205 calc(0.022 * var(--opt-c)) var(--opt-h)));
+  --opt-card: light-dark(oklch(0.995 calc(0.006 * var(--opt-c)) var(--opt-h)), oklch(0.25 calc(0.026 * var(--opt-c)) var(--opt-h)));
+  --opt-divider: light-dark(oklch(0.24 calc(0.03 * var(--opt-c)) var(--opt-h) / 0.09), oklch(0.9 calc(0.05 * var(--opt-c)) var(--opt-h) / 0.09));
+  --opt-text: light-dark(oklch(0.24 calc(0.03 * var(--opt-c)) var(--opt-h)), oklch(0.96 calc(0.012 * var(--opt-c)) var(--opt-h)));
+  --opt-text-2: light-dark(oklch(0.45 calc(0.035 * var(--opt-c)) var(--opt-h)), oklch(0.74 calc(0.03 * var(--opt-c)) var(--opt-h)));
+  --opt-seg-bg: light-dark(oklch(0.24 calc(0.03 * var(--opt-c)) var(--opt-h) / 0.06), oklch(0.9 calc(0.05 * var(--opt-c)) var(--opt-h) / 0.08));
+  --opt-seg-on: light-dark(#ffffff, oklch(0.36 calc(0.04 * var(--opt-c)) var(--opt-h)));
+  --opt-focus: oklch(0.62 calc(0.17 * var(--opt-c)) var(--opt-h));
+  --opt-accent-text: light-dark(oklch(0.52 calc(0.17 * var(--opt-c)) var(--opt-h)), oklch(0.8 calc(0.12 * var(--opt-c)) var(--opt-h)));
+  --opt-soft: light-dark(oklch(0.62 calc(0.17 * var(--opt-c)) var(--opt-h) / 0.13), oklch(0.7 calc(0.15 * var(--opt-c)) var(--opt-h) / 0.17));
 }
+
+:root[data-accent="konkord"] { --opt-h: 40; }
+:root[data-accent="blue"] { --opt-h: 255; }
+:root[data-accent="purple"] { --opt-h: 315; }
+:root[data-accent="pink"] { --opt-h: 355; }
+:root[data-accent="orange"] { --opt-h: 60; }
+:root[data-accent="green"] { --opt-h: 145; }
+:root[data-accent="graphite"] { --opt-h: 260; --opt-c: 0.12; }
 
 * {
   box-sizing: border-box;
@@ -28,6 +40,18 @@ body {
   max-width: 720px;
   margin: 0 auto;
   padding: 40px 24px 64px;
+}
+
+.opt-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.opt-logo {
+  width: 44px;
+  height: 44px;
+  flex: none;
 }
 
 .opt-header h1 {
@@ -161,13 +185,13 @@ label.opt-row {
   box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.2), 0 0 0 2px var(--opt-card), 0 0 0 4px currentColor;
 }
 
-.opt-swatch[data-accent="konkord"] { background: #e37250; color: #e37250; }
-.opt-swatch[data-accent="blue"] { background: #0a64d8; color: #0a64d8; }
-.opt-swatch[data-accent="purple"] { background: #8a3ea0; color: #8a3ea0; }
-.opt-swatch[data-accent="pink"] { background: #c93f78; color: #c93f78; }
-.opt-swatch[data-accent="orange"] { background: #c8620e; color: #c8620e; }
-.opt-swatch[data-accent="green"] { background: #3d8b2f; color: #3d8b2f; }
-.opt-swatch[data-accent="graphite"] { background: #6e6e73; color: #6e6e73; }
+.opt-swatch[data-accent="konkord"] { background: oklch(0.62 0.17 40); color: oklch(0.62 0.17 40); }
+.opt-swatch[data-accent="blue"] { background: oklch(0.62 0.17 255); color: oklch(0.62 0.17 255); }
+.opt-swatch[data-accent="purple"] { background: oklch(0.62 0.17 315); color: oklch(0.62 0.17 315); }
+.opt-swatch[data-accent="pink"] { background: oklch(0.62 0.17 355); color: oklch(0.62 0.17 355); }
+.opt-swatch[data-accent="orange"] { background: oklch(0.62 0.17 60); color: oklch(0.62 0.17 60); }
+.opt-swatch[data-accent="green"] { background: oklch(0.62 0.17 145); color: oklch(0.62 0.17 145); }
+.opt-swatch[data-accent="graphite"] { background: oklch(0.62 0.0204 260); color: oklch(0.62 0.0204 260); }
 
 .opt-switch {
   appearance: none;
