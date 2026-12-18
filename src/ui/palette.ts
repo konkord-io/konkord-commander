@@ -258,6 +258,7 @@ function renderRow(item: ResultItem, index: number, expanded = false): HTMLLIEle
 }
 
 const PAGE_SIZE = 50;
+const SHEET_STEP_PX = 96;
 const NEAR_END_PX = 160;
 const NEAR_END_ROWS = 3;
 const FOLDER_PATH = "M3 6.5A1.5 1.5 0 0 1 4.5 5h4l2 2h7A1.5 1.5 0 0 1 19 8.5v8a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 3 16.5z";
@@ -819,7 +820,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     hintsBox.textContent = "";
     hintsForRow = rowKind();
     const results: [string, string][] = providerId === KEYS_PROVIDER_ID
-      ? [["↑↓", "Move"], ["esc", keysReturn !== null ? "Back" : "Close"]]
+      ? [["↑↓", "Scroll"], ["esc", keysReturn !== null ? "Back" : "Close"]]
       : picked.size > 0 && kind === "results"
       ? [[`${MOD_LABEL}K`, `Actions for ${picked.size} ${picked.size === 1 ? "page" : "pages"}`], ["⇧↑↓", "Pick more"], ["esc", "Clear selection"]]
       : hintsForRow === "action"
@@ -977,6 +978,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     const before = items;
     const previousProvider = providerId;
     providerId = response.providerId;
+    root.classList.toggle("bp-sheet", providerId === KEYS_PROVIDER_ID);
     foldedItems = providerId === KEYS_PROVIDER_ID && keysFirst ? withGroupFirst(response.items, keysFirst) : response.items;
     items = withExpandedStacks();
     providerLabel = response.providerLabel;
@@ -1531,10 +1533,35 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   }
 
   /**
+   * Tells whether the results are the /keys shortcut sheet, which is read,
+   * not chosen from: it has no selection and its rows cannot be opened.
+   */
+  function isSheet(): boolean {
+    return view.kind === "results" && providerId === KEYS_PROVIDER_ID;
+  }
+
+  /**
+   * Handles a key on the shortcut sheet: ↑↓ (and ⌃N/⌃P) scroll a few rows,
+   * PgUp/PgDn a screen, and ↵ and ⌘K do nothing. Returns whether the key
+   * was one of these.
+   */
+  function sheetKey(e: KeyboardEvent): boolean {
+    const plain = !e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey;
+    const ctrlOnly = e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey;
+    const down = (plain && e.key === "ArrowDown") || (ctrlOnly && keyMatches(e, { char: "n", code: "KeyN" }));
+    const up = (plain && e.key === "ArrowUp") || (ctrlOnly && keyMatches(e, { char: "p", code: "KeyP" }));
+    if (down || up) list.scrollBy({ top: (down ? 1 : -1) * SHEET_STEP_PX });
+    else if (plain && (e.key === "PageDown" || e.key === "PageUp")) list.scrollBy({ top: (e.key === "PageDown" ? 1 : -1) * list.clientHeight * 0.9 });
+    else if (!(e.key === "Enter" || isActionsChord(e))) return false;
+    return true;
+  }
+
+  /**
    * Acts on a row: opens a result or the form an action row stands for,
    * picks a "/" command, or chooses an action or confirms.
    */
   function activate(index: number, e: KeyboardEvent | MouseEvent): void {
+    if (isSheet()) return;
     if (view.kind === "results" && items[index]?.stack) toggleStack(index);
     else if (view.kind === "results" && items[index]?.actionId) void startRowAction(items[index], modeFromEvent(e, settings.openMode));
     else if (view.kind === "results") void openItem(index, modeFromEvent(e, settings.openMode));
@@ -1600,6 +1627,8 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     } else if (isKeysChord(e) && live) {
       e.preventDefault();
       showKeys();
+    } else if (isSheet() && sheetKey(e)) {
+      e.preventDefault();
     } else if (isLayoutChord(e) && live) {
       e.preventDefault();
       cycleRowLayout();
