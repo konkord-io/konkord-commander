@@ -122,7 +122,7 @@ export function createExcludeForm(spec: ExcludeFormSpec, callbacks: ExcludeFormC
     item.append(el("span", "bp-example-label", example.label), el("code", "bp-example-pattern", example.pattern));
     list.append(item);
   }
-  const manage = el("div", "bp-field-note bp-form-footnote", `Your filters can be changed or removed on the History tab in settings (${MOD_LABEL};).`);
+  const manage = el("div", "bp-field-note bp-form-footnote", `Your filters can later be changed or removed on the History tab in settings (${MOD_LABEL};).`);
   form.append(head, row, el("div", "bp-examples-title", "Examples · ↑↓ or click to use one"), list, manage);
 
   /**
