@@ -33,6 +33,8 @@ import {
   type OwnerTokens,
 } from "../shared/tokens";
 import { request } from "../shared/messaging";
+import { commandText, DEFAULT_COMMAND_PREFIX } from "../shared/query";
+import { loadSettings, watchSettings } from "../shared/settings";
 import { IS_MAC } from "../shared/platform";
 import { formatShortcut, shortcutFromEvent } from "../shared/shortcut";
 import { el } from "../shared/dom";
@@ -88,6 +90,8 @@ function describe(cmd: CommandConfig): string {
  * Draws the list of commands with an Edit button on each and an Add
  * button at the bottom.
  */
+let symbol: string = DEFAULT_COMMAND_PREFIX;
+
 async function renderList(): Promise<void> {
   tokenOwners = await loadTokenOwners();
   const list = byId("commands-list");
@@ -96,7 +100,7 @@ async function renderList(): Promise<void> {
     const row = el("div", "opt-row");
     const text = el("span", "opt-text");
     const title = el("span", "opt-label");
-    title.append(el("kbd", "opt-kbd", `/${cmd.prefix}`), document.createTextNode(` ${cmd.label}`));
+    title.append(el("kbd", "opt-kbd", commandText(symbol, cmd.prefix)), document.createTextNode(` ${cmd.label}`));
     if (cmd.shortcut) title.append(" ", el("kbd", "opt-kbd", formatShortcut(cmd.shortcut, IS_MAC)));
     const note = el("span", "opt-note", describe(cmd));
     if (cmd.type === "github" && missingTokens(cmd).length) note.classList.add("opt-bad");
@@ -536,7 +540,7 @@ function onShortcutKey(e: KeyboardEvent): void {
   if (["Meta", "Control", "Alt", "Shift"].includes(e.key)) return;
   const pressed = shortcutFromEvent(e);
   const error = byId("cmd-error");
-  const problem = shortcutProblem(pressed, editing?.id ?? "", commands);
+  const problem = shortcutProblem(pressed, editing?.id ?? "", commands, symbol);
   if (problem || !pressed) {
     error.textContent = pressed && problem ? problem.replace(/^That shortcut/, formatShortcut(pressed, IS_MAC)) : (problem ?? "");
     return;
@@ -681,7 +685,7 @@ async function submit(e: SubmitEvent): Promise<void> {
   const error = byId("cmd-error");
   const cmd = readDraft();
   if (!cmd.label) cmd.label = cmd.prefix;
-  const problem = validateCommand(cmd, commands) ?? (cmd.type === "github" ? await checkRows() : cmd.type === "custom" ? await checkSource(cmd) : null);
+  const problem = validateCommand(cmd, commands, symbol) ?? (cmd.type === "github" ? await checkRows() : cmd.type === "custom" ? await checkSource(cmd) : null);
   if (problem) {
     error.textContent = problem;
     return;
@@ -722,6 +726,12 @@ async function remove(): Promise<void> {
  * Sets up the commands section and keeps it in step with stored commands.
  */
 export async function initCommands(): Promise<void> {
+  symbol = (await loadSettings()).commandPrefix;
+  watchSettings((s) => {
+    if (s.commandPrefix === symbol) return;
+    symbol = s.commandPrefix;
+    void renderList();
+  });
   commands = await loadCommands();
   await loadFolders();
   await renderList();

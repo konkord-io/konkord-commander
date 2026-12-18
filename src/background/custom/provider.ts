@@ -150,7 +150,7 @@ export function arrangeSourceRows(
  */
 export function createCustomSourceProvider(cmd: CommandConfig): Provider {
   const sourceUrl = cmd.custom?.url ?? "";
-  const label = cmd.label || `/${cmd.prefix}`;
+  const label = cmd.label || cmd.prefix;
   const sessionKey = `customItems:${cmd.id}`;
   const known = new Map<string, SourceItem>();
 

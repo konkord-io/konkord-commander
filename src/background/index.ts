@@ -2,6 +2,8 @@ import type { ActionsResponse, CommandsResponse, OpenContext, RequestMessage, Ru
 import { CLOSE_OVERLAY, QUERY_KEY } from "../shared/messaging";
 import { readKey } from "../shared/storage";
 import { loadSettings, PALETTE_WIDTH_PX } from "../shared/settings";
+import { commandText } from "../shared/query";
+import { commandSymbol } from "./command-symbol";
 import { clearRepoCache } from "./github/repos";
 import { CHROME_COMMANDS } from "./chrome-commands";
 import { startDevReload } from "./dev-reload";
@@ -180,7 +182,7 @@ async function handleMessage(
         providerId: provider.id,
         providerLabel: "Unknown command",
         placeholder: provider.placeholder,
-        message: `Unknown command /${unknownPrefix}. Type / to see the commands.`,
+        message: `Unknown command ${commandText(commandSymbol(), unknownPrefix)}. Type ${commandSymbol()} to see the commands.`,
         items: [],
       };
     }
@@ -215,8 +217,9 @@ if (__KONKORD_RELOAD_PORT__ != null) startDevReload(__KONKORD_RELOAD_PORT__);
 chrome.commands.onCommand.addListener((command, tab) => {
   if (command === CHROME_COMMANDS.palette) void togglePalette(tab);
   else {
-    const query = queryForCommand(command);
-    if (query) void togglePalette(tab, query);
+    void queryForCommand(command).then((query) => {
+      if (query) return togglePalette(tab, query);
+    });
   }
 });
 

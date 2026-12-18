@@ -104,6 +104,14 @@ label.opt-row {
   background: var(--opt-seg-bg);
 }
 
+.opt-segmented.opt-symbols label {
+  display: inline-block;
+  min-width: 34px;
+  padding: 4px 10px;
+  text-align: center;
+  font: 600 14px ui-monospace, "SF Mono", Menlo, monospace;
+}
+
 .opt-segmented label {
   position: relative;
   white-space: nowrap;

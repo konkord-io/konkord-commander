@@ -1,6 +1,7 @@
 import { MAX_HISTORY_EXCLUDES, MAX_EXCLUDE_LENGTH } from "./history-filters";
 import { HISTORY_SORTS, type HistorySort } from "./history-rank";
 import { HISTORY_STACK_MODES, normalizeStackRules, type HistoryStackMode, type StackRule } from "./history-stacks";
+import { COMMAND_PREFIXES, DEFAULT_COMMAND_PREFIX, type CommandPrefix } from "./query";
 import { syncStore } from "./storage";
 import { OPEN_MODES, type OpenMode } from "./types";
 
@@ -34,6 +35,7 @@ export interface Settings {
   historySort: HistorySort;
   historyStacks: StackRule[];
   historyStackMode: HistoryStackMode;
+  commandPrefix: CommandPrefix;
 }
 
 export const APPEARANCE_KEYS = ["theme", "accent", "density", "headerAlign", "width", "blurPage", "dimPage", "transparency"] as const;
@@ -85,6 +87,7 @@ export const DEFAULT_SETTINGS: Settings = {
   historySort: "frecency",
   historyStacks: [],
   historyStackMode: "always",
+  commandPrefix: DEFAULT_COMMAND_PREFIX,
 };
 
 /**
@@ -164,6 +167,7 @@ export function normalizeSettings(raw: unknown): Settings {
     historySort: oneOf(r.historySort, HISTORY_SORTS, DEFAULT_SETTINGS.historySort),
     historyStacks: normalizeStackRules(r.historyStacks),
     historyStackMode: oneOf(r.historyStackMode, HISTORY_STACK_MODES, DEFAULT_SETTINGS.historyStackMode),
+    commandPrefix: oneOf(r.commandPrefix, COMMAND_PREFIXES, DEFAULT_SETTINGS.commandPrefix),
   };
 }
 

@@ -1,3 +1,4 @@
+import { commandText, DEFAULT_COMMAND_PREFIX } from "./query";
 import { syncStore } from "./storage";
 import { isShortcut, normalizeShortcut, reservedReason } from "./shortcut";
 
@@ -121,32 +122,38 @@ export function parseOwners(text: string): string[] {
  * when it is free. One copy of the wording, used by validation and by the
  * shortcut recorder in Settings.
  */
-export function shortcutProblem(shortcut: string | null | undefined, selfId: string, others: CommandConfig[]): string | null {
+export function shortcutProblem(
+  shortcut: string | null | undefined,
+  selfId: string,
+  others: CommandConfig[],
+  symbol: string = DEFAULT_COMMAND_PREFIX,
+): string | null {
   if (!isShortcut(shortcut)) return "A shortcut needs ⌘, ⌃ or ⌥ plus a letter or digit.";
   const reserved = reservedReason(shortcut);
   if (reserved) return `That shortcut ${reserved}.`;
   const clash = others.find((o) => o.id !== selfId && o.shortcut === shortcut);
-  if (clash) return `That shortcut is already used by /${clash.prefix}.`;
+  if (clash) return `That shortcut is already used by ${commandText(symbol, clash.prefix)}.`;
   return null;
 }
 
 /**
  * Checks one command against the rules and the other commands, returning a
- * message describing the first problem, or null when it is valid.
+ * message describing the first problem, or null when it is valid. Commands
+ * are named with the given symbol, the one chosen in Settings.
  */
-export function validateCommand(cmd: CommandConfig, others: CommandConfig[]): string | null {
+export function validateCommand(cmd: CommandConfig, others: CommandConfig[], symbol: string = DEFAULT_COMMAND_PREFIX): string | null {
   if (!PREFIX_RE.test(cmd.prefix)) {
     return "The keyword must be 1–16 lowercase letters, digits or dashes, starting with a letter or digit.";
   }
   if ((BUILTIN_PREFIXES as readonly string[]).includes(cmd.prefix)) {
-    return `/${cmd.prefix} is built into Konkord Commander.`;
+    return `${commandText(symbol, cmd.prefix)} is built into Konkord Commander.`;
   }
   if (others.some((o) => o.id !== cmd.id && o.prefix === cmd.prefix)) {
-    return `/${cmd.prefix} is already used by another command.`;
+    return `${commandText(symbol, cmd.prefix)} is already used by another command.`;
   }
   if (!cmd.label.trim()) return "Give the command a name.";
   if (cmd.shortcut) {
-    const problem = shortcutProblem(cmd.shortcut, cmd.id, others);
+    const problem = shortcutProblem(cmd.shortcut, cmd.id, others, symbol);
     if (problem) return problem;
   }
   if (cmd.type === "github" && !cmd.github?.owners.length) return "Add at least one GitHub org or user.";

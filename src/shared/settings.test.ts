@@ -11,7 +11,7 @@ describe("normalizeSettings", () => {
   });
 
   it("keeps valid values", () => {
-    const s = { theme: "dark", accent: "green", density: "compact", headerAlign: "center", width: "wide", showUrl: false, showFolder: false, openMode: "current", blurPage: false, dimPage: 30, transparency: 40, historyExcludes: ["pull/"], historySort: "recent", historyStacks: [{ name: "PRs", pattern: "pull/", match: "prefix" }], historyStackMode: "several" };
+    const s = { theme: "dark", accent: "green", density: "compact", headerAlign: "center", width: "wide", showUrl: false, showFolder: false, openMode: "current", blurPage: false, dimPage: 30, transparency: 40, historyExcludes: ["pull/"], historySort: "recent", historyStacks: [{ name: "PRs", pattern: "pull/", match: "prefix" }], historyStackMode: "several", commandPrefix: ">" };
     expect(normalizeSettings(s)).toEqual(s);
   });
 
@@ -25,6 +25,12 @@ describe("normalizeSettings", () => {
   it("keeps Transparency within 0–60%, 15% by default", () => {
     expect(normalizeSettings({ transparency: 95 }).transparency).toBe(60);
     expect(normalizeSettings({}).transparency).toBe(15);
+  });
+
+  it("keeps only the offered command symbols, / by default", () => {
+    expect(normalizeSettings({ commandPrefix: "!" }).commandPrefix).toBe("!");
+    expect(normalizeSettings({ commandPrefix: "#" }).commandPrefix).toBe("/");
+    expect(normalizeSettings({}).commandPrefix).toBe("/");
   });
 
   it("replaces invalid or missing fields with defaults", () => {

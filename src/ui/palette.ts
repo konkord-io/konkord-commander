@@ -13,6 +13,7 @@ import { SAVE_KEY, type PickOption, type PickRequest } from "./form-field";
 import { createExcludeForm, type ExcludeFormHandle } from "./exclude-form";
 import { createStackForm, type StackFormHandle } from "./stack-form";
 import { watchScrollEdges } from "./scroll-edges";
+import { commandHeadLength, commandText, isCommandQuery, isEmptyQuery, splitCommand } from "../shared/query";
 
 export interface PaletteHost {
   variant: "overlay" | "window" | "preview";
@@ -330,13 +331,13 @@ function isFavoriteChord(e: KeyboardEvent): boolean {
 }
 
 /**
- * Builds a row for the "/" command list: the prefix as a key cap, the
- * command's name, and on the right its type and its own shortcut if it has
- * one.
+ * Builds a row for the command list: the command as a key cap, written with
+ * the chosen command symbol, the command's name, and on the right its type
+ * and its own shortcut if it has one.
  */
-function renderCommandRow(cmd: CommandInfo, index: number, positions: number[]): HTMLLIElement {
+function renderCommandRow(cmd: CommandInfo, index: number, positions: number[], symbol: string): HTMLLIElement {
   const li = baseRow(index, "bp-row bp-action bp-command");
-  const prefix = el("kbd", "bp-prefix", `/${cmd.prefix}`);
+  const prefix = el("kbd", "bp-prefix", commandText(symbol, cmd.prefix));
   const title = el("div", "bp-title");
   renderHighlighted(title, cmd.label, positions);
   const type = el("div", "bp-detail", TYPE_LABELS[cmd.type]);
@@ -344,22 +345,6 @@ function renderCommandRow(cmd: CommandInfo, index: number, positions: number[]):
   const keys = cmd.shortcutLabel || (cmd.shortcut ? formatShortcut(cmd.shortcut, IS_MAC) : "");
   if (keys) li.append(el("kbd", "bp-shortcut", keys));
   return li;
-}
-
-/**
- * Tells whether the input is a "/" command still being typed (no space
- * yet), which shows the command list instead of searching.
- */
-export function isCommandQuery(value: string): boolean {
-  return /^\/\S*$/.test(value);
-}
-
-/**
- * Tells whether nothing is typed after an optional "/prefix ", so an empty
- * result list can say why it is empty instead of "No matches".
- */
-export function isEmptyQuery(value: string): boolean {
-  return value.replace(/^\/\S+\s*/, "").trim() === "";
 }
 
 /**
@@ -727,7 +712,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
    * stacks without taking over moving the caret.
    */
   function caretAt(end: boolean): boolean {
-    const start = /^\/\S+\s+/.exec(input.value)?.[0].length ?? 0;
+    const start = commandHeadLength(input.value, settings.commandPrefix);
     const pos = input.selectionStart;
     if (pos === null || pos !== input.selectionEnd) return false;
     return end ? pos === input.value.length : pos <= start;
@@ -845,7 +830,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     trimLongDetails(list, items);
     if (picked.size > 0) syncPicks();
     list.hidden = items.length === 0;
-    const why = message ?? (emptyText && isEmptyQuery(input.value) ? emptyText : "No matches");
+    const why = message ?? (emptyText && isEmptyQuery(input.value, settings.commandPrefix) ? emptyText : "No matches");
     setStatus(items.length === 0 ? (flashStatus ? `${flashStatus}. ${why}` : why) : (flashStatus ?? ""));
     flashStatus = null;
     if (keepScroll) list.scrollTop = top;
@@ -951,7 +936,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
       if (!closed && response && response.seq === seq) onResults(response);
     } catch (err) {
       if (!closed && mine === seq && view.kind === "results") {
-        const prefix = /^\/(\S+)/.exec(query)?.[1];
+        const prefix = splitCommand(query, settings.commandPrefix)?.name;
         const cmd = commands.find((c) => c.prefix === prefix);
         if (cmd) scope.textContent = cmd.label;
         items = [];
@@ -1019,7 +1004,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
    * the prefix and the name both matched fuzzily.
    */
   function showCommands(): void {
-    const term = input.value.slice(1);
+    const term = input.value.slice(settings.commandPrefix.length);
     const rows = term
       ? rankByFields(commands, [term], (cmd) => [{ text: cmd.prefix, weight: 1 }, { text: cmd.label, weight: 0.6 }])
       : commands.map((item) => ({ item, positions: [[], []] }));
@@ -1027,7 +1012,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     scope.textContent = "Commands";
     setHints("commands");
     list.textContent = "";
-    rows.forEach((r, i) => list.append(renderCommandRow(r.item, i, r.positions[1] ?? [])));
+    rows.forEach((r, i) => list.append(renderCommandRow(r.item, i, r.positions[1] ?? [], settings.commandPrefix)));
     list.hidden = rows.length === 0;
     if (commands.length === 0) setStatus("No commands yet. Add them in ⚙ Settings.");
     else setStatus(rows.length === 0 ? "No matching commands" : "");
@@ -1049,7 +1034,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
    */
   function completeCommand(cmd: CommandInfo | undefined): void {
     if (!cmd) return;
-    input.value = `/${cmd.prefix} `;
+    input.value = `${commandText(settings.commandPrefix, cmd.prefix)} `;
     leaveCommands();
   }
 
@@ -1072,7 +1057,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
    */
   function onQueryInput(): void {
     pageLimit = PAGE_SIZE;
-    if (isCommandQuery(input.value) && host.commands) showCommands();
+    if (isCommandQuery(input.value, settings.commandPrefix) && host.commands) showCommands();
     else if (view.kind === "commands") leaveCommands();
     else void runSearch();
   }

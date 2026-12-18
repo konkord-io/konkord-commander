@@ -4,7 +4,7 @@ title: Commands
 
 # Commands
 
-A command searches one source. Type `/` in the palette to list your commands, keep typing to filter them, then press `tab` or `↵` to pick one. A query such as `/gha porter` searches straight away. Results with no prefix still come from all bookmarks.
+A command searches one source. Type `/` in the palette to list your commands, keep typing to filter them, then press `tab` or `↵` to pick one. A query such as `/gha porter` searches straight away. Results with no prefix still come from all bookmarks. Commands start with `/` unless you [choose another symbol](#command-prefix).
 
 ![The / command list](/img/screens/commands.png)
 
@@ -47,3 +47,7 @@ Set them up in **Settings → Commands**:
 Each command can have its own shortcut, such as `⌘1`, recorded in its editor. It works while the palette is open and jumps straight to the command, so `⌘⇧K` then `⌘1` starts a `/gha` search.
 
 A shortcut needs ⌘, ⌃ or ⌥ plus a letter or digit. Keys the palette or Chrome already uses (⌘K, ⌘T, ⌘W, copy and paste, …) and keys another command has are refused. The `/` list shows each command's shortcut.
+
+## Command prefix
+
+Commands start with `/` by default. To use another symbol, pick it under **Command prefix** in **Settings → Commands**: `/`, `>`, `:`, `;` or `!`. With `>`, you type `>history` and `>gha porter`, and `>` alone lists your commands. The palette and the settings page then write every command with that symbol, and text that starts with `/` is searched like any other.

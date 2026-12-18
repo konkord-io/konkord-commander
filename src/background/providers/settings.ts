@@ -1,6 +1,7 @@
 import { BUILTIN_PREFIXES } from "../../shared/commands";
 import { rankByFields, splitTerms } from "../../shared/fuzzy";
-import { isSettingsTab, SETTINGS_TABS } from "../../shared/settings-tabs";
+import { isSettingsTab, SETTINGS_TABS, tabNote } from "../../shared/settings-tabs";
+import { commandSymbol } from "../command-symbol";
 import type { Provider, ResultItem } from "../../shared/types";
 import { openOptionsPage } from "../options-page";
 import { resultItem } from "./rows";
@@ -14,7 +15,7 @@ const SETTINGS_PREFIX = BUILTIN_PREFIXES[3];
  */
 function tabRow(tab: (typeof SETTINGS_TABS)[number], positions?: number[][]): ResultItem {
   return resultItem(
-    { id: tab.id, providerId: SETTINGS_PROVIDER_ID, title: tab.label, subtitle: tab.note, lineIcon: tab.icon },
+    { id: tab.id, providerId: SETTINGS_PROVIDER_ID, title: tab.label, subtitle: tabNote(tab, commandSymbol()), lineIcon: tab.icon },
     positions,
   );
 }
@@ -38,7 +39,7 @@ export const settingsProvider: Provider = {
     if (terms.length === 0) return SETTINGS_TABS.map((t) => tabRow(t));
     return rankByFields([...SETTINGS_TABS], terms, (t) => [
       { text: t.label, weight: 1 },
-      { text: t.note, weight: 0.5 },
+      { text: tabNote(t, commandSymbol()), weight: 0.5 },
     ]).map(({ item, positions }) => tabRow(item, positions));
   },
 

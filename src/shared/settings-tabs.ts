@@ -5,6 +5,14 @@ export const SETTINGS_TABS = [
   { id: "backup", icon: "transfer", label: "Export/Import", note: "Save your settings, commands and favorites to a file, or load them" },
 ] as const;
 
+/**
+ * A tab's note with its command examples written with the chosen command
+ * symbol: the notes spell commands with "/", such as "/history".
+ */
+export function tabNote(tab: (typeof SETTINGS_TABS)[number], symbol: string): string {
+  return tab.note.replaceAll("/", symbol);
+}
+
 export type SettingsTab = (typeof SETTINGS_TABS)[number]["id"];
 
 /**

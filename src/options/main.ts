@@ -63,6 +63,7 @@ function syncControls(settings: Settings): void {
     const shown = document.getElementById(`${input.id}-value`);
     if (shown) shown.textContent = `${settings[input.dataset.setting as keyof Settings]}%`;
   }
+  for (const node of document.querySelectorAll(".cmd-sym")) node.textContent = settings.commandPrefix;
   const note = document.getElementById("open-mode-note");
   if (note) {
     const [, primary, shift] = resultHints(settings.openMode);

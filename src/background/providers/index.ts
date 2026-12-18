@@ -1,5 +1,6 @@
 import { BUILTIN_PREFIXES, loadCommands, watchCommands, type CommandConfig, type CommandInfo } from "../../shared/commands";
-import { parseQuery, type ParsedQuery } from "../../shared/query";
+import { commandText, parseQuery, type ParsedQuery } from "../../shared/query";
+import { commandSymbol, followCommandSymbol } from "../command-symbol";
 import type { Provider } from "../../shared/types";
 import { createGithubProvider } from "../github/provider";
 import { createCustomSourceProvider } from "../custom/provider";
@@ -64,9 +65,10 @@ function apply(commands: CommandConfig[]): void {
   commandInfos = commands.map(({ id, prefix, label, type, shortcut }) => ({ id, prefix, label, type, shortcut }));
 }
 
-let ready: Promise<void> = loadCommands().then(apply);
+const symbolReady = followCommandSymbol();
+let ready: Promise<void> = Promise.all([loadCommands().then(apply), symbolReady]).then(() => undefined);
 watchCommands((commands) => {
-  ready = Promise.resolve(apply(commands));
+  ready = symbolReady.then(() => apply(commands));
 });
 
 /**
@@ -78,12 +80,13 @@ function all(): Provider[] {
 }
 
 /**
- * Picks the provider for a raw palette query, so "/gha porter" reaches the
- * command with prefix "gha".
+ * Picks the provider for a raw palette query, so "/gha porter" (or
+ * ">gha porter" with another command symbol) reaches the command with
+ * prefix "gha".
  */
 export async function resolveQuery(raw: string): Promise<ParsedQuery<Provider>> {
   await ready;
-  return parseQuery(raw, all(), defaultProvider);
+  return parseQuery(raw, all(), defaultProvider, commandSymbol());
 }
 
 /**
@@ -108,9 +111,11 @@ export async function listCommands(): Promise<CommandInfo[]> {
 
 /**
  * Gives the query a built-in Chrome shortcut opens the palette with, such
- * as "/tabs " for the open-tabs shortcut, or undefined for any other.
+ * as "/tabs " for the open-tabs shortcut (written with the chosen command
+ * symbol), or undefined for any other.
  */
-export function queryForCommand(command: string): string | undefined {
+export async function queryForCommand(command: string): Promise<string | undefined> {
+  await ready;
   const builtin = BUILTINS.find((b) => b.command === command);
-  return builtin ? `/${builtin.info.prefix} ` : undefined;
+  return builtin ? `${commandText(commandSymbol(), builtin.info.prefix)} ` : undefined;
 }

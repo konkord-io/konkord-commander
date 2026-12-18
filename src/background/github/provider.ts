@@ -1,6 +1,8 @@
 import { loadCommandTokens, type GithubCredential, type OwnerTokens } from "../../shared/tokens";
 import { refreshMs, type CommandConfig } from "../../shared/commands";
 import { rankByFields, splitTerms } from "../../shared/fuzzy";
+import { commandText } from "../../shared/query";
+import { commandSymbol } from "../command-symbol";
 import type { OwnerType, RepoSummary } from "../../shared/github-api";
 import { MOD_LABEL } from "../../shared/platform";
 import type { ActionDef, Provider, ResultItem } from "../../shared/types";
@@ -132,7 +134,7 @@ export function createGithubProvider(cmd: CommandConfig): Provider {
   const includeArchived = cmd.github?.includeArchived === true;
   const refreshAction: ActionDef = {
     id: "refresh",
-    label: `Refresh repo list for /${cmd.prefix}`,
+    label: `Refresh repo list for ${commandText(commandSymbol(), cmd.prefix)}`,
     kind: "run",
     busyLabel: "Refreshing repo lists from GitHub…",
     icon: "refresh",
@@ -155,7 +157,7 @@ export function createGithubProvider(cmd: CommandConfig): Provider {
   function credentialFor(owner: string, tokens: OwnerTokens): GithubCredential {
     const token = tokens[owner.toLowerCase()];
     if (!token) {
-      throw new Error(`/${cmd.prefix} has no GitHub token for “${owner}” on this computer. Add one in ⚙ Settings → Commands.`);
+      throw new Error(`${commandText(commandSymbol(), cmd.prefix)} has no GitHub token for “${owner}” on this computer. Add one in ⚙ Settings → Commands.`);
     }
     return { id: cmd.id, ...token };
   }
