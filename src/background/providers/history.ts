@@ -1,5 +1,4 @@
 import { BUILTIN_PREFIXES } from "../../shared/commands";
-import { urlOfFavoriteKey, type Favorite } from "../../shared/favorites";
 import { splitTerms } from "../../shared/fuzzy";
 import { rankHistory } from "../../shared/history-rank";
 import { compileExcludes, excludePatternFor, excludeTest, HISTORY_DAYS, HISTORY_POOL_SIZE, MAX_EXCLUDE_LENGTH, MAX_HISTORY_EXCLUDES } from "../../shared/history-filters";
@@ -149,11 +148,14 @@ function timeOfDay(time: number): string {
 }
 
 /**
- * Converts a history entry into a palette row, keyed by its URL.
+ * Converts a history entry into a palette row, keyed by its URL. History
+ * rows are never favorites: /history has no Favorites group and no way to
+ * mark one.
  */
 function toItem(entry: chrome.history.HistoryItem, detail: string, group: string | undefined, positions?: number[][]): ResultItem {
   const url = entry.url ?? "";
-  return urlRow({ id: url, providerId: HISTORY_PROVIDER_ID, title: entry.title ?? "", url, detail, group }, positions);
+  const row = urlRow({ id: url, providerId: HISTORY_PROVIDER_ID, title: entry.title ?? "", url, detail, group }, positions);
+  return { ...row, favoriteKey: undefined };
 }
 
 interface Entry {
@@ -330,18 +332,6 @@ async function search(query: string, limit: number): Promise<SearchResult> {
 }
 
 /**
- * Lists every favorite page for the Favorites group, under the title it
- * had when it was marked, whether or not it is in recent history.
- */
-async function favorites(favs: Favorite[], limit: number): Promise<ResultItem[]> {
-  return favs
-    .map((f) => ({ f, url: urlOfFavoriteKey(f.key) }))
-    .filter((x): x is { f: Favorite; url: string } => !!x.url)
-    .slice(0, limit)
-    .map(({ f, url }) => toItem({ id: url, url, title: f.title }, "", undefined));
-}
-
-/**
  * Keeps the cached history list fresh when pages are visited or removed.
  */
 export function watchHistory(): void {
@@ -361,7 +351,6 @@ export const historyProvider: Provider = {
   placeholder: "Search history",
   emptyText: "No pages visited in the last 30 days.",
   search,
-  favorites,
 
   /**
    * Opens the page in the tab, new tab or new window the keys asked for.
