@@ -12,6 +12,7 @@ import { ACTION_ICONS, iconForAction, type ActionIcon } from "../shared/action-i
 import { SAVE_KEY, type PickOption, type PickRequest } from "./form-field";
 import { createExcludeForm, type ExcludeFormHandle } from "./exclude-form";
 import { createStackForm, type StackFormHandle } from "./stack-form";
+import { watchScrollEdges } from "./scroll-edges";
 
 export interface PaletteHost {
   variant: "overlay" | "window" | "preview";
@@ -413,15 +414,20 @@ function isSettingsChord(e: KeyboardEvent): boolean {
 }
 
 /**
- * Scrolls the result list just enough to show an element inside it. Unlike
- * scrollIntoView, it never scrolls anything outside the list, so the page
- * under the overlay stays where it is.
+ * Scrolls the result list just enough to show an element inside it, clear
+ * of the stuck group header and of the faded edges, so the selected row is
+ * never half hidden. Unlike scrollIntoView, it never scrolls anything
+ * outside the list, so the page under the overlay stays where it is.
  */
 function revealInList(list: HTMLElement, node: HTMLElement): void {
+  const fade = parseFloat(getComputedStyle(list).getPropertyValue("--bp-fade")) || 0;
+  const stick = parseFloat(list.style.getPropertyValue("--bp-stick")) || 0;
   const box = list.getBoundingClientRect();
   const item = node.getBoundingClientRect();
-  if (item.top < box.top) list.scrollTop -= box.top - item.top;
-  else if (item.bottom > box.bottom) list.scrollTop += item.bottom - box.bottom;
+  const top = box.top + stick + fade;
+  const bottom = box.bottom - fade;
+  if (item.top < top) list.scrollTop -= top - item.top;
+  else if (item.bottom > bottom) list.scrollTop += item.bottom - bottom;
 }
 
 /**
@@ -523,6 +529,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   const list = el("ul", "bp-results");
   list.id = "bp-results";
   list.setAttribute("role", "listbox");
+  const unwatchEdges = watchScrollEdges(list, ".bp-group");
   const status = el("div", "bp-status");
   status.hidden = true;
 
@@ -1476,6 +1483,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   function close(): void {
     if (closed) return;
     closed = true;
+    unwatchEdges();
     window.removeEventListener("focus", onWindowFocus);
     window.removeEventListener("blur", syncFocusHint);
     root.remove();
