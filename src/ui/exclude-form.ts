@@ -121,9 +121,11 @@ export function createExcludeForm(spec: ExcludeFormSpec, callbacks: ExcludeFormC
     item.append(el("span", "bp-example-label", example.label), el("code", "bp-example-pattern", example.pattern));
     list.append(item);
   }
+  const examplesTitle = el("div", "bp-examples-title");
+  examplesTitle.append(el("span", "", "Examples"), el("span", "bp-examples-help", "↑↓ or click to use one"));
   const manage = el("div", "bp-field-note", `Your filters can later be changed or removed on the History tab in settings (${MOD_LABEL};).`);
   head.append(note, manage, preview);
-  form.append(head, row, el("div", "bp-examples-title", "Examples · ↑↓ or click to use one"), list);
+  form.append(head, row, examplesTitle, list);
 
   /**
    * Redraws the page's URL with the covered part highlighted, and the note

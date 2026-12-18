@@ -547,10 +547,16 @@
 }
 
 .bp-examples-title {
+  display: flex;
+  justify-content: space-between;
   margin: 2px 0 -4px 74px;
   font-size: 11px;
   font-weight: 600;
   color: var(--bp-text-3);
+}
+
+.bp-examples-help {
+  font-weight: 400;
 }
 
 .bp-examples {
