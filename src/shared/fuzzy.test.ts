@@ -14,6 +14,19 @@ function rank(query: string, candidates: string[]): string[] {
 }
 
 describe("fuzzyMatch", () => {
+  it("does not piece a word together from the middles of other words", () => {
+    expect(fuzzyMatch("blender", "durable rustic wooden squirrel feeder viewing window")).toBeNull();
+    expect(fuzzyMatch("blender", "a double quote · Dependabot alert #143")).toBeNull();
+    expect(fuzzyMatch("porter", "Report Center")).toBeNull();
+  });
+
+  it("still matches substrings, initials and a skipped letter", () => {
+    expect(fuzzyMatch("blender", "Electrolux Create 3 blender, 1,5 liter")).not.toBeNull();
+    expect(fuzzyMatch("bfe", "Blender Fusion Elite 1200w")).not.toBeNull();
+    expect(fuzzyMatch("blendr", "Blender Fusion Elite")).not.toBeNull();
+    expect(fuzzyMatch("gh", "GitHub")).not.toBeNull();
+  });
+
   it("matches subsequences case-insensitively and reports positions", () => {
     expect(fuzzyMatch("gh", "GitHub")?.positions).toEqual([0, 3]);
   });
@@ -53,7 +66,6 @@ describe("fuzzyMatch piece limit", () => {
 
   it("still matches whole words and short abbreviations", () => {
     expect(fuzzyMatch("porter", "Porter Admin")).not.toBeNull();
-    expect(fuzzyMatch("porter", "Report Center")).not.toBeNull();
     expect(fuzzyMatch("gha", "GitHub Actions")).not.toBeNull();
     expect(fuzzyMatch("gcs", "Google Cloud Storage")).not.toBeNull();
   });
@@ -134,13 +146,12 @@ describe("title and URL weighting", () => {
     { text: p.url, weight: URL_WEIGHT },
   ];
 
-  it("puts a clean URL match above letters scattered over a long title", () => {
+  it("ranks clean URL matches and drops letters scattered over a long title", () => {
     const out = rankByFields(pages, ["gitporter"], fields).map((r) => r.item.url);
     expect(out).toEqual([
       "https://github.com/acme/porter",
       "https://github.com/acme/porter/pulls",
       "https://github.com/acme/porter/pull/465",
-      "https://github.com/acme/api/pull/2699",
     ]);
   });
 

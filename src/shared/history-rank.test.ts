@@ -61,7 +61,7 @@ describe("rankHistory", () => {
   });
 
   it("Frecency never lifts a poor match over a much better one", () => {
-    const habit = page("https://monitor.acme.test/", "Port monitoring for the server", 0, 500);
+    const habit = page("https://monitor.acme.test/", "Port Emergency Router", 0, 500);
     const exact = page("https://acme.test/porter", "Porter", 20, 1);
     expect(urls("frecency", "porter", [habit, exact])).toEqual([exact.url, habit.url]);
   });

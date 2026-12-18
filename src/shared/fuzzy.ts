@@ -119,11 +119,32 @@ function countPieces(positions: number[]): number {
 }
 
 /**
+ * Tells whether every piece after the first either starts a word (or a
+ * camelCase hump) or continues inside the same word as the piece before
+ * it. That keeps substrings, initials ("bfe" for Blender Fusion Elite) and
+ * a skipped letter ("blendr"), but rejects a term pieced together from the
+ * middles and ends of other words, such as "blender" from "durable wooden
+ * feeder".
+ */
+function piecesStayInWords(text: string, positions: number[]): boolean {
+  for (let k = 1; k < positions.length; k++) {
+    const p = positions[k];
+    const prev = positions[k - 1];
+    if (p === prev + 1 || positionBonus(text, p) > 0) continue;
+    for (let i = prev + 1; i < p; i++) {
+      if (!isWordChar(text[i])) return false;
+    }
+  }
+  return true;
+}
+
+/**
  * Fuzzy-matches one query term against a text, case-insensitively. Tries
  * every occurrence of the query's first character as a starting point (up to
  * a cap) and keeps the best-scoring alignment. Alignments that split the term
- * into more than MAX_PIECES pieces are ignored, so scattered letters across a
- * long title do not count. Returns null when no acceptable alignment exists.
+ * into more than MAX_PIECES pieces, or that jump into the middle of another
+ * word, are ignored, so scattered letters across a long title do not count.
+ * Returns null when no acceptable alignment exists.
  */
 export function fuzzyMatch(query: string, text: string): FuzzyMatch | null {
   if (query.length === 0) return { score: 0, positions: [] };
@@ -136,7 +157,7 @@ export function fuzzyMatch(query: string, text: string): FuzzyMatch | null {
   while (from !== -1 && candidates < MAX_START_CANDIDATES) {
     const positions = matchFrom(lowerText, lowerQuery, from);
     if (!positions) break;
-    if (countPieces(positions) <= MAX_PIECES) {
+    if (countPieces(positions) <= MAX_PIECES && piecesStayInWords(text, positions)) {
       const score = scorePositions(text, positions);
       if (!best || score > best.score) best = { score, positions };
     }
