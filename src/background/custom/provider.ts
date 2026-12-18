@@ -1,3 +1,4 @@
+import type { ActionIcon } from "../../shared/action-icons";
 import { sourceHostPattern, type CommandConfig } from "../../shared/commands";
 import { faviconUrl } from "../../shared/favicon";
 import { canBeFavorite, urlFavoriteKey } from "../../shared/favorites";
@@ -16,7 +17,7 @@ const ITEM_ROW = "item:";
 const ACTION_ID = "src:";
 const DISCOVERY_MAX_AGE_MS = 5 * 60 * 1000;
 const TIMEOUT_MS = 10_000;
-const GLYPHS: Record<SourceAction["type"], string> = { open: "↗", copy: "⧉", call: "▶" };
+const ACTION_ICONS_BY_TYPE: Record<SourceAction["type"], ActionIcon> = { open: "open", copy: "copy", call: "run" };
 
 const discoveries = new Map<string, { at: number; url: string; token: string; discovery: SourceDiscovery }>();
 
@@ -94,7 +95,7 @@ function actionRow(providerId: string, action: SourceAction, positions?: number[
       subtitle: action.description,
       group: ACTIONS_GROUP,
       actionId: ACTION_ID + action.id,
-      glyph: GLYPHS[action.type],
+      actionIcon: action.danger ? "trash" : ACTION_ICONS_BY_TYPE[action.type],
     },
     positions,
   );

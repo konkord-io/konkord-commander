@@ -20,7 +20,7 @@ export interface ResultItem {
   detailTrim?: number;
   group?: string;
   actionId?: string;
-  glyph?: string;
+  actionIcon?: ActionIcon;
   favoriteKey?: string;
   favorite?: boolean;
   stack?: StackInfo;

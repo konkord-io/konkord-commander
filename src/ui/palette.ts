@@ -195,8 +195,8 @@ function baseRow(index: number, className = "bp-row"): HTMLLIElement {
 }
 
 /**
- * Builds one result row: favicon (or a symbol such as "+" for action
- * rows), highlighted title, the details line under it (URL or
+ * Builds one result row: favicon (or the action's line icon for rows in
+ * the Actions group, never the site's favicon), highlighted title, the details line under it (URL or
  * description) and the info on the right (folder, window, time, flags).
  * The Show details and Show info settings hide the last two.
  */
@@ -206,9 +206,10 @@ function renderRow(item: ResultItem, index: number, expanded = false): HTMLLIEle
   let icon: HTMLElement;
   if (item.stack) {
     icon = folderIcon(expanded, item.stack.color);
-  } else if (item.glyph) {
-    icon = el("span", "bp-icon bp-glyph", item.glyph);
-    icon.setAttribute("aria-hidden", "true");
+  } else if (item.actionIcon) {
+    const svg = actionIcon(item.actionIcon);
+    svg.classList.add("bp-icon");
+    icon = svg as unknown as HTMLElement;
   } else {
     const img = el("img", "bp-icon");
     img.alt = "";

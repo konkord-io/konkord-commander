@@ -420,16 +420,6 @@
   margin-left: auto;
 }
 
-.bp-glyph {
-  display: grid;
-  place-items: center;
-  border-radius: 5px;
-  background: var(--bp-kbd-bg);
-  font-size: 15px;
-  font-weight: 500;
-  line-height: 1;
-  color: var(--bp-accent-text);
-}
 
 .bp-folder-icon {
   display: grid;
@@ -461,10 +451,6 @@
   color: var(--bp-on-accent);
 }
 
-.bp-row:is([aria-selected="true"], .bp-picked) .bp-glyph {
-  background: rgba(255, 255, 255, 0.22);
-  color: var(--bp-on-accent);
-}
 
 .bp-form-host {
   flex: 1 1 auto;
@@ -848,6 +834,10 @@
   stroke-width: 1.6;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+
+.bp-icon.bp-action-icon {
+  margin-right: 0;
 }
 
 .bp-row.bp-danger .bp-action-icon {
