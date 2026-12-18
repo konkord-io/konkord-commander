@@ -14,6 +14,7 @@ import { SAVE_KEY, type PickOption, type PickRequest } from "./form-field";
 import { createExcludeForm, type ExcludeFormHandle } from "./exclude-form";
 import { createStackForm, type StackFormHandle } from "./stack-form";
 import { watchScrollEdges } from "./scroll-edges";
+import { keyMatches, loadKeyboardLayout } from "./key-match";
 import { commandHeadLength, commandText, isCommandQuery, isEmptyQuery, splitCommand } from "../shared/query";
 
 export interface PaletteHost {
@@ -332,7 +333,7 @@ function renderPickRow(option: PickOption, index: number, positions: number[][])
  */
 function isFavoriteChord(e: KeyboardEvent): boolean {
   const mod = IS_MAC ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey;
-  return mod && !e.altKey && e.shiftKey && e.key.toLowerCase() === "s";
+  return mod && !e.altKey && e.shiftKey && keyMatches(e, { char: "s", code: "KeyS" });
 }
 
 /**
@@ -391,7 +392,7 @@ const ALT_LABEL = IS_MAC ? "⌥" : "Alt+";
 function isKeysChord(e: KeyboardEvent): boolean {
   const mod = IS_MAC ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey;
   if (!mod || e.altKey) return false;
-  return e.key === "/" || e.code === "Slash" || (e.shiftKey && (e.key === "7" || e.code === "Digit7"));
+  return keyMatches(e, { char: "/", code: "Slash" }) || (e.shiftKey && (e.key === "7" || e.code === "Digit7"));
 }
 
 /**
@@ -410,7 +411,7 @@ function withGroupFirst(items: ResultItem[], group: string): ResultItem[] {
  */
 function isLayoutChord(e: KeyboardEvent): boolean {
   const mod = IS_MAC ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey;
-  return mod && !e.altKey && !e.shiftKey && e.key === ".";
+  return mod && !e.altKey && !e.shiftKey && keyMatches(e, { char: ".", code: "Period" });
 }
 
 /**
@@ -423,7 +424,7 @@ function isLayoutChord(e: KeyboardEvent): boolean {
 function isSettingsChord(e: KeyboardEvent): boolean {
   const mod = IS_MAC ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey;
   if (!mod || e.altKey) return false;
-  return e.key === ";" || e.code === "Semicolon" || (e.shiftKey && (e.key === "," || e.code === "Comma"));
+  return keyMatches(e, { char: ";", code: "Semicolon" }) || (e.shiftKey && (e.key === "," || e.code === "Comma"));
 }
 
 /**
@@ -470,7 +471,7 @@ function wheelScrollsInside(e: WheelEvent, root: HTMLElement): boolean {
  */
 function isActionsChord(e: KeyboardEvent): boolean {
   const mod = IS_MAC ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey;
-  return mod && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "k";
+  return mod && !e.altKey && !e.shiftKey && keyMatches(e, { char: "k", code: "KeyK" });
 }
 
 /**
@@ -510,6 +511,7 @@ async function copyText(text: string, scratch: HTMLElement): Promise<void> {
  */
 export function createPalette(container: HTMLElement | ShadowRoot, host: PaletteHost): PaletteHandle {
   const live = host.variant !== "preview";
+  if (live) loadKeyboardLayout();
   const root = el("div", `bp-root bp-${host.variant}`);
   if (host.variant === "overlay") {
     root.addEventListener(
@@ -1611,14 +1613,14 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
       pick(selected, true);
       select(selected + (e.key === "ArrowDown" ? 1 : -1));
       pick(selected, true);
-    } else if (e.key === "ArrowDown" || (ctrlOnly && e.key === "n")) {
+    } else if (e.key === "ArrowDown" || (ctrlOnly && keyMatches(e, { char: "n", code: "KeyN" }))) {
       e.preventDefault();
       if (view.kind === "results" && selected >= items.length - NEAR_END_ROWS) loadMore();
       select(selected + 1);
     } else if ((e.key === "PageDown" || e.key === "PageUp") && !e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey) {
       e.preventDefault();
       pageStep(e.key === "PageDown" ? 1 : -1);
-    } else if (e.key === "ArrowUp" || (ctrlOnly && e.key === "p")) {
+    } else if (e.key === "ArrowUp" || (ctrlOnly && keyMatches(e, { char: "p", code: "KeyP" }))) {
       e.preventDefault();
       select(selected - 1);
     } else if (e.altKey && !e.metaKey && !e.ctrlKey && !e.shiftKey && (e.key === "ArrowRight" || e.key === "ArrowLeft") && view.kind === "results" && foldedItems.some((i) => i.stack)) {
