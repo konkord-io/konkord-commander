@@ -282,6 +282,7 @@
   z-index: 2;
   margin: 0 -6px;
   padding: 10px 16px 4px;
+  text-align: center;
   background: color-mix(in srgb, var(--bp-bg-solid) 94%, transparent);
   -webkit-backdrop-filter: blur(20px);
   backdrop-filter: blur(20px);
