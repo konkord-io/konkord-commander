@@ -8,10 +8,12 @@ const THEMES = ["system", "light", "dark"] as const;
 const ACCENTS = ["konkord", "blue", "purple", "pink", "orange", "green", "graphite"] as const;
 const DENSITIES = ["comfortable", "compact"] as const;
 const WIDTHS = ["small", "normal", "wide"] as const;
+const HEADER_ALIGNS = ["left", "center"] as const;
 
 export type Theme = (typeof THEMES)[number];
 export type Accent = (typeof ACCENTS)[number];
 export type Density = (typeof DENSITIES)[number];
+export type HeaderAlign = (typeof HEADER_ALIGNS)[number];
 export type PaletteWidth = (typeof WIDTHS)[number];
 
 export const PALETTE_WIDTH_PX: Record<PaletteWidth, number> = { small: 560, normal: 680, wide: 860 };
@@ -20,6 +22,7 @@ export interface Settings {
   theme: Theme;
   accent: Accent;
   density: Density;
+  headerAlign: HeaderAlign;
   width: PaletteWidth;
   showUrl: boolean;
   showFolder: boolean;
@@ -33,7 +36,7 @@ export interface Settings {
   historyStackMode: HistoryStackMode;
 }
 
-export const APPEARANCE_KEYS = ["theme", "accent", "density", "width", "blurPage", "dimPage", "transparency"] as const;
+export const APPEARANCE_KEYS = ["theme", "accent", "density", "headerAlign", "width", "blurPage", "dimPage", "transparency"] as const;
 
 /**
  * Picks the default value of every Appearance setting, for the Reset to
@@ -70,6 +73,7 @@ export const DEFAULT_SETTINGS: Settings = {
   theme: "system",
   accent: "konkord",
   density: "comfortable",
+  headerAlign: "left",
   width: "normal",
   showUrl: true,
   showFolder: false,
@@ -148,6 +152,7 @@ export function normalizeSettings(raw: unknown): Settings {
     theme: oneOf(r.theme, THEMES, DEFAULT_SETTINGS.theme),
     accent: oneOf(r.accent, ACCENTS, DEFAULT_SETTINGS.accent),
     density: oneOf(r.density, DENSITIES, DEFAULT_SETTINGS.density),
+    headerAlign: oneOf(r.headerAlign, HEADER_ALIGNS, DEFAULT_SETTINGS.headerAlign),
     width: oneOf(r.width, WIDTHS, DEFAULT_SETTINGS.width),
     showUrl: typeof r.showUrl === "boolean" ? r.showUrl : DEFAULT_SETTINGS.showUrl,
     showFolder: typeof r.showFolder === "boolean" ? r.showFolder : DEFAULT_SETTINGS.showFolder,
@@ -192,13 +197,14 @@ export function watchSettings(callback: (settings: Settings) => void): () => voi
 
 /**
  * Writes the settings onto a palette root element as data attributes, which
- * the stylesheet uses to pick theme, accent, density, width and visible
- * fields.
+ * the stylesheet uses to pick theme, accent, density, header alignment,
+ * width and visible fields.
  */
 export function applySettingsTo(el: HTMLElement, settings: Settings): void {
   el.dataset.theme = settings.theme;
   el.dataset.accent = settings.accent;
   el.dataset.density = settings.density;
+  el.dataset.headerAlign = settings.headerAlign;
   el.dataset.width = settings.width;
   el.dataset.showUrl = String(settings.showUrl);
   el.dataset.showFolder = String(settings.showFolder);

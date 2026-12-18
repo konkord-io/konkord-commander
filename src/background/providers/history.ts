@@ -131,14 +131,14 @@ function onTabUpdated(_tabId: number, change: chrome.tabs.OnUpdatedInfo, tab: ch
 
 /**
  * Names the day a visit happened for group headers: "Today", "Yesterday",
- * or a short date such as "Mon 7 Dec", relative to now.
+ * or the date written out, such as "Monday 7 December", relative to now.
  */
 export function dayLabel(time: number, now: number = Date.now()): string {
   const start = new Date(now);
   start.setHours(0, 0, 0, 0);
   if (time >= start.getTime()) return "Today";
   if (time >= start.getTime() - DAY_MS) return "Yesterday";
-  return new Date(time).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
+  return new Date(time).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
 }
 
 /**

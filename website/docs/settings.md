@@ -13,6 +13,7 @@ Open the settings with `⌘;` (`Ctrl+;`) or **⚙ Settings** in the palette foot
 - **Theme:** System, Light or Dark.
 - **Accent colour:** Konkord (the default: the logo's coral, with warm brown dark mode and cream light mode), blue, purple, pink, orange or green, each with its own tinted background, or graphite for neutral grey.
 - **Density:** comfortable or compact rows.
+- **Group headers:** whether headers such as the days in `/history` and the windows in `/tabs` sit on the left (the default) or in the middle. They stay at the top while you scroll their rows.
 - **Width:** small, normal or wide palette. Long folder paths on the right wrap onto two lines and drop the leading "Bookmarks bar" when they still do not fit.
 - **Blur page:** blurs the page behind the palette. On by default.
 - **Dim page:** how dark the page behind the palette gets, 60% by default. Light mode dims three quarters as much.

@@ -282,7 +282,6 @@
   z-index: 2;
   margin: 0 -6px;
   padding: 10px 16px 4px;
-  text-align: center;
   background: color-mix(in srgb, var(--bp-bg-solid) 94%, transparent);
   -webkit-backdrop-filter: blur(20px);
   backdrop-filter: blur(20px);
@@ -325,6 +324,10 @@
   margin-top: 6px;
   font-size: var(--bp-sub-size);
   color: var(--bp-text-3);
+}
+
+.bp-root[data-header-align="center"] .bp-group {
+  text-align: center;
 }
 
 .bp-group:first-child {

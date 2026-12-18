@@ -64,6 +64,13 @@
             </div>
           </div>
           <div class="opt-row">
+            <span class="opt-label" id="header-align-l">Group headers</span>
+            <div class="opt-segmented" role="radiogroup" aria-labelledby="header-align-l" data-setting="headerAlign">
+              <label><input type="radio" name="headerAlign" value="left" />Left</label>
+              <label><input type="radio" name="headerAlign" value="center" />Centered</label>
+            </div>
+          </div>
+          <div class="opt-row">
             <span class="opt-label" id="width-l">Width</span>
             <div class="opt-segmented" role="radiogroup" aria-labelledby="width-l" data-setting="width">
               <label><input type="radio" name="width" value="small" />Small</label>
@@ -101,7 +108,7 @@
           <div class="opt-row">
             <span class="opt-text">
               <span class="opt-label">Reset appearance</span>
-              <span class="opt-note">Puts theme, colour, density, width, blur, dimming and transparency back to their defaults.</span>
+              <span class="opt-note">Puts theme, colour, density, group headers, width, blur, dimming and transparency back to their defaults.</span>
             </span>
             <button type="button" class="opt-button" id="reset-appearance">Reset to defaults</button>
           </div>

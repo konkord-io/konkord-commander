@@ -27,4 +27,10 @@ describe("dayLabel", () => {
   it("uses a date further back", () => {
     expect(dayLabel(new Date(2026, 11, 1, 12).getTime(), now)).not.toMatch(/Today|Yesterday/);
   });
+
+  it("writes out the weekday and month in full", () => {
+    const expected = new Date(2026, 11, 1, 12).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
+    expect(dayLabel(new Date(2026, 11, 1, 12).getTime(), now)).toBe(expected);
+    expect(new Date(2026, 11, 1).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })).toBe("Tuesday 1 December");
+  });
 });
