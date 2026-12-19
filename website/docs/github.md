@@ -10,7 +10,7 @@ A GitHub command searches the repositories of one or more orgs and users, such a
 
 `↵` opens the repo page. `⌘K` opens its issues, pull requests or Actions, or copies its SSH or HTTPS clone URL, repo URL or `owner/name`.
 
-Before you type, a command lists your favorite repos under **Favorites**, the repos you recently opened through it under **Recents**, then its orgs and users under **Orgs and users**. How many favorites and recents show is set in [Settings → Palette](settings.md#palette), with **All favorites** and **All recents** for the rest.
+Before you type, a command lists your favorite repos under **Favorites**, then the repos you recently opened through it under **Recents** (only repos you opened; a favorite is not repeated there), then its orgs and users under **Orgs and users**. How many favorites and recents show is set in [Settings → Palette](settings.md#palette), with **All favorites** and **All recents** for the rest.
 
 Typing searches every repo of the command's orgs and users, and more load as you scroll. Your favorite repos rank first. Orgs and users whose name matches come first, under **Orgs and users**, with the repos below them under **Repos**.
 
@@ -27,7 +27,7 @@ An org or user row ends with `›` and says what it is and, once its repo list i
   - **Orgs:** Repositories, Projects, Packages, Teams, People, Security, Insights, Settings.
   - **Users:** Repositories, Projects, Packages, Stars, plus your account Settings when the token is yours.
 
-  **Copy URL** and **Refresh repo list** come last.
+  **Copy URL** and **Refresh repo list for /gha** (with your command's own keyword) come last.
 
 A recent repo that isn't in the cached repo list yet shows when you opened it, such as **Opened 5 min ago**, until the list loads and its description takes its place.
 
@@ -35,7 +35,7 @@ Showing an org's repos doesn't add anything to **Recents**. Only repos you open 
 
 ## Repo lists
 
-Repo lists are cached on this computer. Each GitHub command has a **Refresh repo list** setting under **More options**: every hour (the default), every day, or every week. Once the cached list is older than that, the next search fetches a fresh one in the background. `⌘K` on an org or user → **Refresh repo list** downloads the lists again right away. Saving a command clears its cache.
+Repo lists are cached on this computer. Each GitHub command has a **Refresh repo list** setting under **More options**: every hour (the default), every day, or every week. Once the cached list is older than that, the next search fetches a fresh one in the background. `⌘K` on an org or user → **Refresh repo list for /gha** downloads the lists again right away. Saving a command clears its cache.
 
 Archived repos are left out unless the command has **Include archived repos** turned on.
 

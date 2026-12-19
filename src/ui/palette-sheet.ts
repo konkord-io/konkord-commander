@@ -24,7 +24,7 @@ export function withGroupFirst(items: ResultItem[], group: string): ResultItem[]
 
 /**
  * Names the group of shortcuts that belongs to what the palette shows
- * now, so /keys opened with ⇧⌘/ lists it first: the view's own group, or
+ * now, so /keys opened with ⌘I lists it first: the view's own group, or
  * for results the stacks group in /history and /tabs.
  */
 export function keysView(kind: ViewKind, providerId: string): KeyView {

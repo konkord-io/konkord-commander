@@ -947,7 +947,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   }
 
   /**
-   * Shows the shortcut list (⇧⌘/ or Keyboard shortcuts in the gear menu), with
+   * Shows the shortcut list (⌘I or Keyboard shortcuts in the gear menu), with
    * the shortcuts for the current view first. esc then brings back what
    * was typed before.
    */

@@ -104,7 +104,7 @@ Results you open from the command, with `↵` or an **Open** action, are remembe
 | --- | --- | --- |
 | `open` | `url` | Opens the URL (in the same tab, a new tab or a new window, like any result). The token is never sent. |
 | `copy` | `text` | Copies the text. |
-| `call` | `url`, `confirm`, `danger` | Sends a POST to `url`, which must be on the source's site. With `confirm`, the palette asks first. `danger` shows the action in red. |
+| `call` | `url`, `confirm`, `danger` | Sends a POST to `url`, which must be on the source's site. With `confirm`, the palette shows it as a question in a row under the action (`↵` yes, `esc` no) before sending anything. `danger` shows the action in red. |
 
 Every action has an `id` (unique within its list) and a `label`; general actions may have a `description`.
 

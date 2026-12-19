@@ -6,13 +6,17 @@ sidebar_label: Getting started
 
 # Getting started
 
-Konkord Commander is a Chrome extension that opens a Finder/Spotlight-style command palette on top of the page you are on. Search your bookmarks, open tabs, history, GitHub repos and your own services, and act on what you find without leaving the keyboard.
+Konkord Commander is a Chrome extension, for Chrome, Edge and other Chromium browsers, that opens a Finder/Spotlight-style command palette on top of the page you are on. Search your bookmarks, open tabs, history, GitHub repos and your own services, and act on what you find without leaving the keyboard.
 
 ## Install
 
 Open [Konkord Commander in the Chrome Web Store](https://chromewebstore.google.com/detail/konkord-commander) and choose **Add to Chrome**. It needs Chrome 123 or later.
 
 Pin it to the toolbar from the puzzle-piece menu if you want its icon at hand; the keyboard shortcut works either way.
+
+### Edge and other Chromium browsers
+
+Konkord Commander is tested in Chrome and Edge. In other Chromium browsers, such as Brave, Vivaldi, Opera and Arc, it installs from the Chrome Web Store. Edge asks you to allow extensions from other stores first; Opera needs its **Install Chrome Extensions** add-on. Tab groups, in `/tabs`, work only in browsers that have Chrome-style tab groups. In Edge, change the shortcuts at `edge://extensions/shortcuts`, beside the `chrome://extensions/shortcuts` page.
 
 Want to build it yourself? See [Build and load](development/building.md).
 

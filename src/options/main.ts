@@ -23,9 +23,9 @@ import { initHistory } from "./history";
 import { fillPageIcons } from "./icons";
 
 const SAMPLES: [string, string, string, number[], number[], string][] = [
-  ["GitHub – konkord-io/konkord-commander", "github.com/konkord-io/konkord-commander", "Bookmarks bar / Work", [0, 3], [], "Work"],
-  ["Grafana Dashboards", "grafana.example.com/dashboards", "Bookmarks bar / Work", [], [], "Work"],
-  ["Hacker News", "news.ycombinator.com", "Bookmarks bar", [], [], "Reading"],
+  ["Acme API reference", "docs.acme.test/api", "Bookmarks bar / Work", [0, 4], [], "Work"],
+  ["Acme Dashboard", "dashboard.acme.test", "Bookmarks bar / Work", [], [], "Work"],
+  ["Octocat's guide to Git", "octocat.test/guides/git", "Bookmarks bar / Reading", [], [], "Reading"],
 ];
 
 /**

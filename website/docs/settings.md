@@ -43,7 +43,7 @@ The **Palette** page sets what the palette shows before you type, in every searc
 - **Recents:** how many of the bookmarks, repos or custom source results you opened through Konkord Commander, or tabs you switched to in `/tabs`, show, newest first: Off, 3, 5 (the default), 10 or All. The rest are behind **All recents**; with Off, a **Recents** row under **Lists** opens them all.
 - **Recents in /tabs:** on by default. Lists the tabs you switched to, in any window, as a **Recents** group in `/tabs`. Off removes that group and the **Recents** row under **Lists** there, and tab switches are no longer noted; what was noted is erased.
 
-The note under each says what the current choice does. **All favorites**, **All recents** and the rows under **Lists** are entered like a folder; in **All favorites**, `⌥↑` and `⌥↓` (`Alt+↑` and `Alt+↓`) change the order.
+With Off, the **Lists** group holds a row for it even while the list is empty. [Favorites](favorites.md) explains how they are listed in each command. The note under each says what the current choice does. **All favorites**, **All recents** and the rows under **Lists** are entered like a folder; in **All favorites**, `⌥↑` and `⌥↓` (`Alt+↑` and `Alt+↓`) change the order.
 
 ## History
 

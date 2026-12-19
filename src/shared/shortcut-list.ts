@@ -79,11 +79,11 @@ export function shortcutGroups(input: ShortcutListInput): KeyGroup[] {
       { label: "Clear the picked rows", keys: ["esc"], note: picksIn },
     ],
     results: [
-      { label: "Move", keys: ["↑", "↓"] },
+      { label: "Move", keys: ["↑", "↓", "Ctrl+N", "Ctrl+P"] },
       { label: "Move a page at a time", keys: ["PgUp", "PgDn"] },
       { label: "Open", keys: ["↵"], note: "Where it opens follows Settings → Appearance → Open with ↵" },
       { label: "Open another way", keys: [k(["mod"], "↵"), k(["shift"], "↵")] },
-      { label: "Open the selected folder, or a list such as Favorites", keys: ["↵", "→"], note: "→ with the cursor at the end of the search text" },
+      { label: "Open the selected folder, GitHub org or user, or a list such as Favorites", keys: ["↵", "→"], note: "→ with the cursor at the end of the search text" },
       { label: "Open the selected GitHub org or user on GitHub", keys: [k(["mod"], "↵")], note: "↵ and → show its repos" },
       { label: "Go to the selected bookmark's folder", keys: [k(["alt"], "→")], note: "With the cursor at the end of the search text" },
       { label: "Go up one folder or list", keys: ["⌫", "←"], note: "With nothing typed" },
@@ -112,7 +112,7 @@ export function shortcutGroups(input: ShortcutListInput): KeyGroup[] {
     ],
     actions: [
       { label: "Run the selected action", keys: ["↵"] },
-      { label: "Yes, when an action asks first", keys: ["↵"], note: "Deleting, closing and removing ask first, and so does opening more than 15 pages" },
+      { label: "Yes, when an action asks first", keys: ["↵"], note: "Actions that can't easily be undone ask first, and so does opening more than 15 pages" },
       { label: "No, when an action asks first", keys: ["esc"] },
       { label: "Back to the results", keys: [own("actions"), "esc"] },
     ],

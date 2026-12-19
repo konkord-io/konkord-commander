@@ -115,11 +115,11 @@ function Hero(): ReactNode {
     <header className={styles.hero}>
       <div className={styles.heroGlow} aria-hidden />
       <div className={styles.heroInner}>
-        <p className={styles.eyebrow}>Command palette for Chrome</p>
+        <p className={styles.eyebrow}>Command palette for Chrome, Edge and other Chromium browsers</p>
         <h1 className={styles.heroTitle}>
-          The timesaver
+          Power tools
           <br />
-          <span className={styles.heroAccent}>you didn’t know you missed.</span>
+          <span className={styles.heroAccent}>for your browser.</span>
         </h1>
         <p className={styles.heroText}>
           Konkord Commander puts a Spotlight-style palette on top of any page. Search bookmarks, tabs, history, GitHub repos and your own services, and act on them without touching the mouse.
@@ -205,7 +205,7 @@ function PrivacyBand(): ReactNode {
  */
 export default function Home(): ReactNode {
   return (
-    <Layout title="The timesaver you didn’t know you missed" description="A keyboard-first command palette for Chrome: search bookmarks, tabs, history, GitHub repos and your own services.">
+    <Layout title="Power tools for your browser" description="A keyboard-first command palette for Chrome, Edge and other Chromium browsers: search bookmarks, tabs, history, GitHub repos and your own services.">
       <main className={styles.page}>
         <Hero />
         <FeatureGrid />

@@ -7,7 +7,7 @@ const STORE_URL = "https://chromewebstore.google.com/detail/konkord-commander";
 
 const config: Config = {
   title: "Konkord Commander",
-  tagline: "A keyboard-first command palette for Chrome",
+  tagline: "A keyboard-first command palette for Chrome, Edge and other Chromium browsers",
   favicon: "img/favicon.png",
   url: "https://commander.konkord.io",
   baseUrl: "/",

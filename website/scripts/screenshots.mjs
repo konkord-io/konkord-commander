@@ -50,14 +50,36 @@ const BOOKMARKS = {
     ["Acme Dashboard", "https://dashboard.acme.test/"],
     ["Acme API reference", "https://docs.acme.test/api"],
     ["Acme status", "https://status.acme.test/"],
-    ["Deploys – Acme Platform", "https://deploy.acme.test/pipelines"],
-    ["Acme design system", "https://design.acme.test/components"],
+    ["Acme Platform", [
+      ["Deploys – Acme Platform", "https://deploy.acme.test/pipelines"],
+      ["Acme design system", "https://design.acme.test/components"],
+      ["Acme runbooks", "https://docs.acme.test/runbooks"],
+    ]],
   ],
   Reading: [
     ["Octocat's guide to Git", "https://octocat.test/guides/git"],
     ["Release notes – Acme CLI", "https://docs.acme.test/cli/releases"],
+    ["Acme engineering blog", "https://acme.test/blog"],
   ],
 };
+
+const FAVORITES = [
+  ["Acme Dashboard", "https://dashboard.acme.test/"],
+  ["Acme API reference", "https://docs.acme.test/api"],
+  ["Deploys – Acme Platform", "https://deploy.acme.test/pipelines"],
+  ["Acme design system", "https://design.acme.test/components"],
+  ["Octocat's guide to Git", "https://octocat.test/guides/git"],
+];
+
+const RECENT_BOOKMARKS = ["https://acme.test/blog", "https://docs.acme.test/cli/releases", "https://status.acme.test/"];
+
+/**
+ * Lists every bookmark of BOOKMARKS as [title, url], also those in
+ * subfolders.
+ */
+function allBookmarks(items = Object.values(BOOKMARKS).flat()) {
+  return items.flatMap(([title, rest]) => (Array.isArray(rest) ? allBookmarks(rest) : [[title, rest]]));
+}
 
 /**
  * Builds the extension into a fresh temporary folder, running pnpm from the
@@ -94,15 +116,33 @@ function startSource() {
  */
 async function seed(sw) {
   await sw.evaluate(
-    async ({ bookmarks, port }) => {
+    async ({ bookmarks, favorites, recents, port }) => {
       const folders = {};
+      const idsByUrl = {};
+      const fill = async (parentId, items) => {
+        for (const [title, rest] of items) {
+          if (Array.isArray(rest)) {
+            const sub = await chrome.bookmarks.create({ parentId, title });
+            await fill(sub.id, rest);
+          } else {
+            idsByUrl[rest] = (await chrome.bookmarks.create({ parentId, title, url: rest })).id;
+          }
+        }
+      };
       for (const [name, items] of Object.entries(bookmarks)) {
         const folder = await chrome.bookmarks.create({ parentId: "1", title: name });
         folders[name] = folder.id;
-        for (const [title, url] of items) await chrome.bookmarks.create({ parentId: folder.id, title, url });
+        await fill(folder.id, items);
       }
+      const now = Date.now();
+      await chrome.storage.sync.set(
+        Object.fromEntries(favorites.map(([title, url], i) => [`fav:url:${url}`, { title, at: now + i, order: now + i, url }])),
+      );
+      await chrome.storage.local.set({
+        recentBookmarkOpens: recents.map((url, i) => ({ id: idsByUrl[url], openedAt: now - (i + 1) * 3_600_000 })),
+      });
       await chrome.storage.sync.set({
-        settings: { theme: "dark", accent: "konkord", showUrl: true, showFolder: true },
+        settings: { theme: "dark", accent: "graphite", showUrl: true, showFolder: true },
         commands: [
           { id: "work", prefix: "w", label: "Work", type: "bookmarks", bookmarks: { folderIds: [folders.Work], grouped: false }, shortcut: "Meta+1" },
           { id: "gha", prefix: "gha", label: "Acme repos", type: "github", github: { owners: ["acme"], includeArchived: false, refresh: "hour" }, shortcut: "Meta+2" },
@@ -111,7 +151,7 @@ async function seed(sw) {
       });
       await chrome.storage.local.set({ githubTokens: { ops: { source: { token: "dev-token", login: "", method: "token" } } } });
     },
-    { bookmarks: BOOKMARKS, port: SOURCE_PORT },
+    { bookmarks: BOOKMARKS, favorites: FAVORITES, recents: RECENT_BOOKMARKS, port: SOURCE_PORT },
   );
 }
 
@@ -120,9 +160,9 @@ async function seed(sw) {
  * types the given text into the search field. Every shot but the hero uses
  * a narrower window, so the palette fills most of the image.
  */
-async function openPalette(ctx, sw, url, query, wide = false) {
+async function openPalette(ctx, sw, url, query, wide = false, height = 600) {
   const page = await ctx.newPage();
-  if (!wide) await page.setViewportSize({ width: 900, height: 600 });
+  if (!wide) await page.setViewportSize({ width: 900, height });
   await page.goto(url);
   const tabId = await sw.evaluate(async (u) => (await chrome.tabs.query({ url: u }))[0].id, url);
   await sw.evaluate((id) => chrome.scripting.executeScript({ target: { tabId: id }, files: ["content.js"] }), tabId);
@@ -139,14 +179,54 @@ async function openPalette(ctx, sw, url, query, wide = false) {
 async function visitAll(ctx) {
   const start = ctx.pages();
   const page = await ctx.newPage();
-  for (const items of Object.values(BOOKMARKS)) {
-    for (const [, url] of items) {
-      await page.goto(url);
-      await page.waitForTimeout(250);
-    }
+  for (const [, url] of allBookmarks()) {
+    await page.goto(url);
+    await page.waitForTimeout(250);
   }
   await page.close();
   for (const p of start) await p.close();
+}
+
+/**
+ * Opens the sample tabs: two tab groups ("Acme" and "Reference"), a favorite
+ * tab and a few plain ones, and notes the tabs switched to so /tabs shows
+ * Favorites and Recents. Returns the pages, for closing afterwards.
+ */
+async function openSampleTabs(ctx, sw) {
+  const urls = [
+    "https://dashboard.acme.test/",
+    "https://design.acme.test/components",
+    "https://status.acme.test/",
+    "https://docs.acme.test/cli/releases",
+    "https://octocat.test/guides/git",
+    "https://acme.test/blog",
+  ];
+  const pages = [];
+  for (const url of urls) {
+    const tab = await ctx.newPage();
+    await tab.goto(url);
+    pages.push(tab);
+  }
+  await sw.evaluate(async (list) => {
+    const ids = [];
+    for (const url of list) ids.push((await chrome.tabs.query({ url }))[0].id);
+    const acme = await chrome.tabs.group({ tabIds: [ids[0], ids[1]] });
+    await chrome.tabGroups.update(acme, { title: "Acme", color: "purple" });
+    const reference = await chrome.tabs.group({ tabIds: [ids[2], ids[3]] });
+    await chrome.tabGroups.update(reference, { title: "Reference", color: "green" });
+    const now = Date.now();
+    await chrome.storage.session.set({
+      recentTabs: [ids[5], ids[3], ids[2]].map((tabId, i) => ({ tabId, at: now - (i + 1) * 120_000 })),
+    });
+  }, urls);
+  return pages;
+}
+
+/**
+ * Closes the sample tabs.
+ */
+async function closeSampleTabs(pages) {
+  for (const tab of pages) await tab.close();
 }
 
 /**
@@ -154,6 +234,10 @@ async function visitAll(ctx) {
  */
 async function shoot(ctx, sw) {
   const save = (page, name) => page.screenshot({ path: join(OUT, `${name}.png`) });
+  const press = async (page, key, times = 1) => {
+    for (let i = 0; i < times; i++) await page.keyboard.press(key);
+    await page.waitForTimeout(300);
+  };
 
   let page = await openPalette(ctx, sw, "https://acme.test/", "acme", true);
   await save(page, "hero");
@@ -172,27 +256,62 @@ async function shoot(ctx, sw) {
   await save(page, "commands");
   await page.close();
 
-  page = await openPalette(ctx, sw, "https://acme.test/", "");
+  page = await openPalette(ctx, sw, "https://acme.test/", "", false, 1000);
+  await save(page, "favorites");
+  await page.close();
+
+  page = await openPalette(ctx, sw, "https://acme.test/", "api");
   await save(page, "search");
   await page.close();
 
-  const extra = [];
-  for (const sub of ["docs", "status", "design", "dashboard"]) {
-    const tab = await ctx.newPage();
-    await tab.goto(`https://${sub}.acme.test/`);
-    extra.push(tab);
-  }
-  page = await openPalette(ctx, sw, "https://acme.test/", "/tabs ");
+  page = await openPalette(ctx, sw, "https://acme.test/", "/w ", false, 700);
+  await press(page, "ArrowDown", 7);
+  await press(page, "Enter");
+  await save(page, "folders");
+  await page.close();
+
+  const tabs = await openSampleTabs(ctx, sw);
+  page = await openPalette(ctx, sw, "https://acme.test/", "/tabs ", false, 1300);
   await save(page, "tabs");
   await page.close();
-  for (const tab of extra) await tab.close();
+
+  page = await openPalette(ctx, sw, "https://acme.test/", "/tabs ", false, 1000);
+  await press(page, "ArrowDown", 3);
+  await press(page, "Shift+ArrowDown", 2);
+  await save(page, "picks");
+  await page.close();
+
+  page = await openPalette(ctx, sw, "https://acme.test/", "/tabs ", false, 700);
+  await press(page, "ArrowDown", 6);
+  await page.keyboard.press(`${MOD}+KeyK`);
+  await page.waitForTimeout(500);
+  await save(page, "container-actions");
+  await page.close();
+  await closeSampleTabs(tabs);
 
   page = await openPalette(ctx, sw, "https://acme.test/", "/ops ");
   await page.waitForTimeout(800);
   await save(page, "custom-source");
   await page.close();
 
+  await shootSettings(ctx, sw);
   await shootAccents(ctx, sw);
+}
+
+/**
+ * Runs /settings glow in the palette and takes the settings page it opens,
+ * with the sidebar and the setting that flashes.
+ */
+async function shootSettings(ctx, sw) {
+  const page = await openPalette(ctx, sw, "https://acme.test/", "/settings glow");
+  const opened = ctx.waitForEvent("page");
+  await page.keyboard.press("Enter");
+  const options = await opened;
+  await options.setViewportSize({ width: 1200, height: 1150 });
+  await options.waitForTimeout(600);
+  await options.screenshot({ path: join(OUT, "settings.png") });
+  await options.close();
+  await page.close();
 }
 
 /**
@@ -218,16 +337,11 @@ async function shootStore(ctx, sw) {
   await save(page, "3-commands");
   await page.close();
 
-  const extra = [];
-  for (const sub of ["docs", "status", "design", "dashboard"]) {
-    const tab = await ctx.newPage();
-    await tab.goto(`https://${sub}.acme.test/`);
-    extra.push(tab);
-  }
+  const tabs = await openSampleTabs(ctx, sw);
   page = await openPalette(ctx, sw, "https://acme.test/", "/tabs ", true);
   await save(page, "4-tabs");
   await page.close();
-  for (const tab of extra) await tab.close();
+  await closeSampleTabs(tabs);
 
   page = await openPalette(ctx, sw, "https://acme.test/", "/ops ", true);
   await page.waitForTimeout(800);
