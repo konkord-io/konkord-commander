@@ -13,7 +13,7 @@ The sidebar on the left lists the pages: **General** holds Appearance, Palette, 
 ![Accent colours](/img/screens/accents.png)
 
 - **Theme:** System (the default: Light, or Graphite when your computer is in dark mode), Light, Dark or Graphite. Graphite is a neutral dark grey with a soft coral selection, like this website; the accent colour still sets the selection and highlight colour.
-- **Accent colour:** Konkord (the default: the logo's coral, with warm brown dark mode and cream light mode), blue, purple, pink, orange or green, each with its own tinted background, or graphite for neutral grey.
+- **Accent colour:** Konkord (the default: the logo's coral, with warm brown dark mode and cream light mode), blue, purple, pink, orange or green, each with its own tinted background, or slate for neutral grey.
 - **Width:** small, normal or wide palette. Long folder paths on the right wrap onto two lines and drop the leading "Bookmarks bar" when they still do not fit.
 
 Click **More appearance** for the rest:
