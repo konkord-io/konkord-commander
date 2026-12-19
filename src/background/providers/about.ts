@@ -1,11 +1,11 @@
-import { BUILTIN_PREFIXES } from "../../shared/commands";
+import { BUILTIN_ID, type BuiltinType } from "../../shared/commands";
 import { faviconUrl } from "../../shared/favicon";
 import type { Provider, ResultItem } from "../../shared/types";
 import { openUrl } from "../open";
 import { resultItem } from "./rows";
 
-export const ABOUT_PROVIDER_ID = "builtin:about";
-const ABOUT_PREFIX = BUILTIN_PREFIXES[2];
+export const ABOUT_PROVIDER_ID = BUILTIN_ID.about;
+const ABOUT_PREFIX: BuiltinType = "about";
 export const REPO_URL = "https://github.com/konkord-io/konkord-commander";
 export const LICENSE_URL = `${REPO_URL}/blob/main/LICENSE`;
 const COPYRIGHT = "Copyright © 2026 Konkord Commander contributors";

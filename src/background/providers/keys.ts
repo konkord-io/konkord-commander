@@ -1,4 +1,4 @@
-import { BUILTIN_PREFIXES, loadCommands } from "../../shared/commands";
+import { loadCommands, type BuiltinType } from "../../shared/commands";
 import { rankByFields, splitTerms } from "../../shared/fuzzy";
 import { KEYS_PROVIDER_ID, shortcutGroups, type KeyRow } from "../../shared/shortcut-list";
 import type { Provider, ResultItem } from "../../shared/types";
@@ -7,7 +7,7 @@ import { commandSymbol, liveSettings } from "../live-settings";
 import { IS_MAC } from "../../shared/platform";
 import { resultItem } from "./rows";
 
-const KEYS_PREFIX = BUILTIN_PREFIXES[4];
+const KEYS_PREFIX: BuiltinType = "keys";
 
 
 interface Entry {

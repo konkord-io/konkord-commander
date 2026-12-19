@@ -1,5 +1,5 @@
 import { quantity } from "../../shared/text";
-import { BUILTIN_PREFIXES } from "../../shared/commands";
+import { BUILTIN_ID, type BuiltinType } from "../../shared/commands";
 import { splitTerms } from "../../shared/fuzzy";
 import { rankHistory } from "../../shared/history-rank";
 import { compileExcludes, excludePatternFor, excludeTest, HISTORY_DAYS, HISTORY_POOL_SIZE, MAX_EXCLUDE_LENGTH, MAX_HISTORY_EXCLUDES } from "../../shared/history-filters";
@@ -10,8 +10,8 @@ import { openUrl, openUrls } from "../open";
 import { bookmarkPageAction, runBookmarkPageAction } from "./bookmarks";
 import { copyUrlAction, stackHeader, unknownAction, urlRow } from "./rows";
 
-const HISTORY_PROVIDER_ID = "builtin:history";
-const HISTORY_PREFIX = BUILTIN_PREFIXES[1];
+const HISTORY_PROVIDER_ID = BUILTIN_ID.history;
+const HISTORY_PREFIX: BuiltinType = "history";
 
 const POOL_TTL_MS = 10 * 60_000;
 const MAX_STACK_ROWS = 200;

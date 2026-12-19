@@ -79,6 +79,17 @@ export interface CommandConfig {
 export const BUILTIN_PREFIXES = ["tabs", "history", "about", "settings", "keys"] as const;
 export type BuiltinType = (typeof BUILTIN_PREFIXES)[number];
 
+/**
+ * The provider id of each built-in command, by its type.
+ */
+export const BUILTIN_ID: Record<BuiltinType, string> = {
+  tabs: "builtin:tabs",
+  history: "builtin:history",
+  about: "builtin:about",
+  settings: "builtin:settings",
+  keys: "builtin:keys",
+};
+
 export const BUILTIN_LABELS: Record<BuiltinType, string> = {
   tabs: "Open tabs",
   history: "Browser history",

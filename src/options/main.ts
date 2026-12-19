@@ -160,14 +160,14 @@ async function main(): Promise<void> {
   const previewEl = document.getElementById("preview");
   const preview = previewEl ? mountPreview(previewEl, settings) : null;
   const history = initHistory(settings);
+  const followers: { applySettings(next: Settings): void }[] = [history];
   watchSettings((next) => {
     syncControls(next);
-    history.applySettings(next);
     applyPageTheme(next);
     preview?.applySettings(next);
+    for (const follower of followers) follower.applySettings(next);
   });
-  await initCommands();
-  await initKeyboard();
+  followers.push(await initCommands(settings), await initKeyboard(settings));
 }
 
 void main();

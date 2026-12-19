@@ -1,4 +1,4 @@
-import { BUILTIN_PREFIXES } from "../../shared/commands";
+import { BUILTIN_ID, type BuiltinType } from "../../shared/commands";
 import { rankByFields, splitTerms } from "../../shared/fuzzy";
 import { isSettingsTab, SETTINGS_TABS, tabNote } from "../../shared/settings-tabs";
 import { commandSymbol } from "../live-settings";
@@ -6,8 +6,8 @@ import type { Provider, ResultItem } from "../../shared/types";
 import { openOptionsPage } from "../options-page";
 import { resultItem } from "./rows";
 
-const SETTINGS_PROVIDER_ID = "builtin:settings";
-const SETTINGS_PREFIX = BUILTIN_PREFIXES[3];
+const SETTINGS_PROVIDER_ID = BUILTIN_ID.settings;
+const SETTINGS_PREFIX: BuiltinType = "settings";
 
 /**
  * Builds the row for one settings tab, with the tab's line icon drawn in

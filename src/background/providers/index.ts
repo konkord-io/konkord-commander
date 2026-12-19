@@ -1,4 +1,4 @@
-import { BUILTIN_LABELS, BUILTIN_PREFIXES, loadCommands, watchCommands, type CommandConfig, type CommandInfo } from "../../shared/commands";
+import { BUILTIN_LABELS, loadCommands, watchCommands, type CommandConfig, type CommandInfo } from "../../shared/commands";
 import { commandText, parseQuery, type ParsedQuery } from "../../shared/query";
 import { commandSymbol, followSettings } from "../live-settings";
 import type { Provider } from "../../shared/types";
@@ -17,25 +17,25 @@ const defaultProvider: Provider = bookmarksProvider;
 const BUILTINS: { provider: Provider; info: Omit<CommandInfo, "shortcutLabel">; command?: string }[] = [
   {
     provider: tabsProvider,
-    info: { id: tabsProvider.id, prefix: BUILTIN_PREFIXES[0], label: BUILTIN_LABELS.tabs, type: BUILTIN_PREFIXES[0] },
+    info: { id: tabsProvider.id, prefix: "tabs", label: BUILTIN_LABELS.tabs, type: "tabs" },
     command: CHROME_COMMANDS.tabs,
   },
   {
     provider: historyProvider,
-    info: { id: historyProvider.id, prefix: BUILTIN_PREFIXES[1], label: BUILTIN_LABELS.history, type: BUILTIN_PREFIXES[1] },
+    info: { id: historyProvider.id, prefix: "history", label: BUILTIN_LABELS.history, type: "history" },
     command: CHROME_COMMANDS.history,
   },
   {
     provider: settingsProvider,
-    info: { id: settingsProvider.id, prefix: BUILTIN_PREFIXES[3], label: BUILTIN_LABELS.settings, type: BUILTIN_PREFIXES[3] },
+    info: { id: settingsProvider.id, prefix: "settings", label: BUILTIN_LABELS.settings, type: "settings" },
   },
   {
     provider: keysProvider,
-    info: { id: keysProvider.id, prefix: BUILTIN_PREFIXES[4], label: BUILTIN_LABELS.keys, type: BUILTIN_PREFIXES[4] },
+    info: { id: keysProvider.id, prefix: "keys", label: BUILTIN_LABELS.keys, type: "keys" },
   },
   {
     provider: aboutProvider,
-    info: { id: aboutProvider.id, prefix: BUILTIN_PREFIXES[2], label: BUILTIN_LABELS.about, type: BUILTIN_PREFIXES[2] },
+    info: { id: aboutProvider.id, prefix: "about", label: BUILTIN_LABELS.about, type: "about" },
   },
 ];
 

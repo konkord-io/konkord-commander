@@ -15,7 +15,7 @@ import {
 } from "../shared/palette-keys";
 import { IS_MAC, isPrimaryMod } from "../shared/platform";
 import { commandText } from "../shared/query";
-import { loadSettings, saveSettings, watchSettings } from "../shared/settings";
+import { saveSettings, type Settings } from "../shared/settings";
 
 const NOTES: Record<PaletteKeyId, string> = {
   menu: "Feedback, manual, changelog, row style, width and settings",
@@ -24,11 +24,6 @@ const NOTES: Record<PaletteKeyId, string> = {
   actions: "For the selected result or the picked pages",
   favorite: "Or remove from them",
 };
-
-let keys: PaletteKeys = DEFAULT_PALETTE_KEYS;
-let symbol = "/";
-let recording: PaletteKeyId | null = null;
-let problem: { id: PaletteKeyId; text: string } | null = null;
 
 /**
  * Turns a key press into a palette shortcut ("Mod+Shift+B"), or returns
@@ -46,54 +41,9 @@ function chordFromEvent(e: KeyboardEvent): string | null {
 }
 
 /**
- * Draws one palette shortcut row: what it does, Reset when it differs from
- * the default, the shortcut button that records a new one, and the reason
- * a pressed key was refused.
- */
-function paletteRow(id: PaletteKeyId): HTMLElement[] {
-  const row = el("div", "opt-row");
-  const text = el("div", "opt-text");
-  text.append(el("span", "opt-label", PALETTE_KEY_LABELS[id]), el("span", "opt-note", NOTES[id]));
-  row.append(text);
-  if (keys[id] !== DEFAULT_PALETTE_KEYS[id] && recording !== id) {
-    const reset = el("button", "opt-link", "Reset");
-    reset.type = "button";
-    reset.title = `Back to ${formatChord(DEFAULT_PALETTE_KEYS[id], IS_MAC)}`;
-    reset.addEventListener("click", () => void save({ ...keys, [id]: DEFAULT_PALETTE_KEYS[id] }));
-    row.append(reset);
-  }
-  const button = el("button", "opt-button opt-keycap", recording === id ? "Press keys… esc cancels" : formatChord(keys[id], IS_MAC));
-  button.type = "button";
-  button.classList.toggle("is-recording", recording === id);
-  button.setAttribute("aria-label", `${PALETTE_KEY_LABELS[id]} shortcut: ${formatChord(keys[id], IS_MAC)}. Click to change.`);
-  button.addEventListener("click", () => {
-    recording = recording === id ? null : id;
-    problem = null;
-    render();
-  });
-  row.append(button);
-  const rows = [row];
-  if (problem?.id === id) {
-    const error = el("div", "opt-row opt-key-problem");
-    error.append(el("p", "opt-error", problem.text));
-    rows.push(error);
-  }
-  return rows;
-}
-
-/**
- * Draws the palette shortcuts and shows Reset all only when one differs
- * from its default.
- */
-function render(): void {
-  byId("palette-keys").replaceChildren(...PALETTE_KEY_IDS.flatMap(paletteRow));
-  byId("palette-keys-reset").hidden = PALETTE_KEY_IDS.every((id) => keys[id] === DEFAULT_PALETTE_KEYS[id]);
-}
-
-/**
  * Draws the Chrome-wide shortcuts as Chrome reports them, read-only.
  */
-async function renderChromeKeys(): Promise<void> {
+async function renderChromeKeys(symbol: string): Promise<void> {
   const shortcuts = await chromeShortcuts();
   const rows: [string, string][] = [
     ["Open or close the palette", CHROME_COMMANDS.palette],
@@ -110,69 +60,147 @@ async function renderChromeKeys(): Promise<void> {
 }
 
 /**
- * Saves the palette shortcuts and leaves recording.
+ * Sets up the Keyboard tab from the loaded settings: the palette shortcuts
+ * to record, Reset and Reset all, the Chrome-wide shortcuts and the link to
+ * change them. Returns what the page calls when settings change. The key
+ * listener for recording is on the page only while a shortcut records.
  */
-async function save(next: PaletteKeys): Promise<void> {
-  keys = next;
-  recording = null;
-  problem = null;
-  render();
-  await saveSettings({ paletteKeys: next });
-}
+export async function initKeyboard(settings: Settings): Promise<{ applySettings(next: Settings): void }> {
+  let keys: PaletteKeys = settings.paletteKeys;
+  let symbol = settings.commandPrefix;
+  let recording: PaletteKeyId | null = null;
+  let problem: { id: PaletteKeyId; text: string } | null = null;
 
-/**
- * Takes the keys pressed while a shortcut records: esc cancels, modifier
- * keys alone wait, and anything else is saved when free or explained when
- * refused.
- */
-async function onKey(e: KeyboardEvent): Promise<void> {
-  if (!recording) return;
-  e.preventDefault();
-  e.stopPropagation();
-  if (e.key === "Escape") {
+  /**
+   * Draws one palette shortcut row: what it does, Reset when it differs
+   * from the default, the shortcut button that records a new one, and the
+   * reason a pressed key was refused.
+   */
+  function paletteRow(id: PaletteKeyId): HTMLElement[] {
+    const row = el("div", "opt-row");
+    const text = el("div", "opt-text");
+    text.append(el("span", "opt-label", PALETTE_KEY_LABELS[id]), el("span", "opt-note", NOTES[id]));
+    row.append(text);
+    if (keys[id] !== DEFAULT_PALETTE_KEYS[id] && recording !== id) {
+      const reset = el("button", "opt-link", "Reset");
+      reset.type = "button";
+      reset.title = `Back to ${formatChord(DEFAULT_PALETTE_KEYS[id], IS_MAC)}`;
+      reset.addEventListener("click", () => void save({ ...keys, [id]: DEFAULT_PALETTE_KEYS[id] }));
+      row.append(reset);
+    }
+    const button = el("button", "opt-button opt-keycap", recording === id ? "Press keys… esc cancels" : formatChord(keys[id], IS_MAC));
+    button.type = "button";
+    button.classList.toggle("is-recording", recording === id);
+    button.setAttribute("aria-label", `${PALETTE_KEY_LABELS[id]} shortcut: ${formatChord(keys[id], IS_MAC)}. Click to change.`);
+    button.addEventListener("click", () => {
+      if (recording === id) stopRecording();
+      else startRecording(id);
+      problem = null;
+      render();
+    });
+    row.append(button);
+    const rows = [row];
+    if (problem?.id === id) {
+      const error = el("div", "opt-row opt-key-problem");
+      error.append(el("p", "opt-error", problem.text));
+      rows.push(error);
+    }
+    return rows;
+  }
+
+  /**
+   * Draws the palette shortcuts and shows Reset all only when one differs
+   * from its default.
+   */
+  function render(): void {
+    byId("palette-keys").replaceChildren(...PALETTE_KEY_IDS.flatMap(paletteRow));
+    byId("palette-keys-reset").hidden = PALETTE_KEY_IDS.every((id) => keys[id] === DEFAULT_PALETTE_KEYS[id]);
+  }
+
+  /**
+   * Starts recording a shortcut for one palette key, listening to the
+   * keyboard until recording stops.
+   */
+  function startRecording(id: PaletteKeyId): void {
+    if (!recording) document.addEventListener("keydown", onKeyEvent, true);
+    recording = id;
+  }
+
+  /**
+   * Stops recording and stops listening to the keyboard.
+   */
+  function stopRecording(): void {
     recording = null;
+    document.removeEventListener("keydown", onKeyEvent, true);
+  }
+
+  /**
+   * Saves the palette shortcuts and leaves recording.
+   */
+  async function save(next: PaletteKeys): Promise<void> {
+    keys = next;
+    stopRecording();
     problem = null;
     render();
-    return;
+    await saveSettings({ paletteKeys: next });
   }
-  if (isModifierKey(e.key)) return;
-  const id = recording;
-  const value = chordFromEvent(e);
-  const commands = (await loadCommands())
-    .filter((c) => c.shortcut)
-    .map((c) => ({ name: commandText(symbol, c.prefix), shortcut: c.shortcut ?? "" }));
-  const text = paletteKeyProblem(value ?? "", id, keys, commands);
-  if (value && !text) {
-    await save({ ...keys, [id]: value });
-    return;
-  }
-  problem = { id, text: text ?? "" };
-  render();
-}
 
-/**
- * Sets up the Keyboard tab: the palette shortcuts to record, Reset and
- * Reset all, the Chrome-wide shortcuts and the link to change them, kept
- * in step with stored settings.
- */
-export async function initKeyboard(): Promise<void> {
-  const settings = await loadSettings();
-  keys = settings.paletteKeys;
-  symbol = settings.commandPrefix;
+  /**
+   * Hands a key press during recording to onKey.
+   */
+  function onKeyEvent(e: KeyboardEvent): void {
+    void onKey(e);
+  }
+
+  /**
+   * Takes the keys pressed while a shortcut records: esc cancels, modifier
+   * keys alone wait, and anything else is saved when free or explained
+   * when refused.
+   */
+  async function onKey(e: KeyboardEvent): Promise<void> {
+    if (!recording) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.key === "Escape") {
+      stopRecording();
+      problem = null;
+      render();
+      return;
+    }
+    if (isModifierKey(e.key)) return;
+    const id = recording;
+    const value = chordFromEvent(e);
+    const commands = (await loadCommands())
+      .filter((c) => c.shortcut)
+      .map((c) => ({ name: commandText(symbol, c.prefix), shortcut: c.shortcut ?? "" }));
+    const text = paletteKeyProblem(value ?? "", id, keys, commands);
+    if (value && !text) {
+      await save({ ...keys, [id]: value });
+      return;
+    }
+    problem = { id, text: text ?? "" };
+    render();
+  }
+
   if (!IS_MAC) {
     for (const node of document.querySelectorAll("[data-mod-key]")) node.textContent = "Ctrl";
     for (const node of document.querySelectorAll("[data-alt-key]")) node.textContent = "Alt";
   }
-  watchSettings((s) => {
-    symbol = s.commandPrefix;
-    if (recording) return;
-    keys = s.paletteKeys;
-    render();
-    void renderChromeKeys();
-  });
-  document.addEventListener("keydown", (e) => void onKey(e), true);
   byId("palette-keys-reset").addEventListener("click", () => void save({ ...DEFAULT_PALETTE_KEYS }));
   byId("chrome-keys-change").addEventListener("click", () => void chrome.tabs.create({ url: SHORTCUTS_PAGE }));
   render();
-  await renderChromeKeys();
+  await renderChromeKeys(symbol);
+  return {
+    /**
+     * Follows changed settings: the command symbol, and the shortcuts
+     * unless one is being recorded.
+     */
+    applySettings(next) {
+      symbol = next.commandPrefix;
+      if (recording) return;
+      keys = next.paletteKeys;
+      render();
+      void renderChromeKeys(symbol);
+    },
+  };
 }

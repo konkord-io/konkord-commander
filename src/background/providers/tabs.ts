@@ -1,5 +1,5 @@
 import { quantity } from "../../shared/text";
-import { BUILTIN_PREFIXES } from "../../shared/commands";
+import { BUILTIN_ID, type BuiltinType } from "../../shared/commands";
 import { urlOfFavoriteKey, type Favorite } from "../../shared/favorites";
 import { rankByFields, splitTerms, TITLE_WEIGHT, URL_WEIGHT } from "../../shared/fuzzy";
 import { foldByKey } from "../../shared/history-stacks";
@@ -8,8 +8,8 @@ import { getActiveNormalTab, getTab } from "../open";
 import { bookmarkPageAction, runBookmarkPageAction } from "./bookmarks";
 import { copyUrlAction, stackHeader, unknownAction, urlRow } from "./rows";
 
-const TABS_PROVIDER_ID = "builtin:tabs";
-const TABS_PREFIX = BUILTIN_PREFIXES[0];
+const TABS_PROVIDER_ID = BUILTIN_ID.tabs;
+const TABS_PREFIX: BuiltinType = "tabs";
 
 interface TabWindow {
   id: number;

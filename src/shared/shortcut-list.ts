@@ -1,9 +1,10 @@
+import { BUILTIN_ID } from "./commands";
 import { SHORTCUTS_PAGE } from "./chrome-commands";
 import { formatChord, type PaletteKeyId, type PaletteKeys } from "./palette-keys";
 import { commandText } from "./query";
 import { formatShortcut } from "./shortcut";
 
-export const KEYS_PROVIDER_ID = "builtin:keys";
+export const KEYS_PROVIDER_ID = BUILTIN_ID.keys;
 export const KEY_VIEWS = ["stacks", "results", "everywhere", "commands", "actions", "forms"] as const;
 export type KeyView = (typeof KEY_VIEWS)[number];
 
