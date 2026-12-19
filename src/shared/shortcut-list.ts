@@ -72,6 +72,7 @@ export function shortcutGroups(input: ShortcutListInput): KeyGroup[] {
       { label: "Fold the stack you are in", keys: ["←"], note: "With the cursor at the start of the search text" },
       { label: "Open every stack", keys: [k(["alt"], "→")] },
       { label: "Fold every stack", keys: [k(["alt"], "←")] },
+      { label: "Actions for the selected stack or tab group", keys: [own("actions")], note: "Open all, copy, rename, ungroup, close, remove and more" },
       { label: "Pick more pages", keys: [k(["shift"], "↑"), k(["shift"], "↓")], note: `In ${commandText(symbol, "history")}` },
       { label: "Actions for the picked pages", keys: [own("actions")], note: `In ${commandText(symbol, "history")}` },
       { label: "Clear the picked pages", keys: ["esc"], note: `In ${commandText(symbol, "history")}` },
@@ -84,6 +85,7 @@ export function shortcutGroups(input: ShortcutListInput): KeyGroup[] {
       { label: "Open the selected folder, or a list such as Favorites", keys: ["↵", "→"], note: "→ with the cursor at the end of the search text" },
       { label: "Go to the selected bookmark's folder", keys: [k(["alt"], "→")], note: "With the cursor at the end of the search text" },
       { label: "Go up one folder or list", keys: ["⌫", "←"], note: "With nothing typed" },
+      { label: "Actions for the selected folder", keys: [own("actions")], note: "Open all, new bookmark here, rename, delete" },
       { label: "Move the selected favorite up or down", keys: [k(["alt"], "↑"), k(["alt"], "↓")], note: "In All favorites, with nothing typed" },
       { label: "Clear the search, then leave the folders and lists, then close", keys: ["esc"], note: "Each press takes one step" },
       { label: "Actions", keys: [own("actions")] },
@@ -108,6 +110,8 @@ export function shortcutGroups(input: ShortcutListInput): KeyGroup[] {
     ],
     actions: [
       { label: "Run the selected action", keys: ["↵"] },
+      { label: "Yes, when an action asks first", keys: ["↵"], note: "Deleting, closing and removing ask first, and so does opening more than 15 pages" },
+      { label: "No, when an action asks first", keys: ["esc"] },
       { label: "Back to the results", keys: [own("actions"), "esc"] },
     ],
     forms: [

@@ -1,0 +1,143 @@
+import { quantity } from "./text";
+import type { ActionDef, BookmarkFormSpec } from "./types";
+
+export const OPEN_ALL_ASK_ABOVE = 15;
+export const STACK_SETTING_PREFIX = "stack-";
+
+export const STACK_ACTION = {
+  openAll: "stackOpenAll",
+  openAllWindow: "stackOpenAllWindow",
+  copy: "stackCopy",
+  edit: "stackEdit",
+  remove: "stackRemove",
+} as const;
+
+export const GROUP_ACTION = {
+  switchTo: "groupSwitch",
+  newWindow: "groupNewWindow",
+  rename: "groupRename",
+  ungroup: "groupUngroup",
+  close: "groupClose",
+} as const;
+
+export const FOLDER_ACTION = {
+  openAll: "folderOpenAll",
+  openAllWindow: "folderOpenAllWindow",
+  add: "add",
+  rename: "folderRename",
+  remove: "folderDelete",
+} as const;
+
+/**
+ * Writes the question a destructive action asks inside the ⌘K menu before
+ * it runs, such as "Delete folder? This can't be undone."
+ */
+export function dangerQuestion(label: string): string {
+  return `${label}? This can't be undone.`;
+}
+
+/**
+ * Gives the question an Open all action asks first when it would open more
+ * than 15 pages, such as "Open all 20 bookmarks in a new window?", naming
+ * what it opens (pages or bookmarks), or nothing when it opens few enough
+ * to just do it.
+ */
+export function openAllQuestion(count: number, newWindow: boolean, noun = "page"): string | undefined {
+  if (count <= OPEN_ALL_ASK_ABOVE) return undefined;
+  const what = quantity(count, noun);
+  return newWindow ? `Open all ${what} in a new window?` : `Open all ${what}?`;
+}
+
+/**
+ * Builds the two Open all actions of a container: in new tabs, labelled
+ * with what it opens (such as "Open all 3 pages"), and in a new window.
+ * Each asks first when it opens more than 15 pages, naming them with noun.
+ */
+function openAllActions(ids: { openAll: string; openAllWindow: string }, label: string, count: number, noun: string): ActionDef[] {
+  const ask = (newWindow: boolean): Pick<ActionDef, "ask"> => {
+    const question = openAllQuestion(count, newWindow, noun);
+    return question ? { ask: question } : {};
+  };
+  return [
+    { id: ids.openAll, label, kind: "open", icon: "open", ...ask(false) },
+    { id: ids.openAllWindow, label: "Open all in a new window", kind: "open", icon: "window", ...ask(true) },
+  ];
+}
+
+/**
+ * Lists the ⌘K actions of a /history stack, in the approved order: Open
+ * all, Open all in a new window, Copy the URLs, Edit this stack and Remove
+ * all from history (which asks first). listed is how many of its pages the
+ * stack row carries (at most 200) and count how many it holds; when it
+ * holds more than it carries, the labels say "the first" so they stay
+ * true. urls are the listed pages' addresses, for copying.
+ */
+export function stackActions(urls: string[], count: number): ActionDef[] {
+  const n = urls.length;
+  const all = n >= count;
+  const remove = all ? `Remove all ${n} from history` : `Remove the first ${n} from history`;
+  return [
+    ...openAllActions(STACK_ACTION, all ? `Open all ${quantity(n, "page")}` : `Open the first ${n} pages`, n, "page"),
+    { id: STACK_ACTION.copy, label: all ? `Copy the ${n} URLs` : `Copy the first ${n} URLs`, kind: "copy", text: urls.join("\n"), icon: "copy" },
+    { id: STACK_ACTION.edit, label: "Edit this stack", kind: "open", icon: "stack" },
+    { id: STACK_ACTION.remove, label: remove, kind: "run", busyLabel: "Removing…", danger: true, removesItem: true, icon: "trash", ask: dangerQuestion(remove) },
+  ];
+}
+
+/**
+ * Lists the ⌘K actions of a Chrome tab group in /tabs, in the approved
+ * order: Switch to the group, Move group to a new window, Rename group…
+ * (the palette's text prompt, holding the group's name), Ungroup and Close
+ * group, which names how many tabs it closes and asks first.
+ */
+export function groupActions(name: string, tabs: number): ActionDef[] {
+  const close = `Close group (${quantity(tabs, "tab")})`;
+  return [
+    { id: GROUP_ACTION.switchTo, label: "Switch to the group", kind: "open", icon: "open" },
+    { id: GROUP_ACTION.newWindow, label: "Move group to a new window", kind: "open", icon: "window" },
+    { id: GROUP_ACTION.rename, label: "Rename group…", kind: "prompt", initialValue: name, placeholder: "Group name", icon: "edit" },
+    { id: GROUP_ACTION.ungroup, label: "Ungroup", kind: "run", busyLabel: "Ungrouping…", removesItem: true, icon: "ungroup" },
+    { id: GROUP_ACTION.close, label: close, kind: "run", busyLabel: "Closing…", danger: true, removesItem: true, icon: "close", ask: dangerQuestion(close) },
+  ];
+}
+
+/**
+ * Lists the ⌘K actions of a bookmark folder, in the approved order: Open
+ * all its bookmarks (at any depth, as many as its row says) in new tabs or
+ * a new window, New bookmark here (the bookmark form with this folder
+ * chosen), Rename folder… (the palette's text prompt) and Delete folder,
+ * which asks first. An empty folder has no Open all actions, and the
+ * folders Chrome keeps itself (Bookmarks bar, Other bookmarks, Mobile
+ * bookmarks) cannot be renamed or deleted, so they have neither.
+ */
+export function folderActions(folder: { title: string; bookmarks: number; fixed: boolean }, form: BookmarkFormSpec): ActionDef[] {
+  const n = folder.bookmarks;
+  const open = n > 0 ? openAllActions(FOLDER_ACTION, `Open all ${quantity(n, "bookmark")}`, n, "bookmark") : [];
+  const own: ActionDef[] = folder.fixed
+    ? []
+    : [
+        { id: FOLDER_ACTION.rename, label: "Rename folder…", kind: "prompt", initialValue: folder.title, placeholder: "Folder name", icon: "edit" },
+        { id: FOLDER_ACTION.remove, label: "Delete folder", kind: "run", busyLabel: "Deleting…", danger: true, removesItem: true, icon: "trash", ask: dangerQuestion("Delete folder") },
+      ];
+  return [...open, { id: FOLDER_ACTION.add, label: "New bookmark here", kind: "form", form, icon: "bookmarkAdd" }, ...own];
+}
+
+/**
+ * Finds which of your stack rules made a /history stack, from the stack
+ * row's id ("stack:<day>|<rule>:<part>"), as its place in historyStacks.
+ * The rule number in the id counts only the rules that work (whose
+ * pattern compiles), so usable tells which rules those are. Returns
+ * undefined when the id names no rule.
+ */
+export function stackRuleIndex(stackId: string, usable: boolean[]): number | undefined {
+  if (!stackId.startsWith("stack:")) return undefined;
+  const key = stackId.slice(stackId.lastIndexOf("|") + 1);
+  const nth = Number(key.slice(0, key.indexOf(":")));
+  if (!Number.isInteger(nth) || nth < 0 || key.indexOf(":") < 1) return undefined;
+  let seen = -1;
+  for (let i = 0; i < usable.length; i++) {
+    if (usable[i]) seen++;
+    if (seen === nth) return i;
+  }
+  return undefined;
+}

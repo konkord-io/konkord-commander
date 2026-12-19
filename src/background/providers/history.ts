@@ -5,8 +5,10 @@ import { rankHistory } from "../../shared/history-rank";
 import { compileExcludes, excludePatternFor, excludeTest, HISTORY_DAYS, HISTORY_POOL_SIZE, MAX_EXCLUDE_LENGTH, MAX_HISTORY_EXCLUDES } from "../../shared/history-filters";
 import { compileStackRules, foldIntoStacks, MAX_HISTORY_STACKS, normalizeStackRules, STACK_FOLD_MIN, stackOf, type Folded, type HistoryStackMode } from "../../shared/history-stacks";
 import { loadSettings, saveSettings } from "../../shared/settings";
-import type { ActionDef, Provider, ResultItem, SearchResult } from "../../shared/types";
+import { STACK_ACTION, STACK_SETTING_PREFIX, stackActions, stackRuleIndex } from "../../shared/container-actions";
+import type { ActionDef, OpenContext, Provider, ResultItem, SearchResult } from "../../shared/types";
 import { openUrl, openUrls } from "../open";
+import { openOptionsPage } from "../options-page";
 import { bookmarkPageAction, runBookmarkPageAction } from "./bookmarks";
 import { copyUrlAction, stackHeader, unknownAction, urlRow } from "./rows";
 
@@ -265,6 +267,45 @@ async function createStack(value: string | undefined): Promise<string> {
 }
 
 /**
+ * Gives the addresses of the pages a stack row carries, once each, in
+ * the order the stack lists them.
+ */
+function stackUrls(item: ResultItem): string[] {
+  return [...new Set((item.stack?.items ?? []).map((i) => i.id).filter(Boolean))];
+}
+
+/**
+ * Opens the History settings on the stack rule that made a stack row,
+ * which the page then shows and marks for a moment, or just the History
+ * settings when the rule is gone.
+ */
+async function editStack(item: ResultItem): Promise<void> {
+  const rules = (await loadSettings()).historyStacks;
+  const usable = compileStackRules(rules).map((r) => !!r.matcher);
+  const index = stackRuleIndex(item.id, usable);
+  await openOptionsPage("history", index === undefined ? undefined : `${STACK_SETTING_PREFIX}${index}`);
+}
+
+/**
+ * Runs an action from a stack's ⌘K menu: opens all its pages in new tabs
+ * or a new window, opens the History settings on its rule, or removes
+ * every visit to its pages from Chrome's history. Returns the
+ * confirmation to show, if any.
+ */
+async function runStackAction(item: ResultItem, actionId: string, ctx: OpenContext): Promise<string | void> {
+  const urls = stackUrls(item);
+  if (actionId === STACK_ACTION.openAll) return openUrls(urls, "newTab", ctx);
+  if (actionId === STACK_ACTION.openAllWindow) return openUrls(urls, "newWindow", ctx);
+  if (actionId === STACK_ACTION.edit) return editStack(item);
+  if (actionId === STACK_ACTION.remove) {
+    await Promise.all(urls.map((url) => chrome.history.deleteUrl({ url })));
+    forgetPages(urls);
+    return `Removed ${quantity(urls.length, "page")} from history`;
+  }
+  throw unknownAction(actionId);
+}
+
+/**
  * Lists visited pages grouped by day, newest first; typing ranks the last
  * 30 days of history with the sort strategy chosen in the History settings
  * (Frecency, Best match, URL first or Most recent). Pages whose URL
@@ -364,10 +405,11 @@ export const historyProvider: Provider = {
   },
 
   /**
-   * Lists the page actions for the ⌘K menu.
+   * Lists the page actions for the ⌘K menu, or a stack's actions (see
+   * stackActions) for a stack row.
    */
   async actions(item): Promise<ActionDef[]> {
-    if (item.stack) return [];
+    if (item.stack) return stackActions(stackUrls(item), item.stack.count);
     return [
       copyUrlAction(item.id),
       await bookmarkPageAction("Bookmark page", item.title, item.id),
@@ -415,9 +457,11 @@ export const historyProvider: Provider = {
    * Runs a page action: save the bookmark form (adding the page, or
    * editing its existing bookmark), create a stack from the Create stack
    * form, hide pages like it with an exclude filter, or remove every visit
-   * to it from Chrome's history. Returns the confirmation to show.
+   * to it from Chrome's history; on a stack row, run a stack action (see
+   * runStackAction). Returns the confirmation to show.
    */
-  async runAction(item, actionId, value) {
+  async runAction(item, actionId, value, _mode, ctx) {
+    if (item.stack) return runStackAction(item, actionId, ctx);
     const bookmarked = await runBookmarkPageAction(actionId, value, item.id);
     if (bookmarked) return bookmarked;
     if (actionId === "stack") return createStack(value);

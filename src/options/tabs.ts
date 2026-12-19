@@ -1,4 +1,5 @@
 import { findSetting, withSymbol } from "../shared/settings-index";
+import { STACK_SETTING_PREFIX } from "../shared/container-actions";
 import { SETTINGS_TABS, tabNote, type SettingsTab } from "../shared/settings-tabs";
 
 const TABS = SETTINGS_TABS.map((t) => t.id);
@@ -27,9 +28,15 @@ function settingFromHash(): string | undefined {
 
 /**
  * Finds the row of a setting from the settings index on its page, by its
- * label as the page shows it (written with the chosen command symbol).
+ * label as the page shows it (written with the chosen command symbol),
+ * or, for "stack-N" (from the palette's Edit this stack), the row of the
+ * Nth History stack.
  */
 function settingRow(id: string): HTMLElement | null {
+  if (id.startsWith(STACK_SETTING_PREFIX)) {
+    const index = id.slice(STACK_SETTING_PREFIX.length);
+    return document.querySelector<HTMLElement>(`#history-stacks [data-stack-index="${CSS.escape(index)}"]`);
+  }
   const entry = findSetting(id);
   const panel = entry && document.getElementById(`panel-${entry.tab}`);
   if (!entry || !panel) return null;

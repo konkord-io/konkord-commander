@@ -166,8 +166,9 @@ function moveHint(ctx: HintContext): Hint[] {
  * goes back, clears or closes); open, actions, pick more and clear while
  * pages are picked; only ↵ and esc on an action row, with what ↵ does on
  * it (such as opening the bookmark form, or running a custom source's
- * action); expand or fold on a history stack; open on a list such as
- * Favorites and on a folder; only the actions on a row with nothing to
+ * action); expand or fold, and the actions, on a history stack or tab
+ * group; open on a list such as Favorites; open and the actions on a
+ * bookmark folder; only the actions on a row with nothing to
  * open; the source's own ↵ action (such as /tabs switching to a tab, or
  * /settings opening the settings) when it has one; otherwise the
  * open-mode keys, with ⌥→ for a row whose folder it goes to. The ⌘K hint
@@ -179,10 +180,10 @@ function resultsHints(ctx: HintContext): Hint[] {
   if (ctx.picked > 0) return [["↵", `Open ${ctx.picked}`], [ctx.actionsKey, `Actions for ${quantity(ctx.picked, "page")}`], ["⇧↑↓", "Pick more"], ["esc", "Clear selection"]];
   const leave = [...moveHint(ctx), ...leaveHints(ctx)];
   if (ctx.row.startsWith("action:")) return [["↵", ctx.row.slice(7) || "Open"], ...leave];
-  if (ctx.row === "stack") return [["↵", "Expand stack"], [`${ALT_LABEL}→`, "Open all"], ...leave];
-  if (ctx.row === "stack-open") return [["↵", "Fold stack"], [`${ALT_LABEL}←`, "Fold all"], ...leave];
+  if (ctx.row === "stack") return [["↵", "Expand stack"], [`${ALT_LABEL}→`, "Open all"], ...actionsHint(ctx), ...leave];
+  if (ctx.row === "stack-open") return [["↵", "Fold stack"], [`${ALT_LABEL}←`, "Fold all"], ...actionsHint(ctx), ...leave];
   if (ctx.row === "list") return [["↵ / →", "Open"], ...leave];
-  if (ctx.row === "folder") return [["↵ / →", "Open folder"], ...leave];
+  if (ctx.row === "folder") return [["↵ / →", "Open folder"], ...actionsHint(ctx), ...leave];
   if (ctx.row === "no-open") return [...actionsHint(ctx), ...leave];
   if (ctx.enterLabel) return [["↵", ctx.enterLabel], ...actionsHint(ctx), ...leave];
   const open = resultHints(ctx.openMode, ctx.actionsKey).slice(0, 3);

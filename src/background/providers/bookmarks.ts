@@ -1,9 +1,10 @@
 import { rankByFields, splitTerms, TITLE_WEIGHT, URL_WEIGHT } from "../../shared/fuzzy";
-import type { ActionDef, Provider, ResultItem, SearchResult } from "../../shared/types";
+import type { ActionDef, OpenContext, Provider, ResultItem, SearchResult } from "../../shared/types";
 import { faviconUrl } from "../../shared/favicon";
 import { canBeFavorite, loadFavorites, urlFavoriteKey, urlOfFavoriteKey, type Favorite } from "../../shared/favorites";
 import { editBookmarkForm, newBookmarkForm, parseFormValue, rememberFolder } from "../bookmark-form";
-import { getTab, openUrl } from "../open";
+import { getTab, openUrl, openUrls } from "../open";
+import { FOLDER_ACTION, folderActions } from "../../shared/container-actions";
 import { loadRecent, recordOpen, type RecentOpen } from "./recent";
 import { copyUrlAction, resultItem, unknownAction } from "./rows";
 import {
@@ -366,6 +367,53 @@ export async function runBookmarkPageAction(actionId: string, value: string | un
 }
 
 /**
+ * Finds the bookmark folder a folder row stands for, in the cached index,
+ * or undefined for any other row (bookmarks, and lists such as Favorites).
+ */
+async function folderOf(item: ResultItem): Promise<FolderNode | undefined> {
+  if (!item.folder || item.list) return undefined;
+  return (await getIndex()).folders.get(item.id);
+}
+
+/**
+ * Lists the ⌘K actions of a bookmark folder (see folderActions): the
+ * folders Chrome keeps itself at the top cannot be renamed or deleted.
+ */
+async function folderMenu(folder: FolderNode): Promise<ActionDef[]> {
+  const index = await getIndex();
+  const fixed = index.top.includes(folder.id) || folder.id === index.rootId;
+  const form = await newBookmarkForm("New bookmark", undefined, folder.id);
+  return folderActions({ title: folder.title, bookmarks: folder.bookmarkCount, fixed }, form);
+}
+
+/**
+ * Runs an action from a bookmark folder's ⌘K menu: opens every bookmark
+ * in it and its subfolders (in the folder's order) in new tabs or a new
+ * window, renames it, or deletes it with everything in it. Returns the
+ * confirmation to show, if any. New bookmark here is saved like any new
+ * bookmark, by the provider's "add".
+ */
+async function runFolderAction(folder: FolderNode, actionId: string, value: string | undefined, ctx: OpenContext): Promise<string | void> {
+  if (actionId === FOLDER_ACTION.openAll || actionId === FOLDER_ACTION.openAllWindow) {
+    const urls = (await getEntries()).filter((e) => e.folderIds.includes(folder.id)).map((e) => e.url);
+    return openUrls(urls, actionId === FOLDER_ACTION.openAll ? "newTab" : "newWindow", ctx);
+  }
+  if (actionId === FOLDER_ACTION.rename) {
+    const title = (value ?? "").trim();
+    if (!title) throw new Error("Write a name for the folder.");
+    await chrome.bookmarks.update(folder.id, { title });
+    invalidate();
+    return `Renamed the folder to “${title}”`;
+  }
+  if (actionId === FOLDER_ACTION.remove) {
+    await chrome.bookmarks.removeTree(folder.id);
+    invalidate();
+    return `Deleted “${folder.title}”`;
+  }
+  throw unknownAction(actionId);
+}
+
+/**
  * Gives the bookmark id a row stands for: its own id, or the bookmark
  * behind an "Edit bookmark for this page" row.
  */
@@ -544,9 +592,11 @@ export function createBookmarksProvider(options: BookmarksProviderOptions): Prov
      * than the place shown, which the palette then enters), Edit, Copy URL
      * and Delete, and for a starred page that is not bookmarked Copy URL
      * and Bookmark page. New bookmarks start in this command's folder, if
-     * it has one.
+     * it has one. A folder row gets the folder's actions (see folderMenu).
      */
     async actions(item, ctx) {
+      const folder = await folderOf(item);
+      if (folder) return folderMenu(folder);
       if (item.id === ADD_CURRENT_ID) {
         const tab = await getTab(ctx.tabId);
         const page = tab?.url ? { name: tab.title ?? "", url: tab.url } : undefined;
@@ -577,9 +627,12 @@ export function createBookmarksProvider(options: BookmarksProviderOptions): Prov
      * or deletes one (or bookmarks a starred page that is not bookmarked
      * yet), and returns the confirmation to show. Remembers the
      * folder a bookmark was added or moved to, and drops the cache so the
-     * next search shows the change.
+     * next search shows the change. On a folder row it runs the folder
+     * action (see runFolderAction); its New bookmark here is an "add".
      */
-    async runAction(item, actionId, value) {
+    async runAction(item, actionId, value, _mode, ctx) {
+      const folder = actionId === FOLDER_ACTION.add ? undefined : await folderOf(item);
+      if (folder) return runFolderAction(folder, actionId, value, ctx);
       const page = favoritePageUrl(item);
       if (page !== undefined) {
         const done = await runBookmarkPageAction(actionId, value, page);

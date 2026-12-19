@@ -34,6 +34,8 @@ Typing inside a folder searches that folder and everything below it, with folder
 
 The **Favorites** and **Recents** lists (the **All favorites** and **All recents** rows, or the rows under **Lists**) are entered the same way: the list's name becomes the chip, the placeholder says **Search in Favorites**, typing searches only that list, and `⌫`, `←` and `esc` take you back. In **All favorites**, with nothing typed, `⌥↑` and `⌥↓` (`Alt+↑` and `Alt+↓`) move the selected favorite up or down in your order; the footer shows **⌥↑ ⌥↓ Move** there.
 
+`⌘K` on a folder row has the folder's own actions: **Open all** its bookmarks, also those in its subfolders, in new tabs or **in a new window**; **New bookmark here**, the bookmark form with this folder chosen; **Rename folder…**; and **Delete folder**, which deletes it with everything in it and asks first. Opening more than 15 bookmarks asks first too. **Bookmarks bar**, **Other bookmarks** and **Mobile bookmarks** can't be renamed or deleted, and an empty folder has nothing to open. The lists, such as **All favorites**, have no `⌘K` menu.
+
 `⌥→` (`Alt+→`) on a bookmark that lies in another folder, in **Recents**, in search results or inside a folder, goes to the folder it is in, with the bookmark selected. **Go to folder** in its `⌘K` menu does the same.
 
 ## Step back with esc
@@ -45,7 +47,7 @@ The **Favorites** and **Recents** lists (the **All favorites** and **All recents
 3. You leave the folders and lists you entered and go back to the top.
 4. The palette closes.
 
-From the `⌘K` actions, a form or `/keys` opened from somewhere else, `esc` first goes back to where you came from. The footer always shows what `esc` will do next: **Clear**, **Up to …** or **Close**. `⌘⇧K` closes the palette at once, wherever you are.
+From the `⌘K` actions, a form or `/keys` opened from somewhere else, `esc` first goes back to where you came from. When an action in the `⌘K` menu asks first, `esc` answers no and the menu stays. The footer always shows what `esc` will do next: **Clear**, **Up to …** or **Close**. `⌘⇧K` closes the palette at once, wherever you are.
 
 ## Open
 
@@ -69,6 +71,8 @@ In a bookmark-folder command such as `/w` the actions are there too, and new boo
 ![The ⌘K actions menu](/img/screens/actions.png)
 
 `⌘K` (`Ctrl+K`) opens the actions for the selected result. For a bookmark you can **Go to folder** (when it lies in another folder than the one you are in), **Edit bookmark** (the same form: name, URL, and folder to move it), **Copy URL**, or **Delete** it after a confirmation. Type to filter the actions. `esc` goes back one step.
+
+History stacks in [`/history`](commands.md#history), tab groups in [`/tabs`](commands.md#tabs) and [bookmark folders](#folders) have `⌘K` actions of their own, and their footer shows **⌘K Actions**. Actions that delete, close or remove ask first, in a row right under the action: `↵` says yes and runs it, `esc` says no. Opening more than 15 pages at once asks the same way. **Rename group…** and **Rename folder…** put the name in the search field: change it and press `↵` to save, or `esc` to go back to the actions. When an action is done, the list shows the change: a deleted folder is gone and an ungrouped group becomes plain tabs.
 
 ## Change what each row shows
 

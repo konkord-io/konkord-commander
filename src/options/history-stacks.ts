@@ -53,11 +53,14 @@ export function initStacks(settings: Settings): (next: Settings) => void {
   };
 
   /**
-   * Builds one stack's row, which opens the form for changing it.
+   * Builds one stack's row, which opens the form for changing it. The row
+   * carries its place in the list, so the palette's Edit this stack can
+   * point the page at it (options.html#history/stack-N).
    */
   const stackRow = (rule: StackRule, index: number): HTMLElement => {
     const row = el("button", "opt-row opt-list-row");
     row.type = "button";
+    row.dataset.stackIndex = String(index);
     const text = el("span", "opt-text");
     const how = el("span", "opt-note opt-mono", rule.match === "prefix" ? `${rule.pattern}…` : rule.pattern);
     if (rule.match === "regex") how.append(" · regular expression");

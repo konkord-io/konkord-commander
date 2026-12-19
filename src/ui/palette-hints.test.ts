@@ -69,12 +69,17 @@ describe("hintsFor", () => {
     expect(hintsFor(ctx({ row: "action:" }))).toEqual([["↵", "Open"], ["esc", "Close"]]);
     expect(hintsFor(ctx({ row: "action:Open form" }))).toEqual([["↵", "Open form"], ["esc", "Close"]]);
     expect(hintsFor(ctx({ row: "action:Run" }))).toEqual([["↵", "Run"], ["esc", "Close"]]);
-    expect(hintsFor(ctx({ row: "stack" }))).toEqual([["↵", "Expand stack"], [`${ALT_LABEL}→`, "Open all"], ["esc", "Close"]]);
-    expect(hintsFor(ctx({ row: "stack-open" }))).toEqual([["↵", "Fold stack"], [`${ALT_LABEL}←`, "Fold all"], ["esc", "Close"]]);
+    expect(hintsFor(ctx({ row: "stack" }))).toEqual([["↵", "Expand stack"], [`${ALT_LABEL}→`, "Open all"], ["⌘K", "Actions"], ["esc", "Close"]]);
+    expect(hintsFor(ctx({ row: "stack-open" }))).toEqual([["↵", "Fold stack"], [`${ALT_LABEL}←`, "Fold all"], ["⌘K", "Actions"], ["esc", "Close"]]);
+  });
+
+  it("shows ⌘K Actions on stacks, tab groups and folders, but not on lists such as Favorites", () => {
+    for (const row of ["stack", "stack-open", "folder"]) expect(hintsFor(ctx({ row })).some(([k]) => k === "⌘K")).toBe(true);
+    expect(hintsFor(ctx({ row: "list" })).some(([k]) => k === "⌘K")).toBe(false);
   });
 
   it("opens bookmark folders and goes to a bookmark's folder with ⌥→", () => {
-    expect(hintsFor(ctx({ row: "folder" }))).toEqual([["↵ / →", "Open folder"], ["esc", "Close"]]);
+    expect(hintsFor(ctx({ row: "folder" }))).toEqual([["↵ / →", "Open folder"], ["⌘K", "Actions"], ["esc", "Close"]]);
     const goto = hintsFor(ctx({ row: "goto" }));
     expect(goto.slice(-2)).toEqual([[`${ALT_LABEL}→`, "Go to its folder"], ["esc", "Close"]]);
     expect(goto.slice(0, 4)).toEqual(resultHints("current", "⌘K").slice(0, 4));
@@ -84,7 +89,7 @@ describe("hintsFor", () => {
     expect(hintsFor(ctx({ folderUp: "Work", folderTop: "Work" })).at(-1)).toEqual(["⌫ / esc", "Up to Work"]);
     expect(hintsFor(ctx({ folderUp: "all bookmarks", folderTop: "all bookmarks", typed: true })).at(-1)).toEqual(["esc", "Clear"]);
     expect(hintsFor(ctx({ folderUp: "Team", folderTop: "all bookmarks" })).slice(-2)).toEqual([["⌫", "Up to Team"], ["esc", "Up to all bookmarks"]]);
-    expect(hintsFor(ctx({ row: "folder", folderUp: "all bookmarks", folderTop: "all bookmarks" }))).toEqual([["↵ / →", "Open folder"], ["⌫ / esc", "Up to all bookmarks"]]);
+    expect(hintsFor(ctx({ row: "folder", folderUp: "all bookmarks", folderTop: "all bookmarks" }))).toEqual([["↵ / →", "Open folder"], ["⌘K", "Actions"], ["⌫ / esc", "Up to all bookmarks"]]);
   });
 
   it("says esc clears what was typed in every kind of row, and closes with nothing typed", () => {

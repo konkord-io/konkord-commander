@@ -49,7 +49,7 @@ export interface PaletteHandle {
 type View =
   | { kind: "results" }
   | { kind: "commands"; shown: CommandInfo[] }
-  | { kind: "actions"; item: ResultItem; actions: ActionDef[]; shown: ActionDef[] }
+  | { kind: "actions"; item: ResultItem; actions: ActionDef[]; shown: ActionDef[]; asking?: ActionDef }
   | { kind: "prompt"; item: ResultItem; action: ActionDef; actions?: ActionDef[] }
   | { kind: "confirm"; item: ResultItem; action: ActionDef; actions?: ActionDef[] }
   | { kind: "form"; item: ResultItem; action: ActionDef; actions?: ActionDef[]; form: BookmarkFormHandle | StackFormHandle | ExcludeFormHandle }
@@ -278,6 +278,34 @@ function renderActionRow(label: string, index: number, positions: number[], dang
   li.append(title);
   if (shortcut) li.append(el("kbd", "bp-shortcut", formatShortcut(`${IS_MAC ? "Meta" : "Ctrl"}+${shortcut}`, IS_MAC)));
   return li;
+}
+
+/**
+ * Builds the row an action that asks first puts under itself in the ⌘K
+ * menu, such as "Delete folder? This can't be undone.", with the keys
+ * that answer it: ↵ Yes and esc No. It is not a row of its own to move
+ * to; it stays with the action that asked.
+ */
+function renderAskRow(question: string, danger: boolean): HTMLLIElement {
+  const li = el("li", `bp-ask${danger ? " bp-danger" : ""}`);
+  li.setAttribute("role", "alert");
+  const keys = el("span", "bp-ask-keys");
+  for (const [key, label] of [["↵", "Yes"], ["esc", "No"]]) {
+    const hint = el("span", "bp-hint");
+    hint.append(el("kbd", "bp-kbd", key), document.createTextNode(label));
+    keys.append(hint);
+  }
+  li.append(el("span", "bp-ask-text", question), keys);
+  return li;
+}
+
+/**
+ * Says what was copied: the text itself, or how many URLs when it holds
+ * one per line, such as a stack's addresses.
+ */
+function copiedText(text: string): string {
+  const lines = text.split("\n").filter(Boolean);
+  return lines.length > 1 ? `Copied ${lines.length} URLs` : `Copied ${text}`;
 }
 
 /**
@@ -875,8 +903,9 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
    * Shows the key hints for the current view in the footer. Results show
    * the open-mode keys, unless the source has its own ↵ action (such as
    * /tabs switching to a tab), which then is the only ↵ hint. An action
-   * row shows only ↵ and esc, since it opens a form and has no actions, and
-   * so does a history stack, which ↵ expands or folds. confirmHint names
+   * row shows only ↵ and esc, since it opens a form and has no actions. A
+   * history stack, a tab group and a bookmark folder show what ↵ does to
+   * them (expand, fold or enter) and their ⌘K actions. confirmHint names
    * what ↵ does in a confirm step or a pick list.
    */
   function setHints(kind: ViewKind, confirmHint = "Confirm"): void {
@@ -1274,11 +1303,55 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
       ? rankByFields(view.actions, terms, (action) => [{ text: action.label, weight: 1 }])
       : view.actions.map((item) => ({ item, positions: [[]] }));
     view.shown = rows.map((r) => r.item);
+    view.asking = undefined;
     list.textContent = "";
     rows.forEach((r, i) => list.append(renderActionRow(r.item.label, i, r.positions[0] ?? [], r.item.danger, r.item.shortcut, iconForAction(r.item))));
     list.hidden = rows.length === 0;
     setStatus(rows.length === 0 ? "No matching actions" : "");
     select(0);
+  }
+
+  /**
+   * Asks inside the ⌘K menu before running an action that asks first (a
+   * destructive one, or Open all with many pages): the question goes in a
+   * row right under the action, which stays selected; ↵ then runs it and
+   * esc takes the question away. Asking again for the same action runs it.
+   */
+  function askFirst(action: ActionDef): void {
+    if (view.kind !== "actions" || !action.ask) return;
+    const index = view.shown.indexOf(action);
+    const row = list.querySelector<HTMLElement>(`.bp-row[data-index="${index}"]`);
+    if (index < 0 || !row) return;
+    list.querySelector(".bp-ask")?.remove();
+    view.asking = action;
+    select(index);
+    const ask = renderAskRow(action.ask, !!action.danger);
+    row.after(ask);
+    revealInList(list, ask);
+  }
+
+  /**
+   * Takes the question of an action that asks first away again (esc, or
+   * No), leaving the menu as it was with that action selected.
+   */
+  function dropAsk(): void {
+    if (view.kind !== "actions" || !view.asking) return;
+    view.asking = undefined;
+    list.querySelector(".bp-ask")?.remove();
+  }
+
+  /**
+   * Picks an action in the ⌘K menu (↵ or a click): one that asks first
+   * shows its question, and runs once the question is answered with ↵ or
+   * a click on it; any other runs at once (see chooseAction).
+   */
+  function pickAction(action: ActionDef | undefined, e: KeyboardEvent | MouseEvent): void {
+    if (view.kind !== "actions" || !action) return;
+    if (action.ask && view.asking !== action) {
+      askFirst(action);
+      return;
+    }
+    void chooseAction(view.item, action, view.actions, modeFromEvent(e, settings.openMode));
   }
 
   /**
@@ -1346,7 +1419,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
       try {
         await copyText(action.text ?? "", root);
         scope.textContent = "Copied";
-        setStatus(`Copied ${action.text ?? ""}`);
+        setStatus(copiedText(action.text ?? ""));
         setTimeout(close, COPIED_CLOSE_MS);
       } catch (err) {
         setStatus((err as Error).message, true);
@@ -1579,7 +1652,8 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   /**
    * Goes one level back: from a prompt or confirmation to the actions list,
    * from the bookmark form to the actions list or results it came from,
-   * from the actions list to the results, and from the command list to
+   * from an action's question to its actions list (answering No), from
+   * the actions list to the results, and from the command list to
    * the empty search. In the results it takes the next step of escStep,
    * the same in every source: clear the picked rows, go back from the
    * /keys sheet, clear what was typed after the command, leave the folders
@@ -1600,6 +1674,8 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
       input.focus({ preventScroll: true });
       if (view.actions) void showActions(view.item, view.actions);
       else showResults(view.item.id);
+    } else if (view.kind === "actions" && view.asking) {
+      dropAsk();
     } else if (view.kind === "actions") {
       showResults(view.item.id);
     } else if (view.kind === "commands") {
@@ -1665,7 +1741,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     else if (view.kind === "results" && items[index]?.actionId) void startRowAction(items[index], modeFromEvent(e, settings.openMode));
     else if (view.kind === "results") void openItem(index, modeFromEvent(e, settings.openMode));
     else if (view.kind === "commands") completeCommand(view.shown[index]);
-    else if (view.kind === "actions" && view.shown[index]) void chooseAction(view.item, view.shown[index], view.actions, modeFromEvent(e, settings.openMode));
+    else if (view.kind === "actions") pickAction(view.shown[index], e);
     else if (view.kind === "confirm") void submitAction();
     else if (view.kind === "pick") finishPick(view.shown[index]?.id ?? null);
   }
@@ -1767,7 +1843,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
         break;
       case "actions":
         if (view.kind === "results" && picks.size > 0) void showActions(picks.bulk());
-        else if (view.kind === "results" && items[selected] && !onActionRow() && !items[selected].stack && !items[selected].folder) void showActions(items[selected]);
+        else if (view.kind === "results" && items[selected] && !onActionRow() && !items[selected].list) void showActions(items[selected]);
         else if (view.kind === "actions") showResults(view.item.id);
         break;
       case "pick-move":
@@ -1776,10 +1852,12 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
         pick(selected, true);
         break;
       case "move":
+        if (view.kind === "actions" && view.asking) break;
         if (intent.direction > 0 && view.kind === "results" && selected >= items.length - NEAR_END_ROWS) loadMore();
         select(selected + intent.direction);
         break;
       case "page":
+        if (view.kind === "actions" && view.asking) break;
         pageStep(intent.direction);
         break;
       case "reorder":
@@ -1814,6 +1892,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   }
 
   list.addEventListener("mousemove", (e) => {
+    if (view.kind === "actions" && view.asking) return;
     const row = (e.target as HTMLElement).closest<HTMLElement>(".bp-row");
     if (row && Number(row.dataset.index) !== selected) select(Number(row.dataset.index));
   });
@@ -1829,6 +1908,10 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   });
 
   list.addEventListener("click", (e) => {
+    if (view.kind === "actions" && view.asking && (e.target as HTMLElement).closest(".bp-ask")) {
+      pickAction(view.asking, e);
+      return;
+    }
     const row = (e.target as HTMLElement).closest<HTMLElement>(".bp-row");
     if (!row) return;
     const index = Number(row.dataset.index);

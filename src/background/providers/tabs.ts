@@ -7,6 +7,7 @@ import type { ActionDef, OpenContext, Provider, ResultItem, SearchResult } from 
 import { getActiveNormalTab, getTab } from "../open";
 import { bookmarkPageAction, runBookmarkPageAction } from "./bookmarks";
 import { copyUrlAction, stackHeader, unknownAction, urlRow } from "./rows";
+import { groupIdOf, runTabGroupAction, tabGroupActions } from "./tab-groups";
 
 const TABS_PROVIDER_ID = BUILTIN_ID.tabs;
 const TABS_PREFIX: BuiltinType = "tabs";
@@ -227,9 +228,12 @@ export const tabsProvider: Provider = {
 
   /**
    * Lists the tab actions for the ⌘K menu. Move to this window is offered
-   * only for tabs in another window.
+   * only for tabs in another window. A tab group's row gets the group's
+   * actions (see tabGroupActions).
    */
   async actions(item, ctx): Promise<ActionDef[]> {
+    const groupId = groupIdOf(item);
+    if (groupId !== undefined) return tabGroupActions(groupId);
     const tab = await chrome.tabs.get(Number(item.id)).catch(() => null);
     if (!tab) return [];
     const current = await currentWindowId(ctx);
@@ -255,9 +259,12 @@ export const tabsProvider: Provider = {
    * Runs a tab action: close it, close the other unpinned tabs in its
    * window, save the bookmark form (adding the tab's page, or editing its
    * existing bookmark), or move it into the current window and switch to it.
+   * On a tab group's row it runs the group action (see runTabGroupAction).
    * Returns the confirmation to show.
    */
   async runAction(item, actionId, value, _mode, ctx) {
+    const groupId = groupIdOf(item);
+    if (groupId !== undefined) return runTabGroupAction(groupId, actionId, value);
     const tabId = Number(item.id);
     const tab = await chrome.tabs.get(tabId);
     const bookmarked = tab.url ? await runBookmarkPageAction(actionId, value, tab.url) : null;

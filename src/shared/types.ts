@@ -99,6 +99,7 @@ export interface ActionDef {
   removesItem?: boolean;
   text?: string;
   danger?: boolean;
+  ask?: string;
   busyLabel?: string;
   form?: BookmarkFormSpec;
   stackForm?: StackFormSpec;

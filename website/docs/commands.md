@@ -16,13 +16,19 @@ These are always there and are not listed in Settings.
 
 `⌘⇧E` (`Ctrl+Shift+E`) lists open tabs grouped by window, this window first, in the order of the tab bar. Tabs in a Chrome tab group are listed together under the group's name, with a folder in the group's colour; `↵` on the group folds or opens it. Typing searches all tabs by title and URL, keeping matches from one group together. Before you type, tabs that show a [favorite](favorites.md) page are listed under **Favorites** on top, and in their window as well. `↵` switches to the tab and brings its window forward. `⌘K` closes the tab, closes the other unpinned tabs in its window, copies its URL, bookmarks it, or moves it to this window.
 
+`⌘K` on a tab group's row has the group's own actions: **Switch to the group**, **Move group to a new window**, **Rename group…**, **Ungroup** and **Close group**, which says how many tabs it closes and asks first. They act on every tab in the group, also while a search shows only some of them. Afterwards the list shows the change: an ungrouped group becomes plain tabs, and a closed group is gone.
+
 ![Open tabs grouped by window](/img/screens/tabs.png)
 
 ### /history
 
 `⌘⇧Y` (`Ctrl+Shift+Y`) lists recently visited pages grouped by day (Today, Yesterday, …). Typing searches the last 30 days by title and URL, sorted as set on the [History](settings.md#history) settings page. More rows load as you scroll down: before you type, older days follow the last 30; while typing, matches from older history follow under **Older** once the recent ones run out. `↵` opens like a bookmark. `⌘K` adds the page to [favorites](favorites.md), copies the URL, bookmarks the page, creates a stack from it, hides pages like it, or removes it from history.
 
-To act on several pages at once, pick them with `⇧↑` / `⇧↓`, `⌘`-click (toggles one) or `⇧`-click (picks a range); picking a stack picks all its pages. `⌘K` then removes them all from history after you confirm, or adds them to favorites. `esc` or typing clears what you picked. A [stack](settings.md#history) folds similar pages into one row, such as all pull requests of a repo; `↵` on a stack opens it in place. To keep pages out of `/history` altogether, add exclude filters on the same settings page.
+To act on several pages at once, pick them with `⇧↑` / `⇧↓`, `⌘`-click (toggles one) or `⇧`-click (picks a range); picking a stack picks all its pages. `⌘K` then removes them all from history after you confirm, or adds them to favorites. `esc` or typing clears what you picked. A [stack](settings.md#history) folds similar pages into one row, such as all pull requests of a repo; `↵` on a stack opens it in place.
+
+`⌘K` on a stack has the stack's own actions: **Open all** its pages in new tabs, **Open all in a new window**, **Copy** their URLs (one per line), **Edit this stack** (opens the [History](settings.md#history) settings with this stack marked) and **Remove all** its pages from history, which asks first. Opening more than 15 pages asks first too. While you type, a stack holds only its matching pages, and its actions act on those. A stack row carries up to 200 pages; for a bigger one, the actions say "the first 200".
+
+To keep pages out of `/history` altogether, add exclude filters on the same settings page.
 
 ### /settings
 

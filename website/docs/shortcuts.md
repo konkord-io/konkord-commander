@@ -35,7 +35,8 @@ Change these at `chrome://extensions/shortcuts`. They take priority over a page'
 | `⌥↑` / `⌥↓` in **All favorites** | Move the selected favorite up or down in your order, when nothing is typed |
 | `↵` / `→` on a history stack | Open the stack in place; `↵` on its row or `←` inside it folds it again |
 | `⌥→` / `⌥←` in `/tabs` and `/history` | Open or fold every stack in the list |
-| `⌘K` | Actions for the selected result (*changeable*) |
+| `⌘K` | Actions for the selected result, also for a history stack, a tab group or a bookmark folder (*changeable*) |
+| `↵` / `esc` when an action asks first | Yes, run it / No, back to the actions |
 | `⇧⌘S` | Add to or remove from [favorites](favorites.md), also in `/history` (*changeable*) |
 | `⌘U` | Switch row style: cycle what each row shows (*changeable*) |
 | `⌘B` | Open the gear menu: send feedback, the manual, the changelog, about, row style, width, keyboard shortcuts and settings (*changeable*) |
