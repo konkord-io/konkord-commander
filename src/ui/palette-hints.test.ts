@@ -1,0 +1,69 @@
+import { describe, expect, it } from "vitest";
+import { ALT_LABEL, HINTS, hintsFor, resultHints, rowKind, STACK_FORM_HINTS, type HintContext } from "./palette-hints";
+import type { ResultItem } from "../shared/types";
+
+/**
+ * Builds a hint context for the results view, with the given fields
+ * changed.
+ */
+function ctx(change: Partial<HintContext> = {}): HintContext {
+  return { kind: "results", confirmHint: "Confirm", sheet: false, keysBack: false, picked: 0, row: "", openMode: "current", actionsKey: "⌘K", stackForm: false, ...change };
+}
+
+/**
+ * Builds a plain result row for the tests.
+ */
+function row(change: Partial<ResultItem> = {}): ResultItem {
+  return { id: "r", providerId: "p", title: "r", subtitle: "", titleMatches: [], subtitleMatches: [], detailMatches: [], ...change };
+}
+
+describe("rowKind", () => {
+  const stack = row({ stack: { name: "s", count: 2, items: [] } });
+
+  it("names picks first, then action rows and stacks", () => {
+    expect(rowKind(row({ actionId: "a" }), 3, () => false)).toBe("picked:3");
+    expect(rowKind(row({ actionId: "a" }), 0, () => false)).toBe("action");
+    expect(rowKind(stack, 0, () => false)).toBe("stack");
+    expect(rowKind(stack, 0, () => true)).toBe("stack-open");
+    expect(rowKind(row(), 0, () => true)).toBe("");
+    expect(rowKind(undefined, 0, () => true)).toBe("");
+  });
+});
+
+describe("hintsFor", () => {
+  it("shows the open-mode keys for an ordinary result", () => {
+    expect(hintsFor(ctx())).toEqual(resultHints("current", "⌘K"));
+  });
+
+  it("shows scroll and back or close on the /keys sheet", () => {
+    expect(hintsFor(ctx({ sheet: true, picked: 2, row: "action" }))).toEqual([["↑↓", "Scroll"], ["esc", "Close"]]);
+    expect(hintsFor(ctx({ sheet: true, keysBack: true }))[1]).toEqual(["esc", "Back"]);
+  });
+
+  it("counts picked pages", () => {
+    expect(hintsFor(ctx({ picked: 2, row: "picked:2" }))).toEqual([["↵", "Open 2"], ["⌘K", "Actions for 2 pages"], ["⇧↑↓", "Pick more"], ["esc", "Clear selection"]]);
+  });
+
+  it("names what ↵ does on action rows and stacks", () => {
+    expect(hintsFor(ctx({ row: "action" }))).toEqual([["↵", "Open"], ["esc", "Close"]]);
+    expect(hintsFor(ctx({ row: "stack" }))).toEqual([["↵", "Expand stack"], [`${ALT_LABEL}→`, "Open all"], ["esc", "Close"]]);
+    expect(hintsFor(ctx({ row: "stack-open" }))).toEqual([["↵", "Fold stack"], [`${ALT_LABEL}←`, "Fold all"], ["esc", "Close"]]);
+  });
+
+  it("uses the source's own ↵ label", () => {
+    expect(hintsFor(ctx({ enterLabel: "Switch to tab" }))).toEqual([["↵", "Switch to tab"], ["⌘K", "Actions"], ["esc", "Close"]]);
+  });
+
+  it("names ↵ in a confirm step and a pick list", () => {
+    expect(hintsFor(ctx({ kind: "confirm", confirmHint: "Delete" }))).toEqual([["↵", "Delete"], ["esc", "Cancel"]]);
+    expect(hintsFor(ctx({ kind: "pick", confirmHint: "Move here" }))).toEqual([["↑↓", "Move"], ["↵", "Move here"], ["esc", "Back to the form"]]);
+  });
+
+  it("takes a form's own hints, then the stack form's, then the default", () => {
+    const own: [string, string][] = [["esc", "Back"]];
+    expect(hintsFor(ctx({ kind: "form", formHints: own, stackForm: true }))).toBe(own);
+    expect(hintsFor(ctx({ kind: "form", stackForm: true }))).toBe(STACK_FORM_HINTS);
+    expect(hintsFor(ctx({ kind: "form" }))).toBe(HINTS.form);
+    expect(hintsFor(ctx({ kind: "commands", picked: 2 }))).toBe(HINTS.commands);
+  });
+});

@@ -1,11 +1,9 @@
-import { quantity } from "../shared/text";
 import { BUILTIN_PREFIXES, type CommandInfo } from "../shared/commands";
-import { KEY_VIEW_TITLES, KEYS_PROVIDER_ID, type KeyView } from "../shared/shortcut-list";
 import { rankByFields, splitTerms } from "../shared/fuzzy";
 import { el } from "../shared/dom";
-import { IS_MAC, isPrimaryMod, MOD_LABEL, SAVE_KEY } from "../shared/platform";
-import { formatShortcut, shortcutFromEvent } from "../shared/shortcut";
-import { applySettingsTo, nextRowLayout, OPEN_MODE_LABELS, resolveOpenMode, saveSettings, type Settings } from "../shared/settings";
+import { IS_MAC, isPrimaryMod } from "../shared/platform";
+import { formatShortcut } from "../shared/shortcut";
+import { applySettingsTo, nextRowLayout, resolveOpenMode, saveSettings, type Settings } from "../shared/settings";
 import type { ActionDef, InfoCard, OpenMode, ResultItem, SearchResponse } from "../shared/types";
 import logoUrl from "./logo.png?inline";
 import { createBookmarkForm, type BookmarkFormHandle } from "./bookmark-form";
@@ -15,9 +13,14 @@ import { type PickOption, type PickRequest } from "./form-field";
 import { createExcludeForm, type ExcludeFormHandle } from "./exclude-form";
 import { createStackForm, type StackFormHandle } from "./stack-form";
 import { watchScrollEdges } from "./scroll-edges";
-import { chordMatches, keyMatches, loadKeyboardLayout } from "./key-match";
+import { loadKeyboardLayout } from "./key-match";
 import { formatChord, type PaletteKeyId } from "../shared/palette-keys";
 import { createViewMenu, type MenuLink } from "./view-menu";
+import { createStackState, stackBox, stackEnd } from "./palette-stacks";
+import { createPicks } from "./palette-picks";
+import { createSheet, isKeysProvider, keysView } from "./palette-sheet";
+import { keyIntent, type KeyIntent } from "./palette-intent";
+import { hintsFor, rowKind as rowKindOf, type ViewKind } from "./palette-hints";
 
 const ABOUT_PROVIDER_ID = "builtin:about";
 import { commandHeadLength, commandText, isCommandQuery, isEmptyQuery, splitCommand } from "../shared/query";
@@ -60,44 +63,6 @@ const LOADING_DELAY_MS = 180;
 const SLOW_LOADING_MS = 2500;
 const SLOW_LOADING_TEXT = "Still loading… The first search downloads the full repo list, which takes a moment for large orgs.";
 const TYPE_LABELS: Record<CommandInfo["type"], string> = { bookmarks: "Bookmarks", github: "GitHub", custom: "Custom", tabs: "Built-in", history: "Built-in", settings: "Built-in", about: "Built-in", keys: "Built-in" };
-
-const HINTS: Record<View["kind"], [string, string][]> = {
-  results: [],
-  commands: [
-    ["↵", "Select"],
-    ["tab", "Complete"],
-    ["esc", "Back"],
-  ],
-  actions: [
-    ["↵", "Run"],
-    ["esc", "Back"],
-  ],
-  prompt: [
-    ["↵", "Save"],
-    ["esc", "Back"],
-  ],
-  confirm: [
-    ["↵", "Confirm"],
-    ["esc", "Cancel"],
-  ],
-  form: [
-    ["tab / ↵", "Next field"],
-    [SAVE_KEY, "Save"],
-    ["esc", "Back"],
-  ],
-  pick: [
-    ["↑↓", "Move"],
-    ["↵", "Choose"],
-    ["esc", "Back to the form"],
-  ],
-};
-
-const STACK_FORM_HINTS: [string, string][] = [
-  ["tab / ↵", "Next field"],
-  ["←→", "Match"],
-  [SAVE_KEY, "Create stack"],
-  ["esc", "Back"],
-];
 
 /**
  * Builds the magnifying-glass icon shown at the left of the search field.
@@ -362,35 +327,6 @@ function modeFromEvent(e: KeyboardEvent | MouseEvent, base: OpenMode): OpenMode 
 }
 
 /**
- * Builds the results view's key hints, labelling ↵, ⌘↵ and ⇧↵ with where
- * they open under the current setting.
- */
-export function resultHints(base: OpenMode, actionsKey = `${MOD_LABEL}K`): [string, string][] {
-  /**
-   * Names where a given open mode opens a result, for the hint text.
-   */
-  const label = (m: OpenMode): string => OPEN_MODE_LABELS[m];
-  return [
-    ["↵", label(base)],
-    [`${MOD_LABEL}↵`, label(resolveOpenMode(base, { primary: true, shift: false }))],
-    ["⇧↵", label(resolveOpenMode(base, { primary: false, shift: true }))],
-    [actionsKey, "Actions"],
-    ["esc", "Close"],
-  ];
-}
-
-const ALT_LABEL = IS_MAC ? "⌥" : "Alt+";
-
-/**
- * Moves the rows of one group to the front of a list, keeping the order
- * within the groups, so /keys starts with the shortcuts for where you came
- * from.
- */
-function withGroupFirst(items: ResultItem[], group: string): ResultItem[] {
-  return [...items.filter((i) => i.group === group), ...items.filter((i) => i.group !== group)];
-}
-
-/**
  * Scrolls the result list just enough to show an element inside it, clear
  * of the stuck group header and of the faded edges, so the selected row is
  * never half hidden. Unlike scrollIntoView, it never scrolls anything
@@ -561,9 +497,8 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   let view: View = { kind: "results" };
   let items: ResultItem[] = [];
   let foldedItems: ResultItem[] = [];
-  const expandedStacks = new Set<string>();
-  const foldedStacks = new Set<string>();
-  const picked = new Map<string, ResultItem>();
+  const stacks = createStackState();
+  const picks = createPicks();
   let multiSelect = false;
   let pageLimit = PAGE_SIZE;
   let more = false;
@@ -576,8 +511,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   let placeholder = input.placeholder;
   let providerLabel = scope.textContent ?? "";
   let providerId = "";
-  let keysFirst: string | null = null;
-  let keysReturn: string | null = null;
+  const sheet = createSheet();
   let enterLabel: string | undefined;
   let savedQuery = "";
   let reselectId: string | null = null;
@@ -598,41 +532,20 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   }
 
   /**
-   * Names the kind of the selected result for the footer hints: an action
-   * row, a folded or an open history stack, or "" for an ordinary result.
+   * Names the kind of the selected result for the footer hints (see
+   * rowKind in palette-hints).
    */
   function rowKind(): string {
-    const item = view.kind === "results" ? items[selected] : undefined;
-    if (view.kind === "results" && picked.size > 0) return `picked:${picked.size}`;
-    if (item?.actionId) return "action";
-    if (item?.stack) return isOpen(item) ? "stack-open" : "stack";
-    return "";
+    const inResults = view.kind === "results";
+    return rowKindOf(inResults ? items[selected] : undefined, inResults ? picks.size : 0, stacks.isOpen);
   }
 
   /**
-   * Tells whether a stack row is open: a stack that starts open (a small
-   * one, with "Stack when more than 3 pages") until you fold it, any other
-   * stack once you open it.
+   * Tells whether a row can be picked now: a result in a source that lets
+   * you pick several, while the results view shows, that is no action row.
    */
-  function isOpen(item: ResultItem): boolean {
-    if (!item.stack) return false;
-    return item.stack.startOpen ? !foldedStacks.has(item.id) : expandedStacks.has(item.id);
-  }
-
-  /**
-   * Lists the pages a row stands for when picked: the row itself, or every
-   * page of a stack.
-   */
-  function pagesOf(item: ResultItem): ResultItem[] {
-    return item.stack ? item.stack.items : [item];
-  }
-
-  /**
-   * Tells whether a row is picked: a page that is, or a stack whose pages
-   * all are.
-   */
-  function isPicked(item: ResultItem): boolean {
-    return pagesOf(item).every((p) => picked.has(p.id));
+  function pickable(item: ResultItem | undefined): item is ResultItem {
+    return multiSelect && view.kind === "results" && !!item && !item.actionId;
   }
 
   /**
@@ -641,12 +554,8 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
    */
   function pick(index: number, on?: boolean): void {
     const item = items[index];
-    if (!multiSelect || view.kind !== "results" || !item || item.actionId) return;
-    const next = on ?? !isPicked(item);
-    for (const page of pagesOf(item)) {
-      if (next) picked.set(page.id, page);
-      else picked.delete(page.id);
-    }
+    if (!pickable(item)) return;
+    picks.toggle(item, on);
     syncPicks();
   }
 
@@ -655,15 +564,18 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
    */
   function pickRange(index: number): void {
     const [from, to] = selected <= index ? [selected, index] : [index, selected];
-    for (let i = from; i <= to; i++) pick(i, true);
+    const rows = items.slice(from, to + 1).filter(pickable);
+    if (rows.length === 0) return;
+    picks.range(rows);
+    syncPicks();
   }
 
   /**
    * Forgets the picked results.
    */
   function clearPicks(): void {
-    if (picked.size === 0) return;
-    picked.clear();
+    if (picks.size === 0) return;
+    picks.clear();
     syncPicks();
   }
 
@@ -673,34 +585,11 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   function syncPicks(): void {
     for (const row of list.querySelectorAll<HTMLElement>(".bp-row")) {
       const item = items[Number(row.dataset.index)];
-      const on = !!item && picked.size > 0 && isPicked(item);
+      const on = !!item && picks.size > 0 && picks.has(item);
       row.classList.toggle("bp-picked", on);
       row.setAttribute("aria-checked", String(on));
     }
     if (view.kind === "results") setHints("results");
-  }
-
-  /**
-   * Wraps the picked pages into one result for the ⌘K menu, so the actions
-   * view, confirmations and messages work for several pages like for one.
-   */
-  function bulkItem(): ResultItem {
-    const pages = [...picked.values()];
-    const title = quantity(pages.length, "page");
-    return { id: "bulk", providerId: pages[0].providerId, title, subtitle: "", titleMatches: [], subtitleMatches: [], detailMatches: [], bulk: pages };
-  }
-
-  /**
-   * Lists the results to show: the folded results from the provider, with
-   * the pages of every expanded stack right under its row, in the stack's
-   * group and marked as belonging to it.
-   */
-  function withExpandedStacks(): ResultItem[] {
-    return foldedItems.flatMap((item) =>
-      item.stack && isOpen(item)
-        ? [item, ...item.stack.items.map((page) => ({ ...page, group: item.group, inStack: item.id }))]
-        : [item],
-    );
   }
 
   /**
@@ -713,12 +602,8 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     const id = item?.stack ? item.id : item?.inStack;
     const row = foldedItems.find((i) => i.id === id);
     if (!id || !row?.stack || view.kind !== "results") return;
-    const next = open ?? !isOpen(row);
-    if (next === isOpen(row)) return;
-    const changed = row.stack.startOpen ? foldedStacks : expandedStacks;
-    if (next === !row.stack.startOpen) changed.add(id);
-    else changed.delete(id);
-    items = withExpandedStacks();
+    if (!stacks.toggle(row, open)) return;
+    items = stacks.expand(foldedItems);
     reselectId = id;
     renderResults();
     setHints("results");
@@ -732,35 +617,11 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   function setAllStacks(open: boolean): void {
     if (view.kind !== "results") return;
     const current = items[selected];
-    for (const row of foldedItems) {
-      if (!row.stack) continue;
-      const changed = row.stack.startOpen ? foldedStacks : expandedStacks;
-      if (open === !row.stack.startOpen) changed.add(row.id);
-      else changed.delete(row.id);
-    }
-    items = withExpandedStacks();
+    stacks.setAll(foldedItems, open);
+    items = stacks.expand(foldedItems);
     reselectId = !open && current?.inStack ? current.inStack : (current?.id ?? null);
     renderResults();
     setHints("results");
-  }
-
-  /**
-   * Names the group of shortcuts that belongs to what the palette shows
-   * now, so /keys opened with ⇧⌘/ lists it first.
-   */
-  function keysView(): KeyView {
-    if (view.kind === "commands") return "commands";
-    if (view.kind === "actions" || view.kind === "prompt" || view.kind === "confirm") return "actions";
-    if (view.kind === "form" || view.kind === "pick") return "forms";
-    return providerId === "builtin:history" || providerId === "builtin:tabs" ? "stacks" : "results";
-  }
-
-  /**
-   * Tells whether a key press is the palette shortcut for an action, as
-   * set in Settings → Keyboard.
-   */
-  function isKey(e: KeyboardEvent, id: PaletteKeyId): boolean {
-    return chordMatches(e, settings.paletteKeys[id], IS_MAC);
   }
 
   /**
@@ -789,11 +650,49 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
    */
   async function openLink(link: MenuLink): Promise<void> {
     if (closed) return;
+    await handOff(() => host.open({ id: link, providerId: ABOUT_PROVIDER_ID, title: "", subtitle: "", titleMatches: [], subtitleMatches: [], detailMatches: [] }, "newTab"));
+  }
+
+  /**
+   * Hides the palette at once, waits for the host to finish what it hands
+   * off (opening a page or running an open action), then tears down, so the
+   * fallback window is not closed mid-request.
+   */
+  async function handOff(work: () => Promise<unknown>): Promise<void> {
     root.hidden = true;
     try {
-      await host.open({ id: link, providerId: ABOUT_PROVIDER_ID, title: "", subtitle: "", titleMatches: [], subtitleMatches: [], detailMatches: [] }, "newTab");
+      await work();
     } finally {
       close();
+    }
+  }
+
+  /**
+   * Runs an action through the host while busy, showing an optional
+   * pending status first, then goes back to the results with the message
+   * the host returned, selecting reselect; or shows the error and stays.
+   * clearPicks forgets the picked pages once a bulk action succeeded, and
+   * beforeShow runs just before the results come back (unless the palette
+   * closed meanwhile). Callers check busy and host.runAction first.
+   */
+  async function runThenShowResults(
+    work: () => Promise<string | void>,
+    reselect: string | undefined,
+    options: { pending?: string; clearPicks?: boolean; beforeShow?: () => void } = {},
+  ): Promise<void> {
+    busy = true;
+    if (options.pending) setStatus(options.pending);
+    try {
+      const message = await work();
+      if (options.clearPicks) picks.clear();
+      if (!closed) {
+        options.beforeShow?.();
+        showResults(reselect, message || undefined);
+      }
+    } catch (err) {
+      setStatus((err as Error).message, true);
+    } finally {
+      busy = false;
     }
   }
 
@@ -803,8 +702,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
    * was typed before.
    */
   function showKeys(): void {
-    keysFirst = KEY_VIEW_TITLES[keysView()];
-    if (providerId !== KEYS_PROVIDER_ID) keysReturn = input.value;
+    sheet.open(keysView(view.kind, providerId), input.value, isKeysProvider(providerId));
     if (view.kind === "form") clearForm();
     input.readOnly = false;
     input.value = `${commandText(settings.commandPrefix, BUILTIN_PREFIXES[4])} `;
@@ -833,23 +731,22 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
    * so does a history stack, which ↵ expands or folds. confirmHint names
    * what ↵ does in a confirm step or a pick list.
    */
-  function setHints(kind: View["kind"], confirmHint = "Confirm"): void {
+  function setHints(kind: ViewKind, confirmHint = "Confirm"): void {
     hintsBox.textContent = "";
     hintsForRow = rowKind();
-    const results: [string, string][] = providerId === KEYS_PROVIDER_ID
-      ? [["↑↓", "Scroll"], ["esc", keysReturn !== null ? "Back" : "Close"]]
-      : picked.size > 0 && kind === "results"
-      ? [["↵", `Open ${picked.size}`], [keyLabel("actions"), `Actions for ${quantity(picked.size, "page")}`], ["⇧↑↓", "Pick more"], ["esc", "Clear selection"]]
-      : hintsForRow === "action"
-      ? [["↵", "Open"], ["esc", "Close"]]
-      : hintsForRow === "stack"
-        ? [["↵", "Expand stack"], [`${ALT_LABEL}→`, "Open all"], ["esc", "Close"]]
-        : hintsForRow === "stack-open"
-          ? [["↵", "Fold stack"], [`${ALT_LABEL}←`, "Fold all"], ["esc", "Close"]]
-          : enterLabel
-        ? [["↵", enterLabel], [keyLabel("actions"), "Actions"], ["esc", "Close"]]
-        : resultHints(settings.openMode, keyLabel("actions"));
-    const keys = kind === "results" ? results : kind === "confirm" ? [["↵", confirmHint], ...HINTS.confirm.slice(1)] : kind === "pick" ? [HINTS.pick[0], ["↵", confirmHint], HINTS.pick[2]] : (kind === "form" && view.kind === "form" && "hints" in view.form ? view.form.hints() : kind === "form" && view.kind === "form" && view.action.stackForm ? STACK_FORM_HINTS : HINTS[kind]);
+    const keys = hintsFor({
+      kind,
+      confirmHint,
+      sheet: isKeysProvider(providerId),
+      keysBack: sheet.canReturn,
+      picked: picks.size,
+      row: hintsForRow,
+      enterLabel,
+      openMode: settings.openMode,
+      actionsKey: keyLabel("actions"),
+      formHints: kind === "form" && view.kind === "form" && "hints" in view.form ? view.form.hints() : undefined,
+      stackForm: view.kind === "form" && !!view.action.stackForm,
+    });
     for (const [key, label] of keys) {
       const hint = el("span", "bp-hint");
       hint.append(el("kbd", "bp-kbd", key), document.createTextNode(label));
@@ -937,7 +834,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     if (card) list.append(renderCard(card));
     appendRows(0);
     trimLongDetails(list, items);
-    if (picked.size > 0) syncPicks();
+    if (picks.size > 0) syncPicks();
     list.hidden = items.length === 0;
     const why = message ?? (emptyText && isEmptyQuery(input.value, settings.commandPrefix) ? emptyText : "No matches");
     setStatus(items.length === 0 ? (flashStatus ? `${flashStatus}. ${why}` : why) : (flashStatus ?? ""));
@@ -971,17 +868,11 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
         list.append(header);
       }
       group = item.group;
-      const row = renderRow(item, i, isOpen(item));
+      const row = renderRow(item, i, stacks.isOpen(item));
       if (box) {
         box.rows.append(row);
-      } else if (item.stack && isOpen(item)) {
-        const card = el("li", "bp-stack-box");
-        card.setAttribute("role", "presentation");
-        const rows = el("ul", "bp-stack-list");
-        rows.setAttribute("role", "group");
-        rows.setAttribute("aria-label", item.title);
-        rows.append(row);
-        card.append(rows);
+      } else if (item.stack && stacks.isOpen(item)) {
+        const { card, rows } = stackBox(item, row);
         list.append(card);
         box = { stack: item, rows };
       } else {
@@ -992,26 +883,11 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   }
 
   /**
-   * Builds the line that closes an open stack's card: how many of its pages
-   * are shown, and the keys that fold it.
-   */
-  function stackEnd(stack: ResultItem): HTMLElement {
-    const end = el("li", "bp-stack-end");
-    end.setAttribute("role", "presentation");
-    const shown = stack.stack?.items.length ?? 0;
-    const count = stack.stack?.count ?? shown;
-    const keys = el("span", "bp-stack-end-keys");
-    keys.append(el("kbd", "bp-shortcut", "←"), " fold · ", el("kbd", "bp-shortcut", `${ALT_LABEL}←`), " fold all");
-    end.append(el("span", "", shown < count ? `Showing ${shown} of ${count}` : quantity(count, "page")), keys);
-    return end;
-  }
-
-  /**
    * Describes what a result row shows, to tell whether a row already drawn
    * can stay as it is when more results arrive.
    */
   function rowKey(item: ResultItem): string {
-    return [item.id, item.title, item.subtitle, item.detail ?? "", item.favorite ? 1 : 0, item.stack?.count ?? "", isOpen(item) ? 1 : 0, item.group ?? ""].join("\u0000");
+    return [item.id, item.title, item.subtitle, item.detail ?? "", item.favorite ? 1 : 0, item.stack?.count ?? "", stacks.isOpen(item) ? 1 : 0, item.group ?? ""].join("\u0000");
   }
 
   /**
@@ -1034,9 +910,9 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     const before = items;
     const previousProvider = providerId;
     providerId = response.providerId;
-    root.classList.toggle("bp-sheet", providerId === KEYS_PROVIDER_ID);
-    foldedItems = providerId === KEYS_PROVIDER_ID && keysFirst ? withGroupFirst(response.items, keysFirst) : response.items;
-    items = withExpandedStacks();
+    root.classList.toggle("bp-sheet", isKeysProvider(providerId));
+    foldedItems = isKeysProvider(providerId) ? sheet.order(response.items) : response.items;
+    items = stacks.expand(foldedItems);
     providerLabel = response.providerLabel;
     placeholder = response.placeholder;
     emptyText = response.emptyText;
@@ -1044,7 +920,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     card = response.card;
     multiSelect = !!response.multiSelect;
     more = !!response.more;
-    if (!multiSelect) picked.clear();
+    if (!multiSelect) picks.clear();
     const hintsChanged = enterLabel !== response.enterLabel || providerId !== previousProvider;
     enterLabel = response.enterLabel;
     if (view.kind !== "results") return;
@@ -1062,7 +938,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     showLoadingRow(false);
     appendRows(before.length);
     trimLongDetails(list, items);
-    if (picked.size > 0) syncPicks();
+    if (picks.size > 0) syncPicks();
   }
 
   /**
@@ -1168,16 +1044,6 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     if (commands.length === 0) setStatus("No commands yet. Add them in ⚙ Settings.");
     else setStatus(rows.length === 0 ? "No matching commands" : "");
     select(0);
-  }
-
-  /**
-   * Finds the command whose own shortcut was pressed, in the results or
-   * command list (not while a menu, prompt or confirmation is open).
-   */
-  function commandForKey(e: KeyboardEvent): CommandInfo | undefined {
-    if (view.kind !== "results" && view.kind !== "commands") return undefined;
-    const pressed = shortcutFromEvent(e);
-    return pressed ? commands.find((c) => c.shortcut === pressed) : undefined;
   }
 
   /**
@@ -1294,27 +1160,12 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   async function chooseAction(item: ResultItem, action: ActionDef, actions: ActionDef[] | undefined, mode: OpenMode = "current"): Promise<void> {
     if (action.kind === "run") {
       if (!host.runAction || busy) return;
-      busy = true;
-      setStatus(action.busyLabel ?? "Working…");
-      try {
-        const message = await host.runAction(item, action.id);
-        if (item.bulk) picked.clear();
-        if (!closed) showResults(item.id, message || undefined);
-      } catch (err) {
-        setStatus((err as Error).message, true);
-      } finally {
-        busy = false;
-      }
+      await runThenShowResults(() => host.runAction!(item, action.id), item.id, { pending: action.busyLabel ?? "Working…", clearPicks: !!item.bulk });
       return;
     }
     if (action.kind === "open") {
       if (!host.runAction || !live) return;
-      root.hidden = true;
-      try {
-        await host.runAction(item, action.id, undefined, mode);
-      } finally {
-        close();
-      }
+      await handOff(() => host.runAction!(item, action.id, undefined, mode));
       return;
     }
     if (action.kind === "copy") {
@@ -1476,20 +1327,13 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   async function submitForm(): Promise<void> {
     if (view.kind !== "form" || busy || !host.runAction) return;
     const { item, action, form } = view;
-    busy = true;
-    setStatus("Saving…");
-    try {
-      const message = await host.runAction(item, action.id, JSON.stringify(form.value()));
-      if (!closed) {
+    await runThenShowResults(() => host.runAction!(item, action.id, JSON.stringify(form.value())), item.id, {
+      pending: "Saving…",
+      beforeShow: () => {
         clearForm();
         input.focus({ preventScroll: true });
-        showResults(item.id, message || undefined);
-      }
-    } catch (err) {
-      setStatus((err as Error).message, true);
-    } finally {
-      busy = false;
-    }
+      },
+    });
   }
 
   /**
@@ -1499,19 +1343,8 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
    */
   async function toggleFavorite(item: ResultItem): Promise<void> {
     if (busy || !host.runAction) return;
-    busy = true;
-    try {
-      if (view.kind === "results") savedQuery = input.value;
-      const message = await host.runAction(item, "favorite");
-      if (!closed) {
-        input.focus({ preventScroll: true });
-        showResults(item.id, message || undefined);
-      }
-    } catch (err) {
-      setStatus((err as Error).message, true);
-    } finally {
-      busy = false;
-    }
+    if (view.kind === "results") savedQuery = input.value;
+    await runThenShowResults(() => host.runAction!(item, "favorite"), item.id, { beforeShow: () => input.focus({ preventScroll: true }) });
   }
 
   /**
@@ -1539,16 +1372,8 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   async function submitAction(): Promise<void> {
     if ((view.kind !== "prompt" && view.kind !== "confirm") || busy || !host.runAction) return;
     const { item, action } = view;
-    busy = true;
-    try {
-      const message = await host.runAction(item, action.id, view.kind === "prompt" ? input.value : undefined);
-      if (item.bulk) picked.clear();
-      if (!closed) showResults(action.removesItem ? undefined : item.id, message || undefined);
-    } catch (err) {
-      setStatus((err as Error).message, true);
-    } finally {
-      busy = false;
-    }
+    const value = view.kind === "prompt" ? input.value : undefined;
+    await runThenShowResults(() => host.runAction!(item, action.id, value), action.removesItem ? undefined : item.id, { clearPicks: !!item.bulk });
   }
 
   /**
@@ -1557,7 +1382,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
    * from the actions list to the results, and from the results it closes.
    */
   function back(): void {
-    if (view.kind === "results" && picked.size > 0) {
+    if (view.kind === "results" && picks.size > 0) {
       clearPicks();
       return;
     }
@@ -1576,10 +1401,8 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     } else if (view.kind === "commands") {
       input.value = "";
       leaveCommands();
-    } else if (keysReturn !== null && providerId === KEYS_PROVIDER_ID) {
-      input.value = keysReturn;
-      keysReturn = null;
-      keysFirst = null;
+    } else if (sheet.canReturn && isKeysProvider(providerId)) {
+      input.value = sheet.leave();
       leaveCommands();
     } else if (live) {
       close();
@@ -1591,23 +1414,14 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
    * not chosen from: it has no selection and its rows cannot be opened.
    */
   function isSheet(): boolean {
-    return view.kind === "results" && providerId === KEYS_PROVIDER_ID;
+    return view.kind === "results" && isKeysProvider(providerId);
   }
 
   /**
-   * Handles a key on the shortcut sheet: ↑↓ (and ⌃N/⌃P) scroll a few rows,
-   * PgUp/PgDn a screen, and ↵ and ⌘K do nothing. Returns whether the key
-   * was one of these.
+   * Scrolls the shortcut sheet a few rows or most of a screen.
    */
-  function sheetKey(e: KeyboardEvent): boolean {
-    const plain = !e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey;
-    const ctrlOnly = e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey;
-    const down = (plain && e.key === "ArrowDown") || (ctrlOnly && keyMatches(e, { char: "n", code: "KeyN" }));
-    const up = (plain && e.key === "ArrowUp") || (ctrlOnly && keyMatches(e, { char: "p", code: "KeyP" }));
-    if (down || up) list.scrollBy({ top: (down ? 1 : -1) * SHEET_STEP_PX });
-    else if (plain && (e.key === "PageDown" || e.key === "PageUp")) list.scrollBy({ top: (e.key === "PageDown" ? 1 : -1) * list.clientHeight * 0.9 });
-    else if (!(e.key === "Enter" || isKey(e, "actions"))) return false;
-    return true;
+  function scrollSheet(by: "row" | "page", direction: 1 | -1): void {
+    list.scrollBy({ top: direction * (by === "row" ? SHEET_STEP_PX : list.clientHeight * 0.9) });
   }
 
   /**
@@ -1633,13 +1447,8 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   async function openItem(index: number, mode: OpenMode): Promise<void> {
     const item = items[index];
     if (!item || item.actionId || item.stack || closed || !live) return;
-    const target = picked.size > 0 && view.kind === "results" ? { ...item, bulk: [...picked.values()] } : item;
-    root.hidden = true;
-    try {
-      await host.open(target, mode);
-    } finally {
-      close();
-    }
+    const target = picks.size > 0 && view.kind === "results" ? { ...item, bulk: picks.pages() } : item;
+    await handOff(() => host.open(target, mode));
   }
 
   /**
@@ -1665,13 +1474,26 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   });
 
   input.addEventListener("keydown", (e) => {
-    if (e.isComposing) return;
-    if (isKey(e, "menu") && live) {
+    const intent = keyIntent(e, {
+      live,
+      menuOpen: menu.isOpen(),
+      view: view.kind,
+      paletteKeys: settings.paletteKeys,
+      commands,
+      sheet: isSheet(),
+      multiSelect,
+      item: view.kind === "results" ? items[selected] : undefined,
+      hasStacks: foldedItems.some((i) => i.stack),
+      caretAtEnd: caretAt(true),
+      caretAtStart: caretAt(false),
+    });
+    if (intent.kind === "composing") return;
+    if (intent.kind === "toggle-menu") {
       e.preventDefault();
       menu.toggle();
       return;
     }
-    if (menu.isOpen() && isKey(e, "rows") && live) {
+    if (intent.kind === "menu-rows") {
       e.preventDefault();
       cycleRowLayout();
       menu.refresh();
@@ -1681,65 +1503,69 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
       e.preventDefault();
       return;
     }
-    const ctrlOnly = e.ctrlKey && !e.metaKey && !e.altKey;
-    const jump = commandForKey(e);
-    if (jump) {
-      e.preventDefault();
-      e.stopPropagation();
-      completeCommand(jump);
-    } else if (isKey(e, "favorite") && live) {
-      e.preventDefault();
-      if (view.kind === "results" && items[selected]?.favoriteKey) void toggleFavorite(items[selected]);
-      else if (view.kind === "actions" && view.item.favoriteKey) void toggleFavorite(view.item);
-    } else if (isKey(e, "keys") && live) {
-      e.preventDefault();
-      showKeys();
-    } else if (isSheet() && sheetKey(e)) {
-      e.preventDefault();
-    } else if (isKey(e, "rows") && live) {
-      e.preventDefault();
-      cycleRowLayout();
-    } else if (isKey(e, "actions") && live) {
-      e.preventDefault();
-      if (view.kind === "results" && picked.size > 0) void showActions(bulkItem());
-      else if (view.kind === "results" && items[selected] && !onActionRow() && !items[selected].stack) void showActions(items[selected]);
-      else if (view.kind === "actions") showResults(view.item.id);
-    } else if ((e.key === "ArrowDown" || e.key === "ArrowUp") && e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey && multiSelect && view.kind === "results") {
-      e.preventDefault();
-      pick(selected, true);
-      select(selected + (e.key === "ArrowDown" ? 1 : -1));
-      pick(selected, true);
-    } else if (e.key === "ArrowDown" || (ctrlOnly && keyMatches(e, { char: "n", code: "KeyN" }))) {
-      e.preventDefault();
-      if (view.kind === "results" && selected >= items.length - NEAR_END_ROWS) loadMore();
-      select(selected + 1);
-    } else if ((e.key === "PageDown" || e.key === "PageUp") && !e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey) {
-      e.preventDefault();
-      pageStep(e.key === "PageDown" ? 1 : -1);
-    } else if (e.key === "ArrowUp" || (ctrlOnly && keyMatches(e, { char: "p", code: "KeyP" }))) {
-      e.preventDefault();
-      select(selected - 1);
-    } else if (e.altKey && !e.metaKey && !e.ctrlKey && !e.shiftKey && (e.key === "ArrowRight" || e.key === "ArrowLeft") && view.kind === "results" && foldedItems.some((i) => i.stack)) {
-      e.preventDefault();
-      setAllStacks(e.key === "ArrowRight");
-    } else if (e.key === "ArrowRight" && view.kind === "results" && items[selected]?.stack && caretAt(true) && !e.shiftKey) {
-      e.preventDefault();
-      toggleStack(selected, true);
-    } else if (e.key === "ArrowLeft" && view.kind === "results" && (items[selected]?.stack || items[selected]?.inStack) && caretAt(false) && !e.shiftKey) {
-      e.preventDefault();
-      toggleStack(selected, false);
-    } else if (e.key === "Tab" && !e.shiftKey && view.kind === "commands") {
-      e.preventDefault();
-      completeCommand(view.shown[selected]);
-    } else if (e.key === "Enter") {
-      e.preventDefault();
-      if (view.kind === "prompt") void submitAction();
-      else activate(selected, e);
-    } else if (e.key === "Escape") {
-      e.preventDefault();
-      back();
-    }
+    if (intent.kind === "none") return;
+    e.preventDefault();
+    if (intent.kind === "jump") e.stopPropagation();
+    runIntent(intent, e);
   });
+
+  /**
+   * Does what a key press in the search field maps to (see keyIntent),
+   * once the gear menu has had its turn.
+   */
+  function runIntent(intent: KeyIntent, e: KeyboardEvent): void {
+    switch (intent.kind) {
+      case "jump":
+        completeCommand(intent.command);
+        break;
+      case "favorite":
+        if (view.kind === "results" && items[selected]?.favoriteKey) void toggleFavorite(items[selected]);
+        else if (view.kind === "actions" && view.item.favoriteKey) void toggleFavorite(view.item);
+        break;
+      case "keys":
+        showKeys();
+        break;
+      case "sheet-scroll":
+        scrollSheet(intent.by, intent.direction);
+        break;
+      case "rows":
+        cycleRowLayout();
+        break;
+      case "actions":
+        if (view.kind === "results" && picks.size > 0) void showActions(picks.bulk());
+        else if (view.kind === "results" && items[selected] && !onActionRow() && !items[selected].stack) void showActions(items[selected]);
+        else if (view.kind === "actions") showResults(view.item.id);
+        break;
+      case "pick-move":
+        pick(selected, true);
+        select(selected + intent.direction);
+        pick(selected, true);
+        break;
+      case "move":
+        if (intent.direction > 0 && view.kind === "results" && selected >= items.length - NEAR_END_ROWS) loadMore();
+        select(selected + intent.direction);
+        break;
+      case "page":
+        pageStep(intent.direction);
+        break;
+      case "all-stacks":
+        setAllStacks(intent.open);
+        break;
+      case "stack":
+        toggleStack(selected, intent.open);
+        break;
+      case "complete":
+        if (view.kind === "commands") completeCommand(view.shown[selected]);
+        break;
+      case "enter":
+        if (view.kind === "prompt") void submitAction();
+        else activate(selected, e);
+        break;
+      case "back":
+        back();
+        break;
+    }
+  }
 
   list.addEventListener("mousemove", (e) => {
     const row = (e.target as HTMLElement).closest<HTMLElement>(".bp-row");

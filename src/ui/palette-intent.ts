@@ -1,0 +1,102 @@
+import type { CommandInfo } from "../shared/commands";
+import type { PaletteKeyId, PaletteKeys } from "../shared/palette-keys";
+import { IS_MAC } from "../shared/platform";
+import { shortcutFromEvent } from "../shared/shortcut";
+import type { ResultItem } from "../shared/types";
+import { chordMatches, keyMatches } from "./key-match";
+import type { ViewKind } from "./palette-hints";
+import { sheetIntent, type SheetIntent } from "./palette-sheet";
+
+export type KeyIntent =
+  | { kind: "composing" }
+  | { kind: "toggle-menu" }
+  | { kind: "menu-rows" }
+  | { kind: "jump"; command: CommandInfo }
+  | { kind: "favorite" }
+  | { kind: "keys" }
+  | SheetIntent
+  | { kind: "rows" }
+  | { kind: "actions" }
+  | { kind: "pick-move"; direction: 1 | -1 }
+  | { kind: "move"; direction: 1 | -1 }
+  | { kind: "page"; direction: 1 | -1 }
+  | { kind: "all-stacks"; open: boolean }
+  | { kind: "stack"; open: boolean }
+  | { kind: "complete" }
+  | { kind: "enter" }
+  | { kind: "back" }
+  | { kind: "none" };
+
+export interface KeyContext {
+  live: boolean;
+  menuOpen: boolean;
+  view: ViewKind;
+  paletteKeys: PaletteKeys;
+  commands: CommandInfo[];
+  sheet: boolean;
+  multiSelect: boolean;
+  item: ResultItem | undefined;
+  hasStacks: boolean;
+  caretAtEnd: boolean;
+  caretAtStart: boolean;
+  mac?: boolean;
+}
+
+/**
+ * Maps a key press in the palette's search field to what it should do,
+ * without doing it, so the palette can switch on the result. The order is
+ * the precedence: a key typed while composing (IME) does nothing; the gear
+ * menu's key toggles it and the rows key switches rows while it is open
+ * (the palette then hands every other key to the open menu first); a
+ * command's own shortcut jumps to it in the results and command list;
+ * the palette shortcuts from Settings → Keyboard (favorite, keys, rows,
+ * actions) apply only in a live palette, with the /keys sheet taking its
+ * scroll keys before rows and actions; then ⇧↑↓ picks in a source that
+ * lets you pick several, ↑↓ and ⌃N/⌃P move, PgUp/PgDn page, ⌥←→ open or
+ * fold every stack, ←→ at the caret's edge open or fold the selected
+ * stack, tab completes a command, ↵ runs and esc goes back. item is the
+ * selected result while the results view shows.
+ */
+export function keyIntent(e: KeyboardEvent, ctx: KeyContext): KeyIntent {
+  const mac = ctx.mac ?? IS_MAC;
+  /**
+   * Tells whether the key is the palette shortcut with this id.
+   */
+  const isKey = (id: PaletteKeyId): boolean => chordMatches(e, ctx.paletteKeys[id], mac);
+  if (e.isComposing) return { kind: "composing" };
+  if (isKey("menu") && ctx.live) return { kind: "toggle-menu" };
+  if (ctx.menuOpen && isKey("rows") && ctx.live) return { kind: "menu-rows" };
+  const results = ctx.view === "results";
+  const ctrlOnly = e.ctrlKey && !e.metaKey && !e.altKey;
+  const command = commandForKey(e, ctx);
+  if (command) return { kind: "jump", command };
+  if (isKey("favorite") && ctx.live) return { kind: "favorite" };
+  if (isKey("keys") && ctx.live) return { kind: "keys" };
+  const sheet = ctx.sheet ? sheetIntent(e, ctx.paletteKeys.actions, mac) : null;
+  if (sheet) return sheet;
+  if (isKey("rows") && ctx.live) return { kind: "rows" };
+  if (isKey("actions") && ctx.live) return { kind: "actions" };
+  const arrow = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;
+  if (arrow && e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey && ctx.multiSelect && results) return { kind: "pick-move", direction: arrow };
+  if (e.key === "ArrowDown" || (ctrlOnly && keyMatches(e, { char: "n", code: "KeyN" }))) return { kind: "move", direction: 1 };
+  if ((e.key === "PageDown" || e.key === "PageUp") && !e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey) return { kind: "page", direction: e.key === "PageDown" ? 1 : -1 };
+  if (e.key === "ArrowUp" || (ctrlOnly && keyMatches(e, { char: "p", code: "KeyP" }))) return { kind: "move", direction: -1 };
+  const side = e.key === "ArrowRight" ? "right" : e.key === "ArrowLeft" ? "left" : null;
+  if (side && e.altKey && !e.metaKey && !e.ctrlKey && !e.shiftKey && results && ctx.hasStacks) return { kind: "all-stacks", open: side === "right" };
+  if (side === "right" && results && ctx.item?.stack && ctx.caretAtEnd && !e.shiftKey) return { kind: "stack", open: true };
+  if (side === "left" && results && (ctx.item?.stack || ctx.item?.inStack) && ctx.caretAtStart && !e.shiftKey) return { kind: "stack", open: false };
+  if (e.key === "Tab" && !e.shiftKey && ctx.view === "commands") return { kind: "complete" };
+  if (e.key === "Enter") return { kind: "enter" };
+  if (e.key === "Escape") return { kind: "back" };
+  return { kind: "none" };
+}
+
+/**
+ * Finds the command whose own shortcut was pressed, in the results or
+ * command list (not while a menu, prompt or confirmation is open).
+ */
+function commandForKey(e: KeyboardEvent, ctx: KeyContext): CommandInfo | undefined {
+  if (ctx.view !== "results" && ctx.view !== "commands") return undefined;
+  const pressed = shortcutFromEvent(e);
+  return pressed ? ctx.commands.find((c) => c.shortcut === pressed) : undefined;
+}
