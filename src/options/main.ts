@@ -4,7 +4,9 @@ import "./editor.css";
 import "./flow.css";
 import { createPalette, resultHints, type PaletteHandle } from "../ui/palette";
 import { faviconUrl } from "../shared/favicon";
-import { appearanceDefaults, loadSettings, saveSettings, watchSettings, type Settings } from "../shared/settings";
+import { APPEARANCE_KEYS, DEFAULT_SETTINGS, appearanceDefaults, loadSettings, saveSettings, watchSettings, type Settings } from "../shared/settings";
+import { formatChord } from "../shared/palette-keys";
+import { IS_MAC } from "../shared/platform";
 import type { ResultItem, SearchResponse } from "../shared/types";
 import { initCommands } from "./commands";
 import { initKeyboard } from "./keyboard";
@@ -48,7 +50,9 @@ function applyPageTheme(settings: Settings): void {
 }
 
 /**
- * Checks the radio buttons and switches that match the given settings.
+ * Checks the radio buttons and switches that match the given settings,
+ * shows Reset to defaults only when an Appearance setting differs from its
+ * default, and writes the current row style key in the Show info note.
  */
 function syncControls(settings: Settings): void {
   for (const group of document.querySelectorAll<HTMLElement>("[role=radiogroup][data-setting]")) {
@@ -68,6 +72,10 @@ function syncControls(settings: Settings): void {
     if (shown) shown.textContent = `${settings[input.dataset.setting as keyof Settings]}%`;
   }
   for (const node of document.querySelectorAll(".cmd-sym")) node.textContent = settings.commandPrefix;
+  const reset = document.getElementById("reset-appearance");
+  if (reset) reset.hidden = APPEARANCE_KEYS.every((key) => settings[key] === DEFAULT_SETTINGS[key]);
+  const rowsKey = document.getElementById("rows-key");
+  if (rowsKey) rowsKey.textContent = formatChord(settings.paletteKeys.rows, IS_MAC);
   const note = document.getElementById("open-mode-note");
   if (note) {
     const [, primary, shift] = resultHints(settings.openMode);

@@ -12,14 +12,17 @@ Open the settings from the gear menu at the bottom right of the palette (or `⌘
 
 - **Theme:** System, Light or Dark.
 - **Accent colour:** Konkord (the default: the logo's coral, with warm brown dark mode and cream light mode), blue, purple, pink, orange or green, each with its own tinted background, or graphite for neutral grey.
+- **Width:** small, normal or wide palette. Long folder paths on the right wrap onto two lines and drop the leading "Bookmarks bar" when they still do not fit.
+
+Click **More appearance** for the rest:
+
 - **Density:** comfortable or compact rows.
 - **Group headers:** whether headers such as the days in `/history` and the windows in `/tabs` sit on the left (the default) or in the middle. They stay at the top while you scroll their rows.
-- **Width:** small, normal or wide palette. Long folder paths on the right wrap onto two lines and drop the leading "Bookmarks bar" when they still do not fit.
 - **Blur page:** blurs the page behind the palette. On by default.
 - **Dim page:** how dark the page behind the palette gets, 60% by default. Light mode dims three quarters as much.
 - **Transparency:** how much of the page shows through the palette, from 0% (solid) to 60%. 15% by default.
 
-The preview at the top shows the palette over a sample page with your choices. **Reset to defaults** at the bottom puts every Appearance setting back, after asking.
+The preview at the top shows the palette over a sample page with your choices. Once you change an Appearance setting, **Reset to defaults** appears next to the Appearance heading; it puts them all back, after asking.
 
 ## Results
 

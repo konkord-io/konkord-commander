@@ -40,8 +40,16 @@
 
       <div class="opt-panel" role="tabpanel" id="panel-appearance" aria-labelledby="tab-appearance">
 
+      <section class="opt-group" aria-labelledby="preview-h">
+        <h2 id="preview-h">Preview</h2>
+        <div class="opt-preview" id="preview"></div>
+      </section>
+
       <section class="opt-group" aria-labelledby="appearance-h">
-        <h2 id="appearance-h">Appearance</h2>
+        <div class="opt-group-head">
+          <h2 id="appearance-h">Appearance</h2>
+          <button type="button" class="opt-link" id="reset-appearance" hidden>Reset to defaults</button>
+        </div>
         <div class="opt-card">
           <div class="opt-row">
             <span class="opt-label" id="theme-l">Theme</span>
@@ -64,20 +72,6 @@
             </div>
           </div>
           <div class="opt-row">
-            <span class="opt-label" id="density-l">Density</span>
-            <div class="opt-segmented" role="radiogroup" aria-labelledby="density-l" data-setting="density">
-              <label><input type="radio" name="density" value="comfortable" />Comfortable</label>
-              <label><input type="radio" name="density" value="compact" />Compact</label>
-            </div>
-          </div>
-          <div class="opt-row">
-            <span class="opt-label" id="header-align-l">Group headers</span>
-            <div class="opt-segmented" role="radiogroup" aria-labelledby="header-align-l" data-setting="headerAlign">
-              <label><input type="radio" name="headerAlign" value="left" />Left</label>
-              <label><input type="radio" name="headerAlign" value="center" />Centered</label>
-            </div>
-          </div>
-          <div class="opt-row">
             <span class="opt-label" id="width-l">Width</span>
             <div class="opt-segmented" role="radiogroup" aria-labelledby="width-l" data-setting="width">
               <label><input type="radio" name="width" value="small" />Small</label>
@@ -85,40 +79,53 @@
               <label><input type="radio" name="width" value="wide" />Wide</label>
             </div>
           </div>
-          <label class="opt-row">
-            <span class="opt-text">
-              <span class="opt-label">Blur page</span>
-              <span class="opt-note">Softens the page behind the palette.</span>
-            </span>
-            <input type="checkbox" role="switch" class="opt-switch" data-setting="blurPage" />
-          </label>
-          <div class="opt-row">
-            <span class="opt-text">
-              <label class="opt-label" for="dim-page">Dim page</label>
-              <span class="opt-note">How dark the page behind the palette gets. Light mode dims a little less.</span>
-            </span>
-            <span class="opt-range">
-              <input type="range" id="dim-page" min="0" max="90" step="5" data-setting="dimPage" />
-              <output id="dim-page-value" for="dim-page"></output>
-            </span>
-          </div>
-          <div class="opt-row">
-            <span class="opt-text">
-              <label class="opt-label" for="transparency">Transparency</label>
-              <span class="opt-note">How much of the page shows through the palette. 0% is solid.</span>
-            </span>
-            <span class="opt-range">
-              <input type="range" id="transparency" min="0" max="60" step="5" data-setting="transparency" />
-              <output id="transparency-value" for="transparency"></output>
-            </span>
-          </div>
-          <div class="opt-row">
-            <span class="opt-text">
-              <span class="opt-label">Reset appearance</span>
-              <span class="opt-note">Puts theme, colour, density, group headers, width, blur, dimming and transparency back to their defaults.</span>
-            </span>
-            <button type="button" class="opt-button" id="reset-appearance">Reset to defaults</button>
-          </div>
+          <details class="opt-more opt-fold" id="appearance-more">
+            <summary>
+              <span class="opt-label">More appearance</span>
+              <span class="opt-note opt-fold-sum">Density, group headers, blur, dimming, transparency</span>
+            </summary>
+            <div class="opt-row">
+              <span class="opt-label" id="density-l">Density</span>
+              <div class="opt-segmented" role="radiogroup" aria-labelledby="density-l" data-setting="density">
+                <label><input type="radio" name="density" value="comfortable" />Comfortable</label>
+                <label><input type="radio" name="density" value="compact" />Compact</label>
+              </div>
+            </div>
+            <div class="opt-row">
+              <span class="opt-label" id="header-align-l">Group headers</span>
+              <div class="opt-segmented" role="radiogroup" aria-labelledby="header-align-l" data-setting="headerAlign">
+                <label><input type="radio" name="headerAlign" value="left" />Left</label>
+                <label><input type="radio" name="headerAlign" value="center" />Centered</label>
+              </div>
+            </div>
+            <label class="opt-row">
+              <span class="opt-text">
+                <span class="opt-label">Blur page</span>
+                <span class="opt-note">Softens the page behind the palette.</span>
+              </span>
+              <input type="checkbox" role="switch" class="opt-switch" data-setting="blurPage" />
+            </label>
+            <div class="opt-row">
+              <span class="opt-text">
+                <label class="opt-label" for="dim-page">Dim page</label>
+                <span class="opt-note">How dark the page behind the palette gets. Light mode dims a little less.</span>
+              </span>
+              <span class="opt-range">
+                <input type="range" id="dim-page" min="0" max="90" step="5" data-setting="dimPage" />
+                <output id="dim-page-value" for="dim-page"></output>
+              </span>
+            </div>
+            <div class="opt-row">
+              <span class="opt-text">
+                <label class="opt-label" for="transparency">Transparency</label>
+                <span class="opt-note">How much of the page shows through the palette. 0% is solid.</span>
+              </span>
+              <span class="opt-range">
+                <input type="range" id="transparency" min="0" max="60" step="5" data-setting="transparency" />
+                <output id="transparency-value" for="transparency"></output>
+              </span>
+            </div>
+          </details>
         </div>
       </section>
 
@@ -146,17 +153,13 @@
           <label class="opt-row">
             <span class="opt-text">
               <span class="opt-label">Show info</span>
-              <span class="opt-note">Right side: folder, window, time, Private… Press ⌘. (Ctrl+.) in the palette to cycle both.</span>
+              <span class="opt-note">Right side: folder, window, time, Private… <span id="rows-key">⌘U</span> in the palette cycles both.</span>
             </span>
             <input type="checkbox" role="switch" class="opt-switch" data-setting="showFolder" />
           </label>
         </div>
       </section>
 
-      <section class="opt-group" aria-labelledby="preview-h">
-        <h2 id="preview-h">Preview</h2>
-        <div class="opt-preview" id="preview"></div>
-      </section>
       </div>
 
       <div class="opt-panel" role="tabpanel" id="panel-commands" aria-labelledby="tab-commands" hidden>

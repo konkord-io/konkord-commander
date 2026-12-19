@@ -90,7 +90,7 @@
 }
 
 .bp-preview {
-  padding: 64px 56px;
+  padding: 36px 56px;
   background: var(--bp-scrim);
   -webkit-backdrop-filter: blur(4px);
   backdrop-filter: blur(4px);
