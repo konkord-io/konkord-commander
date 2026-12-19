@@ -147,6 +147,10 @@ export interface RunActionResponse {
   message?: string;
 }
 
+export interface WhatsNewResponse {
+  version: string | null;
+}
+
 export interface ActionsResponse {
   actions: ActionDef[];
 }
@@ -158,4 +162,5 @@ export type RequestMessage =
   | { type: "actions"; item: ResultItem; ctx?: OpenContext }
   | { type: "runAction"; item: ResultItem; actionId: string; value?: string; mode?: OpenMode; ctx?: OpenContext }
   | { type: "clearRepoCache"; commandId?: string }
-  | { type: "commands" };
+  | { type: "commands" }
+  | { type: "whatsNew" };

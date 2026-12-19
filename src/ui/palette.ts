@@ -31,6 +31,7 @@ export interface PaletteHost {
   actions?(item: ResultItem): Promise<ActionDef[]>;
   runAction?(item: ResultItem, actionId: string, value?: string, mode?: OpenMode): Promise<string | void>;
   commands?(): Promise<CommandInfo[]>;
+  whatsNew?(): Promise<string | null>;
 }
 
 export interface PaletteHandle {
@@ -584,6 +585,18 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     settingsLabel: () => (settingsTab === "history" ? "History settings" : "Settings"),
   });
   footer.append(menu.button);
+  if (live && host.whatsNew) {
+    void host.whatsNew().then((version) => {
+      if (!version || closed) return;
+      const news = el("button", "bp-news");
+      news.type = "button";
+      news.append(el("span", "bp-news-dot"), `Updated to ${version} · What's new`);
+      news.title = "Open the changelog";
+      news.addEventListener("mousedown", (e) => e.preventDefault());
+      news.addEventListener("click", () => void openLink("changelog"));
+      footer.insertBefore(news, menu.button);
+    });
+  }
 
   const formHost = el("div", "bp-form-host");
   formHost.hidden = true;

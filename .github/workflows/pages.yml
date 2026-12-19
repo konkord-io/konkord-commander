@@ -3,7 +3,7 @@ name: Website
 on:
   push:
     branches: [main]
-    paths: ['website/**', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', '.github/workflows/pages.yml']
+    paths: ['website/**', 'CHANGELOG.md', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', '.github/workflows/pages.yml']
   workflow_dispatch:
 
 permissions:

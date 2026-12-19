@@ -11,7 +11,7 @@ export const LICENSE_URL = `${REPO_URL}/blob/main/LICENSE`;
 const COPYRIGHT = "Copyright © 2026 Konkord Commander contributors";
 
 export const MANUAL_URL = "https://commander.konkord.io/docs";
-export const CHANGELOG_URL = `${REPO_URL}/releases`;
+export const CHANGELOG_URL = "https://commander.konkord.io/changelog";
 export const FEEDBACK_URL = `${REPO_URL}/discussions`;
 
 const LINKS: { id: string; title: string; subtitle: string; url: string }[] = [

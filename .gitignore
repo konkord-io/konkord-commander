@@ -6,3 +6,4 @@ release/
 .claude/worktrees/
 website/build/
 website/.docusaurus/
+website/src/pages/changelog.md

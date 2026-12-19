@@ -1,4 +1,4 @@
-import type { ActionsResponse, CommandsResponse, OpenContext, RequestMessage, RunActionResponse, SearchResponse } from "../shared/types";
+import type { ActionsResponse, CommandsResponse, OpenContext, RequestMessage, RunActionResponse, SearchResponse, WhatsNewResponse } from "../shared/types";
 import { CLOSE_OVERLAY, QUERY_KEY } from "../shared/messaging";
 import { readKey } from "../shared/storage";
 import { loadSettings, PALETTE_WIDTH_PX } from "../shared/settings";
@@ -12,6 +12,7 @@ import { watchBookmarks } from "./providers/bookmarks";
 import { warmHistory, watchHistory } from "./providers/history";
 import { getProvider, listCommands, queryForCommand, resolveQuery } from "./providers/index";
 import { openOptionsPage } from "./options-page";
+import { takeUpdateNotice, watchUpdates } from "./updates";
 
 const RESULT_LIMIT = 50;
 const MAX_RESULT_LIMIT = 20000;
@@ -143,7 +144,7 @@ async function lockLocalStorage(): Promise<void> {
 async function handleMessage(
   msg: RequestMessage,
   sender: chrome.runtime.MessageSender,
-): Promise<SearchResponse | ActionsResponse | CommandsResponse | RunActionResponse> {
+): Promise<SearchResponse | ActionsResponse | CommandsResponse | RunActionResponse | WhatsNewResponse> {
   const ctx: OpenContext = ("ctx" in msg && msg.ctx) || { tabId: sender.tab?.id };
   if (msg.type === "openOptions") {
     await openOptionsPage(msg.tab);
@@ -155,6 +156,9 @@ async function handleMessage(
   }
   if (msg.type === "commands") {
     return { commands: await listCommands() };
+  }
+  if (msg.type === "whatsNew") {
+    return { version: await takeUpdateNotice() };
   }
   if (msg.type === "actions") {
     const provider = await getProvider(msg.item.providerId);
@@ -212,6 +216,7 @@ async function handleMessage(
 }
 
 void lockLocalStorage();
+watchUpdates();
 watchBookmarks();
 watchHistory();
 if (__KONKORD_RELOAD_PORT__ != null) startDevReload(__KONKORD_RELOAD_PORT__);

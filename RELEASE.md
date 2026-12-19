@@ -49,19 +49,20 @@ The API cannot create the store item, so this only works once the first version 
 
 ```sh
 git checkout main && git pull
-# raise "version" in package.json and public/manifest.json (same number, higher than the store's)
-pnpm install && pnpm typecheck && pnpm test
-pnpm package            # → release/konkord-commander-<version>.zip
+pnpm release 1.1.0      # raises the version in package.json and the manifest, drafts CHANGELOG.md
 ```
 
-1. In a test Chrome profile, **Load unpacked** `release/build` and try the palette, `/tabs`, `/history`, a GitHub command and the settings page.
-2. Commit and tag; the tag must be `v` plus the manifest version:
+1. Edit the new section in `CHANGELOG.md` for users: keep what someone using the extension would notice, group it under **Added**, **Changed** and **Fixed**, and remove the draft line. The draft lists every commit subject since the last tag as a starting point.
+2. In a test Chrome profile, run `pnpm package`, **Load unpacked** `release/build` and try the palette, `/tabs`, `/history`, a GitHub command and the settings page.
+3. Commit, tag and push:
 
    ```sh
-   git commit -am "Release 1.0.1" && git tag v1.0.1 && git push origin main v1.0.1
+   pnpm release --tag      # type check and tests, commit "Release 1.1.0", tag v1.1.0, push main and the tag
    ```
 
-3. GitHub → **Actions → Release** → the run → **Review deployments** → approve `chrome-web-store`. The run uploads the zip and submits it for review; the version goes live when Google approves it.
+4. The tag starts **Actions → Release**: it tests and packages, creates the GitHub Release with the zip and that version's changelog section as notes, and waits for you to approve `chrome-web-store` (**Review deployments**) before uploading to the store. The version goes live when Google approves it.
+
+The push to `main` also redeploys the website, so `commander.konkord.io/changelog` (the **Changelog** entry in the palette's gear menu) shows the new section. After Chrome updates the extension, the palette shows **Updated to 1.1.0 · What's new** once, linking there.
 
 Without the automation, upload `release/konkord-commander-<version>.zip` in the dashboard instead: item → **Package** → **Upload new package** → **Submit for review**.
 

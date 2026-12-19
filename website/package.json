@@ -4,8 +4,8 @@
   "private": true,
   "license": "MIT",
   "scripts": {
-    "start": "docusaurus start",
-    "build": "docusaurus build",
+    "start": "node scripts/changelog-page.mjs && docusaurus start",
+    "build": "node scripts/changelog-page.mjs && docusaurus build",
     "serve": "docusaurus serve",
     "clear": "docusaurus clear",
     "screenshots": "node scripts/screenshots.mjs",

@@ -1,18 +1,18 @@
 import { request } from "../shared/messaging";
-import type { ActionsResponse, CommandsResponse, OpenContext, RunActionResponse, SearchResponse } from "../shared/types";
+import type { ActionsResponse, CommandsResponse, OpenContext, RunActionResponse, SearchResponse, WhatsNewResponse } from "../shared/types";
 import css from "./palette.css?inline";
 import type { PaletteHost } from "./palette";
 
 /**
  * Builds the palette host functions that talk to the background service
- * worker: search, open, the ⌘K actions, the "/" command list and opening
- * Settings. The overlay and the fallback window differ only in the context
+ * worker: search, open, the ⌘K actions, the "/" command list, opening
+ * Settings and the one-time note after an update. The overlay and the fallback window differ only in the context
  * they pass (the originating tab) and in what happens after a result opens,
  * so both build on this instead of repeating the request wiring.
  */
 export function backgroundHost(
   ctx?: OpenContext,
-): Required<Pick<PaletteHost, "search" | "open" | "actions" | "runAction" | "commands" | "openSettings">> {
+): Required<Pick<PaletteHost, "search" | "open" | "actions" | "runAction" | "commands" | "openSettings" | "whatsNew">> {
   return {
     search: (query, seq, limit) => request<SearchResponse>({ type: "search", query, seq, limit, ctx }),
     open: async (item, mode) => {
@@ -23,6 +23,7 @@ export function backgroundHost(
       (await request<RunActionResponse>({ type: "runAction", item, actionId, value, mode, ctx })).message,
     commands: async () => (await request<CommandsResponse>({ type: "commands" })).commands,
     openSettings: (tab) => void request({ type: "openOptions", tab }),
+    whatsNew: async () => (await request<WhatsNewResponse>({ type: "whatsNew" })).version,
   };
 }
 
