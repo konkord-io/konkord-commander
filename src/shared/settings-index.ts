@@ -42,6 +42,7 @@ const ENTRIES: EntryInput[] = [
   { tab: "appearance", section: "Results", label: "Show info", note: "Right side: folder, window, time, Private… cycles both." },
   { tab: "palette", section: "Before you type", label: "Favorites", note: "How many favorites show before you type. The rest are behind “All favorites”." },
   { tab: "palette", section: "Before you type", label: "Recents", note: "How many recently opened pages show before you type. The rest are behind “All recents”." },
+  { tab: "palette", section: "Before you type", label: "Recents in /tabs", note: "Lists the tabs you switched to, in any window, as a Recents group in /tabs. Off also stops noting tab switches." },
   { tab: "commands", section: "Command prefix", label: "Commands start with", note: "Type /history, or / alone to list them all." },
   { tab: "history", section: "Results", label: "Sort matches by", note: "Habit, best match, address or newest" },
   { tab: "history", section: "Results", label: "Fold stacks", note: "Always, over 3 pages or never" },

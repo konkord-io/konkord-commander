@@ -140,7 +140,7 @@ export interface Provider {
   actions?(item: ResultItem, ctx: OpenContext): Promise<ActionDef[]>;
   runAction?(item: ResultItem, actionId: string, value: string | undefined, mode: OpenMode | undefined, ctx: OpenContext): Promise<string | void>;
   favorites?(favorites: Favorite[], limit: number, ctx: OpenContext): Promise<ResultItem[]>;
-  recents?(limit: number, ctx: OpenContext): Promise<ResultItem[]>;
+  recents?(limit: number, ctx: OpenContext): Promise<ResultItem[] | undefined>;
   listNoun?: string;
   resultsGroup?: string;
   topLabel?: string;

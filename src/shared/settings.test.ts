@@ -11,7 +11,7 @@ describe("normalizeSettings", () => {
   });
 
   it("keeps valid values", () => {
-    const s = { theme: "dark", accent: "green", density: "compact", headerAlign: "center", width: "wide", showUrl: false, showFolder: false, openMode: "current", blurPage: false, dimPage: 30, glow: 80, transparency: 40, historyExcludes: ["pull/"], historySort: "recent", historyStacks: [{ name: "PRs", pattern: "pull/", match: "prefix" }], historyStackMode: "several", commandPrefix: ">", paletteKeys: { menu: "Mod+J", keys: "Mod+I", rows: "Mod+Alt+U", actions: "Mod+K", favorite: "Mod+Shift+S" }, favoritesShown: "all", recentsShown: "off" };
+    const s = { theme: "dark", accent: "green", density: "compact", headerAlign: "center", width: "wide", showUrl: false, showFolder: false, openMode: "current", blurPage: false, dimPage: 30, glow: 80, transparency: 40, historyExcludes: ["pull/"], historySort: "recent", historyStacks: [{ name: "PRs", pattern: "pull/", match: "prefix" }], historyStackMode: "several", commandPrefix: ">", paletteKeys: { menu: "Mod+J", keys: "Mod+I", rows: "Mod+Alt+U", actions: "Mod+K", favorite: "Mod+Shift+S" }, favoritesShown: "all", recentsShown: "off", recentTabs: false };
     expect(normalizeSettings(s)).toEqual(s);
   });
 
@@ -35,6 +35,12 @@ describe("normalizeSettings", () => {
     expect(normalizeSettings({ favoritesShown: "10", recentsShown: "3" })).toMatchObject({ favoritesShown: "10", recentsShown: "3" });
     expect(normalizeSettings({ favoritesShown: 10, recentsShown: "20" })).toMatchObject({ favoritesShown: "5", recentsShown: "5" });
     expect(normalizeSettings({ favoritesShown: "Off" }).favoritesShown).toBe("5");
+  });
+
+  it("notes recent tabs by default and keeps only a real on/off value", () => {
+    expect(DEFAULT_SETTINGS.recentTabs).toBe(true);
+    expect(normalizeSettings({ recentTabs: false }).recentTabs).toBe(false);
+    expect(normalizeSettings({ recentTabs: "no" }).recentTabs).toBe(true);
   });
 
   it("turns a shown count into a row limit", () => {

@@ -1,4 +1,6 @@
-import { quantity } from "../../shared/text";
+import { quantity, timeAgo } from "../../shared/text";
+import { loadSettings } from "../../shared/settings";
+import { loadTabSwitches } from "../recent-tabs";
 import { BUILTIN_ID, type BuiltinType } from "../../shared/commands";
 import { urlOfFavoriteKey, type Favorite } from "../../shared/favorites";
 import { rankByFields, splitTerms, TITLE_WEIGHT, URL_WEIGHT } from "../../shared/fuzzy";
@@ -194,6 +196,29 @@ async function favorites(favs: Favorite[], limit: number, ctx: OpenContext): Pro
 }
 
 /**
+ * Lists the tabs you switched to, in any window, newest first, for the
+ * Recents group and All recents: each names its window and how long ago,
+ * such as "This window · 2 min ago". The tab you are on is left out, as
+ * are tabs that have closed. Undefined when Recents in /tabs is off.
+ */
+async function recents(limit: number, ctx: OpenContext): Promise<ResultItem[] | undefined> {
+  if (!(await loadSettings()).recentTabs) return undefined;
+  const [switches, tabs, currentId] = await Promise.all([loadTabSwitches(), chrome.tabs.query({ windowType: "normal" }), currentWindowId(ctx)]);
+  const windows = labelWindows(tabs, currentId);
+  const currentTab = tabs.find((t) => t.windowId === currentId && t.active)?.id;
+  const byId = new Map(tabs.map((t) => [t.id, t]));
+  const rows: ResultItem[] = [];
+  for (const { tabId, at } of switches) {
+    const tab = byId.get(tabId);
+    if (!tab || tab.id === currentTab) continue;
+    const where = windows.get(tab.windowId)?.name;
+    rows.push(toItem(tab, [where, timeAgo(at)].filter(Boolean).join(" · "), undefined));
+    if (rows.length >= limit) break;
+  }
+  return rows;
+}
+
+/**
  * Switches to a tab and brings its window to the front.
  */
 async function focusTab(tabId: number): Promise<void> {
@@ -216,6 +241,7 @@ export const tabsProvider: Provider = {
   resultsGroup: "Tabs",
   search,
   favorites,
+  recents,
 
   /**
    * Switches to the chosen tab; the open-mode keys do not apply to tabs.

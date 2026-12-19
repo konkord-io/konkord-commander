@@ -53,6 +53,7 @@ export interface Settings {
   paletteKeys: PaletteKeys;
   favoritesShown: ShownCount;
   recentsShown: ShownCount;
+  recentTabs: boolean;
 }
 
 export const APPEARANCE_KEYS = ["theme", "accent", "density", "headerAlign", "width", "blurPage", "dimPage", "glow", "transparency"] as const;
@@ -110,6 +111,7 @@ export const DEFAULT_SETTINGS: Settings = {
   paletteKeys: DEFAULT_PALETTE_KEYS,
   favoritesShown: "5",
   recentsShown: "5",
+  recentTabs: true,
 };
 
 /**
@@ -194,6 +196,7 @@ export function normalizeSettings(raw: unknown): Settings {
     paletteKeys: normalizePaletteKeys(r.paletteKeys),
     favoritesShown: oneOf(r.favoritesShown, SHOWN_COUNTS, DEFAULT_SETTINGS.favoritesShown),
     recentsShown: oneOf(r.recentsShown, SHOWN_COUNTS, DEFAULT_SETTINGS.recentsShown),
+    recentTabs: typeof r.recentTabs === "boolean" ? r.recentTabs : DEFAULT_SETTINGS.recentTabs,
   };
 }
 

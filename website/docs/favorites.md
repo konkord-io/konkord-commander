@@ -10,7 +10,7 @@ Favorites get a small star on their icon. Pages are favorites by URL, so a favor
 
 ## Before you type
 
-The bookmark search, bookmark folder commands such as `/w`, `/tabs`, GitHub commands and custom sources list favorites under **Favorites**, after their Actions and before **Recents**:
+The bookmark search, bookmark folder commands such as `/w`, `/tabs`, GitHub commands and custom sources list favorites under **Favorites**, after their Actions and before **Recents** (`/tabs` has Recents too, of the tabs you switched to):
 
 - The bookmark search lists every page you starred, bookmarked or not, so a starred tab is still there after you close it. Repos and custom source results stay in their own command.
 - A bookmark folder command lists its own bookmarks that are favorites.

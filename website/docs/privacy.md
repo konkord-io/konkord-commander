@@ -11,6 +11,7 @@ Konkord Commander has no account, no server of its own and no analytics. Nothing
 - **Bookmarks, tabs and history** are read only in your browser, to search and open them.
 - **Settings, `/` commands and favorites** (page URLs, repo names, and the title, subtitle and address of results you starred in a custom source) sync with your own Chrome profile.
 - **Recents** (the bookmarks, repos and custom source results you opened through Konkord Commander) stay on this computer. For a custom source result that includes its title, subtitle and address.
+- **Tab switches** (which tabs you switched to, and when) are noted on this computer only while **Recents in /tabs** is on, to list them in `/tabs`. They are kept for the browser session only, up to 50, forgotten when a tab closes, and erased when you turn the setting off.
 - **GitHub tokens** stay on this computer and are sent only to GitHub's API.
 - **Custom source commands** send what you type in them, with the token you gave, only to the server you configured.
 - **Exported settings files** include tokens only if you choose to.

@@ -8,6 +8,7 @@ import { clearRepoCache } from "./github/repos";
 import { CHROME_COMMANDS } from "../shared/chrome-commands";
 import { startDevReload } from "./dev-reload";
 import { actionsWithFavorite, bulkActionsFor, FAVORITE_ACTION_ID, markNoActions, moveFavorite, MOVE_FAVORITE_ACTION_ID, runBulkActionFor, searchWithFavorites, toggleFavorite } from "./favorites";
+import { watchRecentTabs } from "./recent-tabs";
 import { watchBookmarks } from "./providers/bookmarks";
 import { warmHistory, watchHistory } from "./providers/history";
 import { getProvider, listCommands, queryForCommand, resolveQuery } from "./providers/index";
@@ -228,6 +229,7 @@ void lockLocalStorage();
 watchUpdates();
 watchBookmarks();
 watchHistory();
+watchRecentTabs();
 if (__KONKORD_RELOAD_PORT__ != null) startDevReload(__KONKORD_RELOAD_PORT__);
 
 chrome.commands.onCommand.addListener((command, tab) => {
