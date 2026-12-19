@@ -24,6 +24,10 @@ How many favorites and recents show is set in [Settings → Palette](settings.md
 
 Below them come your bookmarks as Chrome's bookmarks bar shows them: its folders, then its bookmarks, then **Other bookmarks** (and **Mobile bookmarks**) when it holds anything.
 
+## Group headers and their counts
+
+Every group header, such as **Favorites**, **Today** or **This window**, ends with a small round badge that says how many rows the group holds; a stack or a tab group counts as the pages or tabs inside it. The **Actions** header has no badge. A group that shows only part of its rows, such as five of seven favorites, counts all of them. When more rows load as you scroll, as in [`/history`](commands.md#history) or a long list of results, the badge shows how many are loaded so far with a plus, such as **50+**, and changes to the exact number once the end is reached.
+
 ## Folders
 
 A folder row has a folder icon, says how many bookmarks and folders it holds, and ends with `›`. `↵`, or `→` with the cursor at the end of the search text, enters it: the folder's name becomes a chip in the search field, and the list shows what the folder holds, folders first, then bookmarks, in Chrome's order. Folders inside folders work the same, at any depth, and each level adds a chip. In a folder command such as `/w`, the chips come after the command: `/w` **Acme Platform** `›`.

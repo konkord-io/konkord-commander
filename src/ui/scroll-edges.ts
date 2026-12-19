@@ -98,7 +98,7 @@ export function watchScrollEdges(list: HTMLElement, headerSelector: string, boxS
     const at = stuck.getBoundingClientRect();
     const origin = parent.getBoundingClientRect();
     float.className = `${stuck.className} bp-group-float`;
-    float.textContent = stuck.textContent;
+    float.replaceChildren(...Array.from(stuck.childNodes, (node) => node.cloneNode(true)));
     float.style.paddingTop = getComputedStyle(stuck).paddingTop;
     float.style.top = `${at.top - origin.top}px`;
     float.style.left = `${box.left - origin.left}px`;

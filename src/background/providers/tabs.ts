@@ -40,14 +40,12 @@ function byLastUsed(a: chrome.tabs.Tab, b: chrome.tabs.Tab): number {
 /**
  * Names the windows for group headers: the current window first as
  * "This window", the others as "Window 2", "Window 3", … in order of their
- * most recently used tab. Each label carries its tab count.
+ * most recently used tab. The palette counts the tabs under each header.
  */
 export function labelWindows(tabs: chrome.tabs.Tab[], currentId: number | undefined): Map<number, TabWindow> {
   const latest = new Map<number, number>();
-  const counts = new Map<number, number>();
   for (const t of tabs) {
     latest.set(t.windowId, Math.max(latest.get(t.windowId) ?? 0, t.lastAccessed ?? 0));
-    counts.set(t.windowId, (counts.get(t.windowId) ?? 0) + 1);
   }
   const ids = [...latest.keys()].sort((a, b) => {
     if (a === currentId) return -1;
@@ -57,10 +55,9 @@ export function labelWindows(tabs: chrome.tabs.Tab[], currentId: number | undefi
   const out = new Map<number, TabWindow>();
   let n = 1;
   for (const id of ids) {
-    const count = counts.get(id) ?? 0;
     const current = id === currentId;
     const name = current ? "This window" : `Window ${++n}`;
-    out.set(id, { id, current, name, label: `${name} · ${quantity(count, "tab")}` });
+    out.set(id, { id, current, name, label: name });
   }
   return out;
 }

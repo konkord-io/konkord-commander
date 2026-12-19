@@ -19,7 +19,7 @@ The sidebar on the left lists the pages: **General** holds Appearance, Palette, 
 Click **More appearance** for the rest:
 
 - **Density:** comfortable or compact rows.
-- **Group headers:** whether headers such as the days in `/history` and the windows in `/tabs` sit on the left (the default) or in the middle. They stay at the top while you scroll their rows.
+- **Group headers:** whether headers such as the days in `/history` and the windows in `/tabs` sit on the left (the default) or in the middle, with their count badge next to them. They stay at the top while you scroll their rows.
 - **Blur page:** blurs the page behind the palette. On by default.
 - **Dim page:** how dark the page behind the palette gets, 70% by default. Light mode dims a little less.
 - **Glow:** a soft light in your accent colour behind the palette, and on the settings page, from 0% (none) to 100%. 30% by default.

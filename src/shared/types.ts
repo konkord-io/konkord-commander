@@ -19,6 +19,7 @@ export interface ResultItem {
   detailMatches: number[];
   detailTrim?: number;
   group?: string;
+  groupTotal?: number;
   actionId?: string;
   lineIcon?: ActionIcon;
   favoriteKey?: string;

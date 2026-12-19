@@ -12,6 +12,7 @@ import { ACTION_ICONS, iconForAction, type ActionIcon } from "../shared/action-i
 import { type PickOption, type PickRequest } from "./form-field";
 import { createExcludeForm, type ExcludeFormHandle } from "./exclude-form";
 import { createStackForm, type StackFormHandle } from "./stack-form";
+import { groupCounts } from "../shared/group-counts";
 import { watchScrollEdges } from "./scroll-edges";
 import { loadKeyboardLayout } from "./key-match";
 import { formatChord, type PaletteKeyId } from "../shared/palette-keys";
@@ -1080,7 +1081,8 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
       const item = items[i];
       if (box && item.inStack !== box.stack.id) closeBox();
       if (item.group && item.group !== group) {
-        const header = el("li", "bp-group", item.group);
+        const header = el("li", "bp-group");
+        header.append(el("span", "bp-group-name", item.group));
         header.setAttribute("role", "presentation");
         list.append(header);
       }
@@ -1097,6 +1099,29 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
       }
     }
     closeBox();
+    syncGroupCounts();
+  }
+
+  /**
+   * Puts the count badge on every group header from the rows now listed:
+   * rows in the group, or the whole size the source gave for a capped
+   * group, with a plus while the source still has more to load. The
+   * Actions header gets none.
+   */
+  function syncGroupCounts(): void {
+    const headers = list.querySelectorAll<HTMLElement>(":scope > .bp-group");
+    groupCounts(items, more).forEach((count, i) => {
+      const header = headers[i];
+      if (!header) return;
+      const badge = header.querySelector<HTMLElement>(".bp-stack-count");
+      if (count.text === null) {
+        badge?.remove();
+      } else if (badge) {
+        if (badge.textContent !== count.text) badge.textContent = count.text;
+      } else {
+        header.append(el("span", "bp-stack-count", count.text));
+      }
+    });
   }
 
   /**

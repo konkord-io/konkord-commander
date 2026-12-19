@@ -93,9 +93,9 @@ export function arrangeBeforeTyping(b: BeforeTyping): ResultItem[] {
     } else {
       const shown = all.slice(0, b.favoritesShown);
       shownFavorites = new Set(shown.map((r) => r.id));
-      out.push(...shown.map((r) => ({ ...r, favorite: true, group: FAVORITES_GROUP })));
+      out.push(...shown.map((r) => ({ ...r, favorite: true, group: FAVORITES_GROUP, groupTotal: all.length })));
       if (all.length > shown.length) {
-        out.push(listRow(b.providerId, "favorites", "All favorites", `${all.length - shown.length} more · ${all.length} in all`, FAVORITES_GROUP));
+        out.push({ ...listRow(b.providerId, "favorites", "All favorites", `${all.length - shown.length} more · ${all.length} in all`, FAVORITES_GROUP), groupTotal: all.length });
       }
     }
   }
@@ -106,9 +106,9 @@ export function arrangeBeforeTyping(b: BeforeTyping): ResultItem[] {
       lists.push(listRow(b.providerId, "recents", LIST_TITLES.recents, quantity(all.length, noun), LISTS_GROUP));
     } else if (rest.length) {
       const shown = rest.slice(0, b.recentsShown);
-      out.push(...shown.map((r) => ({ ...r, group: RECENTS_GROUP })));
+      out.push(...shown.map((r) => ({ ...r, group: RECENTS_GROUP, groupTotal: rest.length })));
       if (rest.length > shown.length) {
-        out.push(listRow(b.providerId, "recents", "All recents", `${rest.length - shown.length} more · ${all.length} in all`, RECENTS_GROUP));
+        out.push({ ...listRow(b.providerId, "recents", "All recents", `${rest.length - shown.length} more · ${all.length} in all`, RECENTS_GROUP), groupTotal: rest.length });
       }
     }
   }

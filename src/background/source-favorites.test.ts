@@ -67,15 +67,15 @@ afterEach(() => {
 });
 
 describe("/tabs before you type", () => {
-  it("shows a favorite tab in Favorites and also in its window, in tab-bar order, with the window's full count", async () => {
+  it("shows a favorite tab in Favorites and also in its window, in tab-bar order, under its window", async () => {
     tabs = [tab(11, 1, 0, "https://mail.octocat.test/", true), tab(12, 1, 1, "https://wiki.octocat.test/"), tab(13, 1, 2, "https://docs.acme.test/")];
     sync[`fav:${urlFavoriteKey("https://wiki.octocat.test/")}`] = { title: "Wiki", at: 1, order: 1 };
     const { items } = await searchWithFavorites(tabsProvider, "", 50, { tabId: 11 });
     expect(shape(items)).toEqual([
       "Favorites | wiki.octocat.test/",
-      "This window · 3 tabs | mail.octocat.test/",
-      "This window · 3 tabs | wiki.octocat.test/",
-      "This window · 3 tabs | docs.acme.test/",
+      "This window | mail.octocat.test/",
+      "This window | wiki.octocat.test/",
+      "This window | docs.acme.test/",
     ]);
   });
 });

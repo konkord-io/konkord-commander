@@ -31,7 +31,7 @@ interface BookmarksProviderOptions {
 
 const DEFAULT_PROVIDER_ID = "bookmarks";
 const PATH_WEIGHT = 0.45;
-const ACTIONS_GROUP = "Actions";
+import { ACTIONS_GROUP } from "../../shared/group-counts";
 const FOLDERS_GROUP = "Folders";
 const BOOKMARKS_GROUP = "Bookmarks";
 const ADD_CURRENT_ID = "action:add-current";

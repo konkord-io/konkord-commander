@@ -303,6 +303,14 @@
   color: var(--bp-text-3);
   list-style: none;
   user-select: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.bp-group .bp-stack-count {
+  letter-spacing: 0;
+  text-transform: none;
 }
 
 .bp-card {
@@ -340,6 +348,7 @@
 }
 
 .bp-root[data-header-align="center"] .bp-group {
+  justify-content: center;
   text-align: center;
 }
 

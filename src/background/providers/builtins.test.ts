@@ -12,8 +12,8 @@ describe("labelWindows", () => {
   it("puts the current window first and numbers the rest by latest use", () => {
     const tabs = [tab(1, 10, 100), tab(2, 20, 500), tab(3, 30, 300), tab(4, 10, 50)];
     const labels = [...labelWindows(tabs, 10).values()].map((w) => w.label);
-    expect(labels).toEqual(["This window · 2 tabs", "Window 2 · 1 tab", "Window 3 · 1 tab"]);
-    expect(labelWindows(tabs, 10).get(20)?.label).toBe("Window 2 · 1 tab");
+    expect(labels).toEqual(["This window", "Window 2", "Window 3"]);
+    expect(labelWindows(tabs, 10).get(20)?.label).toBe("Window 2");
   });
 });
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { urlFavoriteKey } from "../shared/favorites";
 import type { ResultItem } from "../shared/types";
+import { groupCounts } from "../shared/group-counts";
 import { arrangeBeforeTyping, arrangeWhileTyping, LIST_IDS, listContents, listOfFolder, listRow, matchListName, type BeforeTyping } from "./lists";
 
 /**
@@ -67,6 +68,16 @@ describe("arrangeBeforeTyping", () => {
       [LIST_IDS.recents, "Recents", "All recents"],
       ["bar1", "Bookmarks bar", "bar1"],
       ["f1", "Bookmarks bar", "f1"],
+    ]);
+  });
+
+  it("gives the capped groups their whole size for the header count", () => {
+    const counts = groupCounts(arrangeBeforeTyping(before()), false);
+    expect(counts.map((c) => [c.group, c.text])).toEqual([
+      ["Actions", null],
+      ["Favorites", "7"],
+      ["Recents", "6"],
+      ["Bookmarks bar", "2"],
     ]);
   });
 

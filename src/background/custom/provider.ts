@@ -11,8 +11,8 @@ import { openUrl } from "../open";
 import { resultItem, unknownAction } from "../providers/rows";
 import { parseDiscovery, parseSearch, sameOrigin, type SourceAction, type SourceDiscovery, type SourceItem } from "./protocol";
 
+import { ACTIONS_GROUP } from "../../shared/group-counts";
 export const SOURCE_TOKEN_OWNER = "source";
-const ACTIONS_GROUP = "Actions";
 const RESULTS_GROUP = "Results";
 const ACTION_ROW = "action:";
 const ITEM_ROW = "item:";
