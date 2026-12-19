@@ -59,7 +59,7 @@ const SHOWCASES: Showcase[] = [
     alt: "The palette in several accent colours",
     eyebrow: "Settings",
     title: "Make it yours",
-    text: "Seven accent colours with matching backgrounds, light and dark, density, width, blur, dimming and transparency. Everything syncs and applies instantly.",
+    text: "Seven accent colour pairs, each a background and a highlight colour, light and dark, density, width, blur, dimming and transparency. Everything syncs and applies instantly.",
     link: { to: "/docs/settings", label: "All settings" },
   },
 ];

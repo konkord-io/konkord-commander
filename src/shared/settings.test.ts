@@ -11,7 +11,7 @@ describe("normalizeSettings", () => {
   });
 
   it("keeps valid values", () => {
-    const s = { theme: "dark", accent: "green", density: "compact", headerAlign: "center", width: "wide", showUrl: false, showFolder: false, openMode: "current", blurPage: false, dimPage: 30, glow: 80, transparency: 40, historyExcludes: ["pull/"], historySort: "recent", historyStacks: [{ name: "PRs", pattern: "pull/", match: "prefix" }], historyStackMode: "several", commandPrefix: ">", paletteKeys: { menu: "Mod+J", keys: "Mod+I", rows: "Mod+Alt+U", actions: "Mod+K", favorite: "Mod+Shift+S" }, favoritesShown: "all", recentsShown: "off", recentTabs: false };
+    const s = { theme: "dark", accent: "nordic", density: "compact", headerAlign: "center", width: "wide", showUrl: false, showFolder: false, openMode: "current", blurPage: false, dimPage: 30, glow: 80, transparency: 40, historyExcludes: ["pull/"], historySort: "recent", historyStacks: [{ name: "PRs", pattern: "pull/", match: "prefix" }], historyStackMode: "several", commandPrefix: ">", paletteKeys: { menu: "Mod+J", keys: "Mod+I", rows: "Mod+Alt+U", actions: "Mod+K", favorite: "Mod+Shift+S" }, favoritesShown: "all", recentsShown: "off", recentTabs: false };
     expect(normalizeSettings(s)).toEqual(s);
   });
 
@@ -56,8 +56,44 @@ describe("normalizeSettings", () => {
     expect(normalizeSettings({}).commandPrefix).toBe("/");
   });
 
+  it("moves accents saved before colour pairs to the closest pair", () => {
+    const moves: Record<string, string> = {
+      konkord: "konkord",
+      blue: "ocean",
+      purple: "dusk",
+      pink: "dusk",
+      orange: "wine",
+      green: "forest",
+      graphite: "graphite",
+    };
+    for (const [saved, pair] of Object.entries(moves)) {
+      expect(normalizeSettings({ accent: saved }).accent).toBe(pair);
+    }
+  });
+
+  it("keeps every accent pair as it is", () => {
+    for (const pair of ["graphite", "konkord", "ocean", "forest", "dusk", "wine", "nordic"]) {
+      expect(normalizeSettings({ accent: pair }).accent).toBe(pair);
+    }
+  });
+
+  it("uses Graphite when the accent is missing or unknown", () => {
+    expect(DEFAULT_SETTINGS.accent).toBe("graphite");
+    expect(normalizeSettings({}).accent).toBe("graphite");
+    expect(normalizeSettings({ accent: "teal" }).accent).toBe("graphite");
+    expect(normalizeSettings({ accent: "constructor" }).accent).toBe("graphite");
+    expect(normalizeSettings({ accent: 3 }).accent).toBe("graphite");
+  });
+
+  it("turns the old Graphite theme into Dark and keeps the three themes", () => {
+    expect(normalizeSettings({ theme: "graphite" }).theme).toBe("dark");
+    expect(normalizeSettings({ theme: "light" }).theme).toBe("light");
+    expect(normalizeSettings({ theme: "dark" }).theme).toBe("dark");
+    expect(normalizeSettings({ theme: "system" }).theme).toBe("system");
+    expect(normalizeSettings({}).theme).toBe("system");
+  });
+
   it("replaces invalid or missing fields with defaults", () => {
-    expect(normalizeSettings({ theme: "graphite" }).theme).toBe("graphite");
     expect(normalizeSettings({ theme: "neon", accent: 3, showUrl: "no", openMode: "popup" })).toEqual(DEFAULT_SETTINGS);
   });
 });
@@ -79,7 +115,7 @@ describe("nextRowLayout", () => {
 describe("appearanceDefaults", () => {
   it("covers the look of the palette but not the Results settings", () => {
     const d = appearanceDefaults();
-    expect(d).toMatchObject({ theme: "system", accent: "konkord", blurPage: true, dimPage: 70, glow: 30, transparency: 15 });
+    expect(d).toMatchObject({ theme: "system", accent: "graphite", blurPage: true, dimPage: 70, glow: 30, transparency: 15 });
     expect(d).not.toHaveProperty("openMode");
     expect(d).not.toHaveProperty("showUrl");
   });

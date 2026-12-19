@@ -44,6 +44,15 @@ describe("settings file", () => {
     ]);
   });
 
+  it("moves an older file's accent and theme to the current ones", () => {
+    const old = JSON.parse(backupToJson(sample()));
+    old.settings.accent = "blue";
+    old.settings.theme = "graphite";
+    const settings = parseBackup(JSON.stringify(old)).settings;
+    expect(settings.accent).toBe("ocean");
+    expect(settings.theme).toBe("dark");
+  });
+
   it("refuses files that are not settings files or come from a newer version", () => {
     expect(() => parseBackup("{")).toThrow(/not valid JSON/);
     expect(() => parseBackup(JSON.stringify({ format: "other" }))).toThrow(/not a Konkord Commander settings file/);

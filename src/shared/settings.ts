@@ -6,8 +6,8 @@ import { COMMAND_PREFIXES, DEFAULT_COMMAND_PREFIX, type CommandPrefix } from "./
 import { syncStore } from "./storage";
 import { OPEN_MODES, type OpenMode } from "./types";
 
-const THEMES = ["system", "light", "dark", "graphite"] as const;
-const ACCENTS = ["konkord", "blue", "purple", "pink", "orange", "green", "graphite"] as const;
+const THEMES = ["system", "light", "dark"] as const;
+const ACCENTS = ["graphite", "konkord", "ocean", "forest", "dusk", "wine", "nordic"] as const;
 const DENSITIES = ["comfortable", "compact"] as const;
 const WIDTHS = ["small", "normal", "wide"] as const;
 const HEADER_ALIGNS = ["left", "center"] as const;
@@ -92,7 +92,7 @@ export const TRANSPARENCY_MAX = 60;
 
 export const DEFAULT_SETTINGS: Settings = {
   theme: "system",
-  accent: "konkord",
+  accent: "graphite",
   density: "comfortable",
   headerAlign: "left",
   width: "normal",
@@ -169,6 +169,37 @@ function oneOf<T extends string>(value: unknown, allowed: readonly T[], fallback
   return allowed.includes(value as T) ? (value as T) : fallback;
 }
 
+const OLD_ACCENTS: Record<string, Accent> = {
+  blue: "ocean",
+  purple: "dusk",
+  pink: "dusk",
+  orange: "wine",
+  green: "forest",
+};
+
+const OLD_THEMES: Record<string, Theme> = {
+  graphite: "dark",
+};
+
+/**
+ * Reads a stored accent, moving a single colour saved before accents became
+ * colour pairs to the pair closest to it, so nobody loses their choice;
+ * anything unknown or missing becomes the default, Graphite.
+ */
+function normalizeAccent(value: unknown): Accent {
+  const moved = typeof value === "string" && Object.hasOwn(OLD_ACCENTS, value) ? OLD_ACCENTS[value] : value;
+  return oneOf(moved, ACCENTS, DEFAULT_SETTINGS.accent);
+}
+
+/**
+ * Reads a stored theme, turning the short-lived Graphite theme into Dark
+ * (Graphite is an accent now), and anything unknown into the default.
+ */
+function normalizeTheme(value: unknown): Theme {
+  const moved = typeof value === "string" && Object.hasOwn(OLD_THEMES, value) ? OLD_THEMES[value] : value;
+  return oneOf(moved, THEMES, DEFAULT_SETTINGS.theme);
+}
+
 /**
  * Turns whatever is stored into a complete, valid Settings object, filling
  * missing or invalid fields from the defaults.
@@ -176,8 +207,8 @@ function oneOf<T extends string>(value: unknown, allowed: readonly T[], fallback
 export function normalizeSettings(raw: unknown): Settings {
   const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
   return {
-    theme: oneOf(r.theme, THEMES, DEFAULT_SETTINGS.theme),
-    accent: oneOf(r.accent, ACCENTS, DEFAULT_SETTINGS.accent),
+    theme: normalizeTheme(r.theme),
+    accent: normalizeAccent(r.accent),
     density: oneOf(r.density, DENSITIES, DEFAULT_SETTINGS.density),
     headerAlign: oneOf(r.headerAlign, HEADER_ALIGNS, DEFAULT_SETTINGS.headerAlign),
     width: oneOf(r.width, WIDTHS, DEFAULT_SETTINGS.width),

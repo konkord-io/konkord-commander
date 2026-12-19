@@ -48,15 +48,18 @@ function sampleItems(): ResultItem[] {
 }
 
 /**
- * Sets the options page's own light/dark/graphite appearance and colour to match
- * the theme and colour settings, so the page previews the choice too.
+ * Sets the options page's own light/dark appearance and colour pair to match
+ * the theme and accent settings, so the page previews the choice too, and
+ * names the chosen accent beside its swatches.
  */
 function applyPageTheme(settings: Settings): void {
   document.documentElement.style.colorScheme =
-    settings.theme === "system" ? "light dark" : settings.theme === "graphite" ? "dark" : settings.theme;
-  document.documentElement.dataset.theme = settings.theme;
+    settings.theme === "system" ? "light dark" : settings.theme;
   document.documentElement.dataset.accent = settings.accent;
   document.documentElement.style.setProperty("--opt-glow", String(settings.glow / 100));
+  const name = document.getElementById("accent-name");
+  const swatch = document.querySelector(`input[name="accent"][value="${settings.accent}"]`);
+  if (name && swatch) name.textContent = swatch.getAttribute("aria-label") ?? "";
 }
 
 /**

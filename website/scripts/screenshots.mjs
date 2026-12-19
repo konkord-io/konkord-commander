@@ -288,7 +288,7 @@ async function shootMarquee(ctx) {
 }
 
 /**
- * Shows the settings preview in four accent colours and lays the four
+ * Shows the settings preview in four accent pairs and lays the four
  * captures out as one 2 × 2 image.
  */
 async function shootAccents(ctx, sw) {
@@ -297,7 +297,7 @@ async function shootAccents(ctx, sw) {
   await opt.setViewportSize({ width: 900, height: 1000 });
   await opt.goto(`chrome-extension://${extId}/options.html#appearance`);
   const shots = [];
-  for (const [accent, theme] of [["konkord", "dark"], ["blue", "dark"], ["purple", "dark"], ["green", "light"]]) {
+  for (const [accent, theme] of [["graphite", "dark"], ["ocean", "dark"], ["dusk", "dark"], ["forest", "light"]]) {
     await sw.evaluate(async (s) => chrome.storage.sync.set({ settings: { ...(await chrome.storage.sync.get("settings")).settings, ...s } }), { accent, theme });
     await opt.waitForTimeout(400);
     const file = join(OUT, `_accent-${accent}.png`);

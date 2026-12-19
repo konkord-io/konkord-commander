@@ -28,14 +28,14 @@ function settingId(tab: SettingsTab, label: string): string {
 const MORE_APPEARANCE = "More appearance";
 
 const ENTRIES: EntryInput[] = [
-  { tab: "appearance", section: "Appearance", label: "Theme", note: "System (light, or graphite in dark mode), light, dark or graphite" },
-  { tab: "appearance", section: "Appearance", label: "Accent colour", note: "Konkord, blue, purple, pink, orange, green or slate" },
+  { tab: "appearance", section: "Appearance", label: "Theme", note: "System, light or dark" },
+  { tab: "appearance", section: "Appearance", label: "Accent colour", note: "Graphite, Konkord, Ocean, Forest, Dusk, Wine or Nordic: each a background colour and a highlight colour" },
   { tab: "appearance", section: "Appearance", label: "Width", note: "Small, normal or wide" },
   { tab: "appearance", section: "Appearance", fold: MORE_APPEARANCE, label: "Density", note: "Comfortable or compact" },
   { tab: "appearance", section: "Appearance", fold: MORE_APPEARANCE, label: "Group headers", note: "Left or centered" },
   { tab: "appearance", section: "Appearance", fold: MORE_APPEARANCE, label: "Blur page", note: "Softens the page behind the palette." },
   { tab: "appearance", section: "Appearance", fold: MORE_APPEARANCE, label: "Dim page", note: "How dark the page behind the palette gets. Light mode dims a little less." },
-  { tab: "appearance", section: "Appearance", fold: MORE_APPEARANCE, label: "Glow", note: "A soft light in your accent colour behind the palette and on this page. 0% is none." },
+  { tab: "appearance", section: "Appearance", fold: MORE_APPEARANCE, label: "Glow", note: "A soft light in your accent's highlight colour behind the palette and on this page. 0% is none." },
   { tab: "appearance", section: "Appearance", fold: MORE_APPEARANCE, label: "Transparency", note: "How much of the page shows through the palette. 0% is solid." },
   { tab: "appearance", section: "Results", label: "Open with ↵", note: "Same tab, new tab or new window" },
   { tab: "appearance", section: "Results", label: "Show details", note: "The line under each title: URL or description. Hidden text is still searched." },

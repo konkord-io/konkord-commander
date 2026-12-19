@@ -12,8 +12,8 @@ The sidebar on the left lists the pages: **General** holds Appearance, Palette, 
 
 ![Accent colours](/img/screens/accents.png)
 
-- **Theme:** System (the default: Light, or Graphite when your computer is in dark mode), Light, Dark or Graphite. Graphite is a neutral dark grey with a soft coral selection, like this website; the accent colour still sets the selection and highlight colour.
-- **Accent colour:** Konkord (the default: the logo's coral, with warm brown dark mode and cream light mode), blue, purple, pink, orange or green, each with its own tinted background, or slate for neutral grey.
+- **Theme:** System, Light or Dark.
+- **Accent colour:** each accent is a pair of colours. One tints the backgrounds of the palette and the settings page; the other is the highlight, for the selected row, the glow, the chosen option and the on/off switches. Graphite (the default: neutral grey with coral), Konkord (warm espresso with peach), Ocean (navy with aqua), Forest (deep green with amber), Dusk (indigo with pink), Wine (burgundy with gold) or Nordic (cool slate with mint). Each swatch shows its pair split in two, and the name of the one you picked shows beside them. Light mode uses the same pairs with pale tinted backgrounds.
 - **Width:** small, normal or wide palette. Long folder paths on the right wrap onto two lines and drop the leading "Bookmarks bar" when they still do not fit.
 
 Click **More appearance** for the rest:
@@ -22,7 +22,7 @@ Click **More appearance** for the rest:
 - **Group headers:** whether headers such as the days in `/history` and the windows in `/tabs` sit on the left (the default) or in the middle, with their count badge next to them. They stay at the top while you scroll their rows.
 - **Blur page:** blurs the page behind the palette. On by default.
 - **Dim page:** how dark the page behind the palette gets, 70% by default. Light mode dims a little less.
-- **Glow:** a soft light in your accent colour behind the palette, and on the settings page, from 0% (none) to 100%. 30% by default.
+- **Glow:** a soft light in your accent's highlight colour behind the palette, and on the settings page, from 0% (none) to 100%. 30% by default.
 - **Transparency:** how much of the page shows through the palette, from 0% (solid) to 60%. 15% by default.
 
 The preview at the top shows the palette over a sample page with your choices. Once you change an Appearance setting, **Reset to defaults** appears next to the Appearance heading; it puts them all back, after asking.
