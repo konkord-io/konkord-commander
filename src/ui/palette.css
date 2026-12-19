@@ -1231,15 +1231,13 @@
 
 .bp-gear-key {
   flex: none;
-  margin-left: auto;
   cursor: pointer;
 }
 
-.bp-gear-key + .bp-gear,
-.bp-news + .bp-gear-key {
-  margin-left: 0;
+.bp-gear + .bp-gear-key {
+  margin-left: -10px;
 }
 
-.bp-gear-key + .bp-gear {
-  margin-left: -10px;
+.bp-news + .bp-gear {
+  margin-left: 0;
 }

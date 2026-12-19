@@ -53,7 +53,7 @@ const SEPARATE_AFTER: Entry[] = ["about", "keys"];
 
 /**
  * Builds the palette's gear menu, in the manner of Raycast's: a round gear
- * button for the footer with its shortcut as a key cap beside it, and the
+ * button for the footer with its shortcut as a key cap to its right, and the
  * popup it opens above the footer's right end. The popup names the extension and its version, then lists Send
  * feedback, Manual, Changelog and About; Switch row style, a Small /
  * Normal / Wide width switch and Keyboard shortcuts; and Settings. While
