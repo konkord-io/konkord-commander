@@ -5,9 +5,10 @@
   --opt-h: 40;
   --opt-c: 1;
   --opt-bg: light-dark(oklch(0.965 calc(0.012 * var(--opt-c)) var(--opt-h)), oklch(0.17 calc(0.018 * var(--opt-c)) var(--opt-h)));
-  --opt-page-glow: light-dark(oklch(0.985 calc(0.03 * var(--opt-c)) var(--opt-h)), oklch(0.34 calc(0.045 * var(--opt-c)) var(--opt-h)));
-  --opt-page-edge: light-dark(oklch(0.9 calc(0.035 * var(--opt-c)) var(--opt-h)), oklch(0.15 calc(0.012 * var(--opt-c)) var(--opt-h)));
-  --opt-page: radial-gradient(circle at 30% 20%, var(--opt-page-glow), var(--opt-page-edge));
+  --opt-page-base: light-dark(oklch(0.97 calc(0.008 * var(--opt-c)) var(--opt-h)), oklch(0.16 calc(0.008 * var(--opt-c)) var(--opt-h)));
+  --opt-page-glow: light-dark(oklch(0.62 calc(0.17 * var(--opt-c)) var(--opt-h) / 0.16), oklch(0.55 calc(0.15 * var(--opt-c)) var(--opt-h) / 0.35));
+  --opt-page-glow-2: light-dark(oklch(0.8 calc(0.1 * var(--opt-c)) var(--opt-h) / 0.12), oklch(0.85 calc(0.09 * var(--opt-c)) var(--opt-h) / 0.12));
+  --opt-page: radial-gradient(ellipse 55% 45% at 50% 12%, var(--opt-page-glow), transparent 70%), radial-gradient(ellipse 30% 25% at 72% 48%, var(--opt-page-glow-2), transparent 70%);
   --opt-card: light-dark(#ffffff, oklch(0.215 calc(0.022 * var(--opt-c)) var(--opt-h)));
   --opt-shadow: light-dark(oklch(0.3 calc(0.05 * var(--opt-c)) var(--opt-h) / 0.14), rgba(0, 0, 0, 0.45));
   --opt-divider: light-dark(oklch(0.24 calc(0.03 * var(--opt-c)) var(--opt-h) / 0.09), oklch(0.9 calc(0.05 * var(--opt-c)) var(--opt-h) / 0.09));
@@ -42,7 +43,8 @@
 body {
   margin: 0;
   min-height: 100vh;
-  background: var(--opt-page) fixed;
+  background: var(--opt-page), var(--opt-page-base);
+  background-attachment: fixed;
   color: var(--opt-text);
   font-family: var(--opt-font);
   font-size: 13px;
