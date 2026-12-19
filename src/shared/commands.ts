@@ -8,7 +8,6 @@ export type CommandType = (typeof COMMAND_TYPES)[number];
 
 export interface BookmarksCommandOptions {
   folderIds: string[];
-  grouped?: boolean;
 }
 
 const REFRESH_INTERVALS = ["hour", "day", "week"] as const;
@@ -227,7 +226,6 @@ export function normalizeCommands(raw: unknown): CommandConfig[] {
       const b = (r.bookmarks ?? {}) as Record<string, unknown>;
       cmd.bookmarks = {
         folderIds: Array.isArray(b.folderIds) ? b.folderIds.filter((f): f is string => typeof f === "string") : [],
-        grouped: b.grouped === true,
       };
     }
     if (validateCommand(cmd, out) !== null) continue;

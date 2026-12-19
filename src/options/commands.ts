@@ -45,7 +45,7 @@ const TYPE_NAMES: Record<CommandType, string> = { github: "GitHub repos", bookma
 const TRY_WORDS: Record<CommandType, string> = { github: "porter", bookmarks: "invoice", custom: "status" };
 const MORE_LABELS: Record<CommandType, string> = {
   github: "More options: shortcut, repo list refresh, archived repos",
-  bookmarks: "More options: shortcut, one list or by folder",
+  bookmarks: "More options: shortcut",
   custom: "More options: shortcut",
 };
 const BUILTIN_SHORTCUTS: Partial<Record<BuiltinType, string>> = { tabs: CHROME_COMMANDS.tabs, history: CHROME_COMMANDS.history };
@@ -337,7 +337,7 @@ function showTypeFields(type: CommandType): void {
  * default, so the editor opens with them shown instead of hidden.
  */
 function hasExtras(cmd: CommandConfig): boolean {
-  return !!cmd.shortcut || (cmd.github?.refresh ?? DEFAULT_REFRESH) !== DEFAULT_REFRESH || !!cmd.github?.includeArchived || !!cmd.bookmarks?.grouped;
+  return !!cmd.shortcut || (cmd.github?.refresh ?? DEFAULT_REFRESH) !== DEFAULT_REFRESH || !!cmd.github?.includeArchived;
 }
 
 /**
@@ -358,8 +358,6 @@ async function openEditor(cmd: CommandConfig | null, type: CommandType): Promise
   const refresh = draft.github?.refresh ?? DEFAULT_REFRESH;
   for (const radio of form.querySelectorAll<HTMLInputElement>("input[name=refresh]")) radio.checked = radio.value === refresh;
   byId<HTMLInputElement>("cmd-archived").checked = draft.github?.includeArchived === true;
-  const layout = draft.bookmarks?.grouped ? "grouped" : "flat";
-  for (const radio of form.querySelectorAll<HTMLInputElement>("input[name=bmLayout]")) radio.checked = radio.value === layout;
   byId<HTMLInputElement>("cmd-prefix").value = draft.prefix;
   byId<HTMLInputElement>("cmd-label").value = draft.label;
   byId<HTMLInputElement>("cmd-prefix").placeholder = { github: "acme", bookmarks: "work", custom: "ops" }[type];
@@ -485,10 +483,7 @@ function readDraft(): CommandConfig {
     cmd.custom = { url: byId<HTMLInputElement>("cmd-source-url").value.trim() };
   } else {
     const checked = byId("cmd-folders").querySelectorAll<HTMLInputElement>("input:checked:not(:disabled)");
-    cmd.bookmarks = {
-      folderIds: [...checked].map((c) => c.value),
-      grouped: form.querySelector<HTMLInputElement>("input[name=bmLayout]:checked")?.value === "grouped",
-    };
+    cmd.bookmarks = { folderIds: [...checked].map((c) => c.value) };
   }
   return cmd;
 }

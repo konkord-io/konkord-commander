@@ -136,7 +136,8 @@ async function lockLocalStorage(): Promise<void> {
 
 /**
  * Handles one message from the overlay or the fallback window: runs a search
- * through the provider the query routes to, opens a chosen result, lists or
+ * through the provider the query routes to (inside the bookmark folder the
+ * palette entered, if any), opens a chosen result, lists or
  * runs a result's ⌘K actions (with favorites first and marking favorites
  * handled here for every provider, also for several picked results at once), lists the configured "/" commands, or opens
  * the options page (content scripts cannot do that themselves).
@@ -191,17 +192,18 @@ async function handleMessage(
       };
     }
     const limit = Math.min(Math.max(Math.floor(msg.limit ?? RESULT_LIMIT), 1), MAX_RESULT_LIMIT);
-    const { items, message, more } = await searchWithFavorites(provider, rest, limit, ctx);
+    const { items, message, more, folder, placeholder } = await searchWithFavorites(provider, rest, limit, ctx, msg.folderId);
     return {
       seq: msg.seq,
       providerId: provider.id,
       providerLabel: provider.label,
-      placeholder: provider.placeholder,
+      placeholder: placeholder ?? provider.placeholder,
       emptyText: provider.emptyText,
       enterLabel: provider.enterLabel,
       card: provider.card,
       ...(provider.runBulkAction ? { multiSelect: true } : {}),
       ...(more ? { more: true } : {}),
+      ...(folder?.length ? { folder } : {}),
       items,
       ...(message ? { message } : {}),
     };

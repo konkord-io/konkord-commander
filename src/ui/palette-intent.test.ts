@@ -20,6 +20,8 @@ function cmd(letter: string, extra: Partial<KeyboardEvent> = {}): KeyboardEvent 
 }
 
 const GHA = { prefix: "gha", label: "GitHub Actions", type: "github", shortcut: "Alt+G" } as CommandInfo;
+const FOLDER: ResultItem = { id: "f", providerId: "bookmarks", title: "Work", subtitle: "", titleMatches: [], subtitleMatches: [], detailMatches: [], folder: true };
+const IN_FOLDER: ResultItem = { id: "b", providerId: "bookmarks", title: "Grafana", subtitle: "", titleMatches: [], subtitleMatches: [], detailMatches: [], folderId: "f" };
 const STACK: ResultItem = { id: "s", providerId: "builtin:history", title: "s", subtitle: "", titleMatches: [], subtitleMatches: [], detailMatches: [], stack: { name: "s", count: 2, items: [] } };
 
 /**
@@ -109,6 +111,28 @@ describe("keyIntent", () => {
     expect(keyIntent(key("ArrowRight"), ctx({ item: STACK, caretAtEnd: false })).kind).toBe("none");
     expect(keyIntent(key("ArrowLeft"), ctx({ item: { ...STACK, stack: undefined, inStack: "s" }, caretAtStart: true }))).toEqual({ kind: "stack", open: false });
     expect(keyIntent(key("ArrowLeft"), ctx({ item: STACK })).kind).toBe("none");
+  });
+
+  it("enters a bookmark folder with → at the caret's end, and a bookmark's folder with ⌥→", () => {
+    expect(keyIntent(key("ArrowRight"), ctx({ item: FOLDER }))).toEqual({ kind: "folder-open" });
+    expect(keyIntent(key("ArrowRight"), ctx({ item: FOLDER, caretAtEnd: false })).kind).toBe("none");
+    expect(keyIntent(key("ArrowRight", "", { shiftKey: true }), ctx({ item: FOLDER })).kind).toBe("none");
+    expect(keyIntent(key("ArrowRight", "", { altKey: true }), ctx({ item: IN_FOLDER }))).toEqual({ kind: "folder-of" });
+    expect(keyIntent(key("ArrowRight", "", { altKey: true }), ctx({ item: IN_FOLDER, hasStacks: true }))).toEqual({ kind: "folder-of" });
+    expect(keyIntent(key("ArrowRight", "", { altKey: true }), ctx({ item: IN_FOLDER, caretAtEnd: false })).kind).toBe("none");
+    expect(keyIntent(key("ArrowRight"), ctx({ item: IN_FOLDER })).kind).toBe("none");
+    expect(keyIntent(key("ArrowRight", "", { altKey: true }), ctx({ item: IN_FOLDER, view: "actions" })).kind).toBe("none");
+  });
+
+  it("goes up a folder with ⌫ or ← only inside a folder with nothing typed", () => {
+    expect(keyIntent(key("Backspace"), ctx({ inFolder: true }))).toEqual({ kind: "folder-up" });
+    expect(keyIntent(key("ArrowLeft"), ctx({ inFolder: true, caretAtStart: true }))).toEqual({ kind: "folder-up" });
+    expect(keyIntent(key("ArrowLeft"), ctx({ inFolder: true, caretAtStart: false })).kind).toBe("none");
+    expect(keyIntent(key("Backspace"), ctx({ inFolder: true, typed: true })).kind).toBe("none");
+    expect(keyIntent(key("Backspace"), ctx({ inFolder: true, caretAtEnd: false })).kind).toBe("none");
+    expect(keyIntent(key("Backspace", "", { altKey: true }), ctx({ inFolder: true })).kind).toBe("none");
+    expect(keyIntent(key("Backspace"), ctx()).kind).toBe("none");
+    expect(keyIntent(key("Escape"), ctx({ inFolder: true })).kind).toBe("back");
   });
 
   it("completes with tab in the command list, runs with ↵ and goes back with esc", () => {

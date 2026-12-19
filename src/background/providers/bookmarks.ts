@@ -1,42 +1,46 @@
 import { rankByFields, splitTerms, TITLE_WEIGHT, URL_WEIGHT } from "../../shared/fuzzy";
-import type { ActionDef, Provider, ResultItem } from "../../shared/types";
+import type { ActionDef, Provider, ResultItem, SearchResult } from "../../shared/types";
 import { faviconUrl } from "../../shared/favicon";
 import { canBeFavorite, urlFavoriteKey, urlOfFavoriteKey } from "../../shared/favorites";
 import { editBookmarkForm, newBookmarkForm, parseFormValue, rememberFolder } from "../bookmark-form";
 import { getTab, openUrl } from "../open";
 import { loadRecent, recordOpen, type RecentOpen } from "./recent";
 import { copyUrlAction, resultItem, unknownAction } from "./rows";
-
-export interface BookmarkEntry {
-  id: string;
-  title: string;
-  url: string;
-  path: string;
-  folderIds: string[];
-  folderTitles: string[];
-  barPrefix?: number;
-  dateAdded: number;
-}
+import {
+  buildIndex,
+  folderPath,
+  folderSummary,
+  inScope,
+  listFolder,
+  matchFolders,
+  placeDetail,
+  searchPool,
+  toDisplayUrl,
+  type BookmarkEntry,
+  type BookmarkIndex,
+  type FolderNode,
+} from "./bookmark-tree";
 
 interface BookmarksProviderOptions {
   id: string;
   label: string;
   prefix?: string;
   folderIds?: string[];
-  grouped?: boolean;
 }
 
 const DEFAULT_PROVIDER_ID = "bookmarks";
 const PATH_WEIGHT = 0.45;
 const RECENT_LIMIT = 10;
-const BROWSE_LIMIT = 300;
 const ACTIONS_GROUP = "Actions";
 const RECENT_GROUP = "Recents";
+const FOLDERS_GROUP = "Folders";
+const BOOKMARKS_GROUP = "Bookmarks";
 const ADD_CURRENT_ID = "action:add-current";
 const NEW_ID = "action:new";
 const EDIT_PREFIX = "action:edit:";
+const GO_TO_FOLDER_ID = "goToFolder";
 
-let cache: Promise<BookmarkEntry[]> | null = null;
+let cache: Promise<BookmarkIndex> | null = null;
 
 /**
  * Turns what someone typed into a bookmark URL: keeps an explicit scheme,
@@ -59,99 +63,19 @@ export function normalizeUrl(input: string): string {
 }
 
 /**
- * Shortens a URL to a readable name ("github.com/acme" rather than
- * "https://www.github.com/acme/") for bookmarks that have no title; result
- * rows still show the full URL.
- */
-export function toDisplayUrl(url: string): string {
-  return url.replace(/^[a-z][a-z0-9+.-]*:\/\//i, "").replace(/^www\./i, "").replace(/\/$/, "");
-}
-
-/**
- * Walks the bookmark tree depth-first and flattens it into searchable
- * entries, each carrying its folder path ("Bookmarks Bar / Work") and the
- * ids and titles of every folder above it, outermost first, which
- * folder-scoped commands filter and group on. Bookmarks below the
- * bookmarks bar also note how long the path's leading "Bookmarks bar / "
- * is, so the palette can drop it when the path does not fit. Skips
- * bookmarklets, because MV3 extensions cannot run javascript: URLs.
- */
-function flatten(
-  nodes: chrome.bookmarks.BookmarkTreeNode[],
-  path: string[],
-  folderIds: string[],
-  out: BookmarkEntry[],
-  folderTitles: string[] = [],
-  inBar = false,
-): void {
-  for (const node of nodes) {
-    if (node.url) {
-      if (node.url.startsWith("javascript:")) continue;
-      const entry: BookmarkEntry = {
-        id: node.id,
-        title: node.title || toDisplayUrl(node.url),
-        url: node.url,
-        path: path.join(" / "),
-        folderIds,
-        folderTitles,
-        dateAdded: node.dateAdded ?? 0,
-      };
-      if (inBar && path.length > 1) entry.barPrefix = path[0].length + 3;
-      out.push(entry);
-    } else if (node.children) {
-      const isBar = path.length === 0 && (node.folderType === "bookmarks-bar" || node.id === "1");
-      flatten(node.children, node.title ? [...path, node.title] : path, [...folderIds, node.id], out, [...folderTitles, node.title], inBar || isBar);
-    }
-  }
-}
-
-/**
- * Names the folder group a bookmark belongs to in a folder-scoped command:
- * its folder path below the outermost chosen folder ("Styx platform ›
- * Prod"), or the chosen folder's own name for bookmarks directly in it.
- */
-export function folderHeading(entry: BookmarkEntry, scope: string[]): string {
-  const top = entry.folderIds.findIndex((id) => scope.includes(id));
-  const start = top < 0 ? 0 : top;
-  const below = entry.folderTitles.slice(start + 1).filter(Boolean);
-  return below.length ? below.join(" › ") : entry.folderTitles[start] || entry.path;
-}
-
-/**
- * Puts items with the same key next to each other without otherwise
- * changing their order: groups come in the order of their first item, so
- * the group holding the best match comes first.
- */
-export function groupInOrder<T>(items: T[], key: (item: T) => string): T[] {
-  const groups = new Map<string, T[]>();
-  for (const item of items) {
-    const k = key(item);
-    const list = groups.get(k);
-    if (list) list.push(item);
-    else groups.set(k, [item]);
-  }
-  return [...groups.values()].flat();
-}
-
-/**
- * Tells whether a bookmark sits inside one of the given folders, at any
- * depth. An empty scope means every bookmark.
- */
-export function inScope(entry: BookmarkEntry, scope: string[]): boolean {
-  return scope.length === 0 || entry.folderIds.some((f) => scope.includes(f));
-}
-
-/**
- * Returns the flattened bookmark list, loading it from Chrome on first use
+ * Returns the indexed bookmark tree, loading it from Chrome on first use
  * and reusing it until a bookmark event invalidates it.
  */
-function getEntries(): Promise<BookmarkEntry[]> {
-  cache ??= chrome.bookmarks.getTree().then((tree) => {
-    const out: BookmarkEntry[] = [];
-    flatten(tree, [], [], out);
-    return out;
-  });
+function getIndex(): Promise<BookmarkIndex> {
+  cache ??= chrome.bookmarks.getTree().then(buildIndex);
   return cache;
+}
+
+/**
+ * Returns every bookmark as a searchable entry, from the cached index.
+ */
+async function getEntries(): Promise<BookmarkEntry[]> {
+  return (await getIndex()).entries;
 }
 
 /**
@@ -174,26 +98,82 @@ export function watchBookmarks(): void {
   chrome.bookmarks.onImportEnded.addListener(invalidate);
 }
 
+interface Place {
+  index: BookmarkIndex;
+  roots: string[];
+  path: FolderNode[];
+}
+
+/**
+ * Tells which folder ⌥→ and "Go to folder" take a bookmark row to: the
+ * folder holding the bookmark, when that is inside the search's scope and
+ * somewhere else than the place being shown.
+ */
+function folderTarget(place: Place, entry: BookmarkEntry): string | undefined {
+  const target = folderPath(place.index, place.roots, entry.parentId);
+  if (!target) return undefined;
+  return (target.at(-1)?.id ?? "") === (place.path.at(-1)?.id ?? "") ? undefined : entry.parentId;
+}
+
 /**
  * Converts a bookmark plus its match positions into a palette row owned by
- * the given provider, under the given group header when there is one.
+ * the given provider: where it lies as seen from the place on the right
+ * (left out for the rows of a folder's own listing, which sit right in
+ * it, and which are marked as listed), under the given group header when
+ * there is one, and with the folder ⌥→ goes to.
  */
-function toItem(providerId: string, entry: BookmarkEntry, positions?: number[][], group?: string): ResultItem {
+function toItem(
+  providerId: string,
+  place: Place,
+  entry: BookmarkEntry,
+  options: { positions?: number[][]; group?: string; listed?: boolean } = {},
+): ResultItem {
+  const detail = options.listed ? undefined : placeDetail(place.index, place.roots, place.path, entry.folderIds);
   const item = resultItem(
     {
       id: entry.id,
       providerId,
       title: entry.title,
       subtitle: entry.url,
-      detail: entry.path,
+      detail: detail?.text || undefined,
       iconUrl: faviconUrl(entry.url),
       favoriteKey: canBeFavorite(entry.url) ? urlFavoriteKey(entry.url) : undefined,
     },
-    positions,
+    options.positions,
   );
-  if (group) item.group = group;
-  if (entry.barPrefix) item.detailTrim = entry.barPrefix;
+  if (options.group) item.group = options.group;
+  if (detail?.trim) item.detailTrim = detail.trim;
+  if (options.listed) item.listed = true;
+  const target = folderTarget(place, entry);
+  if (target) item.folderId = target;
   return item;
+}
+
+/**
+ * Builds the row for a folder: its name, what it holds, and where it lies
+ * when it is a search match. ↵ or → on it enters it.
+ */
+function folderRow(providerId: string, place: Place, folder: FolderNode, group: string, positions?: number[][]): ResultItem {
+  const detail = positions ? placeDetail(place.index, place.roots, place.path, folder.ancestors) : undefined;
+  const item = resultItem(
+    { id: folder.id, providerId, title: folder.title || "Untitled folder", subtitle: folderSummary(folder), detail: detail?.text || undefined, group, folder: true },
+    positions ? [positions[0] ?? [], [], positions[1] ?? []] : [],
+  );
+  if (detail?.trim) item.detailTrim = detail.trim;
+  return item;
+}
+
+/**
+ * Names the group a place's own listing is shown under: the folder you are
+ * in, the bookmarks bar at the top of all bookmarks, a one-folder
+ * command's folder, or "Folders" for a command with several.
+ */
+function listingHeading(place: Place): string {
+  const here = place.path.at(-1);
+  if (here) return here.title;
+  const live = place.roots.filter((id) => place.index.folders.has(id));
+  const top = place.roots.length === 0 ? place.index.barId : live.length === 1 ? live[0] : undefined;
+  return (top && place.index.folders.get(top)?.title) || FOLDERS_GROUP;
 }
 
 /**
@@ -340,18 +320,78 @@ function bookmarkIdOf(item: ResultItem): string {
 }
 
 /**
- * Creates a bookmarks provider. Without folders it searches every bookmark
- * (the default, prefix-less search); with folders, as configured for a
- * custom command such as /w, it only searches inside those folders. All
- * bookmark providers share one cached bookmark list.
+ * Creates a bookmarks provider. Without folders it browses and searches
+ * every bookmark (the default, prefix-less search); with folders, as
+ * configured for a custom command such as /w, it starts inside them and
+ * never leaves them. All bookmark providers share one cached bookmark
+ * index.
  */
 export function createBookmarksProvider(options: BookmarksProviderOptions): Provider {
   const scope = options.folderIds ?? [];
 
   /**
-   * Returns the cached bookmarks this provider may show.
+   * Finds the place a search runs in: the folder the palette asks for,
+   * when it lies inside this provider's scope, or else the top level.
    */
-  const scoped = async (): Promise<BookmarkEntry[]> => (await getEntries()).filter((e) => inScope(e, scope));
+  const placeOf = async (folderId?: string): Promise<Place> => {
+    const index = await getIndex();
+    return { index, roots: scope, path: folderPath(index, scope, folderId) ?? [] };
+  };
+
+  /**
+   * Lists what a place shows before anything is typed: its folders, then
+   * its bookmarks (then, at the top of all bookmarks, Other bookmarks), as
+   * many as the limit allows. The top level first has
+   * the Actions group (add or edit the current page, create a bookmark)
+   * and, under Recents, the ten bookmarks most recently opened through
+   * Konkord Commander, topped up with recently added ones.
+   */
+  const browse = async (place: Place, limit: number, tabId: number | undefined): Promise<SearchResult> => {
+    const here = place.path.at(-1);
+    const heading = listingHeading(place);
+    const listing = listFolder(place.index, place.roots, place.path);
+    const rows = [
+      ...listing.folders.map((f) => folderRow(options.id, place, f, heading)),
+      ...listing.bookmarks.map((e) => toItem(options.id, place, e, { group: heading, listed: true })),
+      ...listing.after.map((f) => folderRow(options.id, place, f, heading)),
+    ];
+    const more = rows.length > limit ? { more: true } : {};
+    if (here) return { items: rows.slice(0, limit), ...more, ...(rows.length ? {} : { message: `${here.title} is empty` }) };
+    const actions = await actionRows(options.id, tabId);
+    const entries = place.index.entries.filter((e) => inScope(e, scope));
+    const recent = pickRecent(entries, await loadRecent(), Math.min(limit, RECENT_LIMIT)).map((e) => toItem(options.id, place, e, { group: RECENT_GROUP }));
+    return { items: [...actions, ...recent, ...rows.slice(0, limit)], ...more };
+  };
+
+  /**
+   * Searches a place and everything below it. Folders whose name matches
+   * come first under Folders; bookmarks follow, fuzzy-matched on title,
+   * URL and where they lie as seen from the place (every word must match
+   * one of them; title hits weigh most), under Bookmarks when there are
+   * folder rows above them.
+   */
+  const find = (place: Place, terms: string[], limit: number): SearchResult => {
+    const pool = searchPool(place.index, place.roots, place.path);
+    const details = new Map(pool.bookmarks.map((e) => [e.id, placeDetail(place.index, place.roots, place.path, e.folderIds).text]));
+    const ranked = rankByFields(
+      pool.bookmarks,
+      terms,
+      (e) => [
+        { text: e.title, weight: TITLE_WEIGHT },
+        { text: e.url, weight: URL_WEIGHT },
+        { text: details.get(e.id) ?? "", weight: PATH_WEIGHT },
+      ],
+      { limit, tieBreak: (a, b) => b.dateAdded - a.dateAdded },
+    );
+    const folders = matchFolders(pool.folders, terms, (f) => placeDetail(place.index, place.roots, place.path, f.ancestors).text, PATH_WEIGHT).slice(0, limit);
+    const group = folders.length ? BOOKMARKS_GROUP : undefined;
+    const items = [
+      ...folders.map((r) => folderRow(options.id, place, r.item, FOLDERS_GROUP, r.positions)),
+      ...ranked.map((r) => toItem(options.id, place, r.item, { positions: r.positions, group })),
+    ];
+    const here = place.path.at(-1);
+    return items.length === 0 && here ? { items, message: `No bookmarks match in ${here.title}` } : { items };
+  };
 
   return {
     id: options.id,
@@ -360,44 +400,22 @@ export function createBookmarksProvider(options: BookmarksProviderOptions): Prov
     placeholder: scope.length ? `Search ${options.label}` : "Search bookmarks",
 
     /**
-     * Fuzzy-searches title, URL and folder path. Every query term must
-     * match one of them; title hits weigh most. An empty query shows the
-     * Actions group (add or edit the current page, create a bookmark),
-     * then under Recents the ten bookmarks most recently opened through
-     * Konkord Commander, topped up with recently added ones. A grouped
-     * command instead lists all its bookmarks in folder order under folder
-     * headers after the Actions, and keeps matches under their folder
-     * headers, the group with the best match first.
+     * Searches or browses at a place: the top level, or the folder the
+     * palette entered (folderId), which then comes back as the chips to
+     * show in the search field and a "Search in …" placeholder. Nothing
+     * typed lists the place (see browse); typing searches it and
+     * everything below it (see find).
      */
-    async search(query, limit, ctx) {
-      const entries = await scoped();
+    async search(query, limit, ctx, folderId) {
+      const place = await placeOf(folderId);
+      const here = place.path.at(-1);
       const terms = splitTerms(query);
-      const grouped = options.grouped && scope.length > 0;
-      if (terms.length === 0) {
-        const actions = await actionRows(options.id, ctx.tabId);
-        if (grouped) {
-          const all = groupInOrder(entries.slice(0, BROWSE_LIMIT), (e) => folderHeading(e, scope));
-          return [...actions, ...all.map((e) => toItem(options.id, e, undefined, folderHeading(e, scope)))];
-        }
-        const recent = await loadRecent();
-        return [...actions, ...pickRecent(entries, recent, Math.min(limit, RECENT_LIMIT)).map((e) => toItem(options.id, e, undefined, RECENT_GROUP))];
-      }
-      const ranked = rankByFields(
-        entries,
-        terms,
-        (e) => [
-          { text: e.title, weight: TITLE_WEIGHT },
-          { text: e.url, weight: URL_WEIGHT },
-          { text: e.path, weight: PATH_WEIGHT },
-        ],
-        { limit, tieBreak: (a, b) => b.dateAdded - a.dateAdded },
-      );
-      if (grouped) {
-        return groupInOrder(ranked, (r) => folderHeading(r.item, scope)).map((r) =>
-          toItem(options.id, r.item, r.positions, folderHeading(r.item, scope)),
-        );
-      }
-      return ranked.map((r) => toItem(options.id, r.item, r.positions));
+      const found = terms.length === 0 ? await browse(place, limit, ctx.tabId) : find(place, terms, limit);
+      return {
+        ...found,
+        folder: place.path.map((f) => ({ id: f.id, title: f.title })),
+        ...(here ? { placeholder: `Search in ${here.title}` } : {}),
+      };
     },
 
     /**
@@ -407,12 +425,13 @@ export function createBookmarksProvider(options: BookmarksProviderOptions): Prov
     async favorites(favs, limit) {
       const urls = new Set(favs.map((f) => urlOfFavoriteKey(f.key)).filter(Boolean));
       if (urls.size === 0) return [];
+      const place = await placeOf();
       const seen = new Set<string>();
       const rows: ResultItem[] = [];
-      for (const entry of await scoped()) {
-        if (!urls.has(entry.url) || seen.has(entry.url)) continue;
+      for (const entry of place.index.entries) {
+        if (!inScope(entry, scope) || !urls.has(entry.url) || seen.has(entry.url)) continue;
         seen.add(entry.url);
-        rows.push(toItem(options.id, entry));
+        rows.push(toItem(options.id, place, entry));
         if (rows.length >= limit) break;
       }
       return rows;
@@ -434,8 +453,10 @@ export function createBookmarksProvider(options: BookmarksProviderOptions): Prov
      * Lists what can be done from the ⌘K menu, or by ↵ on an action row:
      * the add form for "Add current site" (prefilled with the page) and
      * "Create new bookmark", the edit form for "Edit bookmark for this
-     * page", and Edit, Copy URL and Delete for a bookmark. New bookmarks
-     * start in this command's folder, if it has one.
+     * page", and for a bookmark Go to folder (when it lies somewhere else
+     * than the place shown, which the palette then enters), Edit, Copy URL
+     * and Delete. New bookmarks start in this command's folder, if it has
+     * one.
      */
     async actions(item, ctx) {
       if (item.id === ADD_CURRENT_ID) {
@@ -451,7 +472,9 @@ export function createBookmarksProvider(options: BookmarksProviderOptions): Prov
       }
       const entry = (await getEntries()).find((e) => e.id === item.id);
       if (!entry) return [];
+      const goTo: ActionDef[] = item.folderId ? [{ id: GO_TO_FOLDER_ID, label: "Go to folder", kind: "folder", folderId: item.folderId, icon: "folder" }] : [];
       return [
+        ...goTo,
         { id: "edit", label: "Edit bookmark", kind: "form", form: await editBookmarkForm(entry.id), icon: "edit" },
         copyUrlAction(entry.url),
         { id: "delete", label: "Delete", kind: "confirm", confirmLabel: `Delete “${entry.title}”`, confirmHint: "Delete", removesItem: true, danger: true, icon: "trash" },

@@ -27,6 +27,14 @@ export interface ResultItem {
   inStack?: string;
   bulk?: ResultItem[];
   keys?: string[];
+  folder?: boolean;
+  folderId?: string;
+  listed?: boolean;
+}
+
+export interface FolderCrumb {
+  id: string;
+  title: string;
 }
 
 export interface StackInfo {
@@ -41,7 +49,7 @@ export interface OpenContext {
   tabId?: number;
 }
 
-export type ActionKind = "prompt" | "confirm" | "copy" | "open" | "run" | "form";
+export type ActionKind = "prompt" | "confirm" | "copy" | "open" | "run" | "form" | "folder";
 
 export interface FolderChoice {
   id: string;
@@ -92,6 +100,7 @@ export interface ActionDef {
   excludeForm?: ExcludeFormSpec;
   shortcut?: string;
   icon?: ActionIcon;
+  folderId?: string;
 }
 
 export interface InfoCard {
@@ -108,7 +117,7 @@ export interface Provider {
   emptyText?: string;
   enterLabel?: string;
   card?: InfoCard;
-  search(query: string, limit: number, ctx: OpenContext): Promise<ResultItem[] | SearchResult>;
+  search(query: string, limit: number, ctx: OpenContext, folderId?: string): Promise<ResultItem[] | SearchResult>;
   open(item: ResultItem, mode: OpenMode, ctx: OpenContext): Promise<void>;
   openMany?(items: ResultItem[], mode: OpenMode, ctx: OpenContext): Promise<void>;
   actions?(item: ResultItem, ctx: OpenContext): Promise<ActionDef[]>;
@@ -129,6 +138,7 @@ export interface SearchResponse {
   card?: InfoCard;
   multiSelect?: boolean;
   more?: boolean;
+  folder?: FolderCrumb[];
   items: ResultItem[];
 }
 
@@ -140,6 +150,8 @@ export interface SearchResult {
   items: ResultItem[];
   message?: string;
   more?: boolean;
+  folder?: FolderCrumb[];
+  placeholder?: string;
 }
 
 export interface RunActionResponse {
@@ -156,7 +168,7 @@ export interface ActionsResponse {
 }
 
 export type RequestMessage =
-  | { type: "search"; query: string; seq: number; limit?: number; ctx?: OpenContext }
+  | { type: "search"; query: string; seq: number; limit?: number; ctx?: OpenContext; folderId?: string }
   | { type: "open"; item: ResultItem; mode: OpenMode; ctx?: OpenContext }
   | { type: "openOptions"; tab?: SettingsTab }
   | { type: "actions"; item: ResultItem; ctx?: OpenContext }

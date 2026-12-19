@@ -10,11 +10,25 @@ title: Using the palette
 
 Type to search your bookmarks. Every space-separated word must appear in the title, URL or folder path, as typed (case is ignored), so `vg.no` finds `www.vg.no` and nothing else. Type capitals to search by word starts: `BFE` finds **B**lender **F**usion **E**lite and `BuCa` finds ID. **Bu**zz **Ca**rgo. Title hits rank highest; a whole word ranks above the start of a word, which ranks above a hit inside a word.
 
+Folders whose name matches come first, under **Folders**, so typing `prod` puts your Prod folder one key away. `↵` enters a folder and you go on searching inside it. The matching bookmarks follow under **Bookmarks**.
+
 Bookmarklets (`javascript:` URLs) are left out, because Chrome extensions cannot run them.
 
 ## Before you type
 
 The bookmark search shows an **Actions** group, then your **Favorites**, then your **Recents**: the 10 bookmarks you most recently opened through Konkord Commander, topped up with recently added bookmarks.
+
+Below them come your bookmarks as Chrome's bookmarks bar shows them: its folders, then its bookmarks, then **Other bookmarks** (and **Mobile bookmarks**) when it holds anything.
+
+## Folders
+
+A folder row has a folder icon, says how many bookmarks and folders it holds, and ends with `›`. `↵`, or `→` with the cursor at the end of the search text, enters it: the folder's name becomes a chip in the search field, and the list shows what the folder holds, folders first, then bookmarks, in Chrome's order. Folders inside folders work the same, at any depth, and each level adds a chip.
+
+Typing inside a folder searches that folder and everything below it, with folders whose name matches first. The path on the right of each row starts below the folder you are in.
+
+`⌫` with nothing typed, or `←` with the cursor at the start, goes up one level, with the folder you left selected. `esc` clears what you typed; with nothing typed, it leaves the folders and goes back to the top.
+
+`⌥→` (`Alt+→`) on a bookmark that lies in another folder, in **Recents**, in search results or inside a folder, goes to the folder it is in, with the bookmark selected. **Go to folder** in its `⌘K` menu does the same.
 
 ## Open
 
@@ -37,7 +51,7 @@ In a bookmark-folder command such as `/w` the actions are there too, and new boo
 
 ![The ⌘K actions menu](/img/screens/actions.png)
 
-`⌘K` (`Ctrl+K`) opens the actions for the selected result. For a bookmark you can **Edit bookmark** (the same form: name, URL, and folder to move it), **Copy URL**, or **Delete** it after a confirmation. Type to filter the actions. `esc` goes back one step.
+`⌘K` (`Ctrl+K`) opens the actions for the selected result. For a bookmark you can **Go to folder** (when it lies in another folder than the one you are in), **Edit bookmark** (the same form: name, URL, and folder to move it), **Copy URL**, or **Delete** it after a confirmation. Type to filter the actions. `esc` goes back one step.
 
 ## Change what each row shows
 

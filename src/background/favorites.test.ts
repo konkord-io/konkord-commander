@@ -48,6 +48,21 @@ describe("arrangeFavorites", () => {
     ]);
   });
 
+  it("keeps favorites in a folder's own listing, and matching folders above the favorites", () => {
+    const keys = new Set([keyOf("b")]);
+    const listed = arrangeFavorites([row("b", "Recents"), row("b", "Bookmarks bar", { listed: true })], [row("b")], keys, true);
+    expect(listed.map((i) => [i.id, i.group])).toEqual([
+      ["b", FAVORITES_GROUP],
+      ["b", "Bookmarks bar"],
+    ]);
+    const typed = arrangeFavorites([row("f", "Folders", { folder: true, favoriteKey: undefined }), row("a", "Bookmarks"), row("b", "Bookmarks")], [], keys, false);
+    expect(typed.map((i) => [i.id, i.group])).toEqual([
+      ["f", "Folders"],
+      ["b", FAVORITES_GROUP],
+      ["a", "Bookmarks"],
+    ]);
+  });
+
   it("leaves results alone when none are favorites", () => {
     const items = [row("a", "Recents")];
     expect(arrangeFavorites(items, [], new Set([keyOf("z")]), true)).toEqual(items);

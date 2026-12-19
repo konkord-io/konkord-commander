@@ -19,6 +19,8 @@ describe("shortcutGroups", () => {
   it("writes keys with Mac symbols or with names elsewhere", () => {
     expect(keysOf(shortcutGroups({ ...base, mac: true }), "Open every stack")).toEqual(["⌥→"]);
     expect(keysOf(shortcutGroups({ ...base, mac: false }), "Open every stack")).toEqual(["Alt+→"]);
+    expect(keysOf(shortcutGroups({ ...base, mac: true }), "Go to the selected bookmark's folder")).toEqual(["⌥→"]);
+    expect(keysOf(shortcutGroups({ ...base, mac: false }), "Go to the selected bookmark's folder")).toEqual(["Alt+→"]);
     expect(keysOf(shortcutGroups({ ...base, mac: true }), "Add to or remove from favorites")).toEqual(["⇧⌘S"]);
     expect(keysOf(shortcutGroups({ ...base, mac: false }), "Add to or remove from favorites")).toEqual(["Ctrl+Shift+S"]);
   });

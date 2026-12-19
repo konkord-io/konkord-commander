@@ -26,6 +26,8 @@ describe("rowKind", () => {
     expect(rowKind(stack, 0, () => false)).toBe("stack");
     expect(rowKind(stack, 0, () => true)).toBe("stack-open");
     expect(rowKind(row(), 0, () => true)).toBe("");
+    expect(rowKind(row({ folder: true }), 0, () => false)).toBe("folder");
+    expect(rowKind(row({ folderId: "f" }), 0, () => false)).toBe("goto");
     expect(rowKind(undefined, 0, () => true)).toBe("");
   });
 });
@@ -48,6 +50,19 @@ describe("hintsFor", () => {
     expect(hintsFor(ctx({ row: "action" }))).toEqual([["↵", "Open"], ["esc", "Close"]]);
     expect(hintsFor(ctx({ row: "stack" }))).toEqual([["↵", "Expand stack"], [`${ALT_LABEL}→`, "Open all"], ["esc", "Close"]]);
     expect(hintsFor(ctx({ row: "stack-open" }))).toEqual([["↵", "Fold stack"], [`${ALT_LABEL}←`, "Fold all"], ["esc", "Close"]]);
+  });
+
+  it("opens bookmark folders and goes to a bookmark's folder with ⌥→", () => {
+    expect(hintsFor(ctx({ row: "folder" }))).toEqual([["↵ / →", "Open folder"], ["esc", "Close"]]);
+    const goto = hintsFor(ctx({ row: "goto" }));
+    expect(goto.slice(-2)).toEqual([[`${ALT_LABEL}→`, "Go to its folder"], ["esc", "Close"]]);
+    expect(goto.slice(0, 4)).toEqual(resultHints("current", "⌘K").slice(0, 4));
+  });
+
+  it("says how to go up inside a bookmark folder, or to clear what was typed", () => {
+    expect(hintsFor(ctx({ folderUp: "Work" })).at(-1)).toEqual(["⌫", "Up to Work"]);
+    expect(hintsFor(ctx({ folderUp: "Work", typed: true })).at(-1)).toEqual(["esc", "Clear"]);
+    expect(hintsFor(ctx({ row: "folder", folderUp: "all bookmarks" }))).toEqual([["↵ / →", "Open folder"], ["⌫", "Up to all bookmarks"]]);
   });
 
   it("uses the source's own ↵ label", () => {

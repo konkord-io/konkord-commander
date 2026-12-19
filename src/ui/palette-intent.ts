@@ -22,6 +22,9 @@ export type KeyIntent =
   | { kind: "page"; direction: 1 | -1 }
   | { kind: "all-stacks"; open: boolean }
   | { kind: "stack"; open: boolean }
+  | { kind: "folder-open" }
+  | { kind: "folder-of" }
+  | { kind: "folder-up" }
   | { kind: "complete" }
   | { kind: "enter" }
   | { kind: "back" }
@@ -39,6 +42,8 @@ export interface KeyContext {
   hasStacks: boolean;
   caretAtEnd: boolean;
   caretAtStart: boolean;
+  inFolder?: boolean;
+  typed?: boolean;
   mac?: boolean;
 }
 
@@ -52,10 +57,14 @@ export interface KeyContext {
  * the palette shortcuts from Settings → Keyboard (favorite, keys, rows,
  * actions) apply only in a live palette, with the /keys sheet taking its
  * scroll keys before rows and actions; then ⇧↑↓ picks in a source that
- * lets you pick several, ↑↓ and ⌃N/⌃P move, PgUp/PgDn page, ⌥←→ open or
+ * lets you pick several, ↑↓ and ⌃N/⌃P move, PgUp/PgDn page, ⌥→ at the
+ * caret's end enters the folder of the selected bookmark, ⌥←→ open or
  * fold every stack, ←→ at the caret's edge open or fold the selected
- * stack, tab completes a command, ↵ runs and esc goes back. item is the
- * selected result while the results view shows.
+ * stack, → at the caret's end enters the selected bookmark folder, ← at
+ * the caret's start or ⌫ at its end go up one folder when nothing is
+ * typed inside a folder (inFolder, typed), tab completes a command, ↵ runs
+ * and esc goes back. item is the selected result while the results view
+ * shows.
  */
 export function keyIntent(e: KeyboardEvent, ctx: KeyContext): KeyIntent {
   const mac = ctx.mac ?? IS_MAC;
@@ -82,9 +91,15 @@ export function keyIntent(e: KeyboardEvent, ctx: KeyContext): KeyIntent {
   if ((e.key === "PageDown" || e.key === "PageUp") && !e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey) return { kind: "page", direction: e.key === "PageDown" ? 1 : -1 };
   if (e.key === "ArrowUp" || (ctrlOnly && keyMatches(e, { char: "p", code: "KeyP" }))) return { kind: "move", direction: -1 };
   const side = e.key === "ArrowRight" ? "right" : e.key === "ArrowLeft" ? "left" : null;
-  if (side && e.altKey && !e.metaKey && !e.ctrlKey && !e.shiftKey && results && ctx.hasStacks) return { kind: "all-stacks", open: side === "right" };
+  const plain = !e.altKey && !e.metaKey && !e.ctrlKey && !e.shiftKey;
+  const altOnly = e.altKey && !e.metaKey && !e.ctrlKey && !e.shiftKey;
+  if (side === "right" && altOnly && results && ctx.item?.folderId && ctx.caretAtEnd) return { kind: "folder-of" };
+  if (side && altOnly && results && ctx.hasStacks) return { kind: "all-stacks", open: side === "right" };
   if (side === "right" && results && ctx.item?.stack && ctx.caretAtEnd && !e.shiftKey) return { kind: "stack", open: true };
   if (side === "left" && results && (ctx.item?.stack || ctx.item?.inStack) && ctx.caretAtStart && !e.shiftKey) return { kind: "stack", open: false };
+  if (side === "right" && plain && results && ctx.item?.folder && ctx.caretAtEnd) return { kind: "folder-open" };
+  const up = (side === "left" && ctx.caretAtStart) || (e.key === "Backspace" && ctx.caretAtEnd);
+  if (up && plain && results && ctx.inFolder && !ctx.typed) return { kind: "folder-up" };
   if (e.key === "Tab" && !e.shiftKey && ctx.view === "commands") return { kind: "complete" };
   if (e.key === "Enter") return { kind: "enter" };
   if (e.key === "Escape") return { kind: "back" };

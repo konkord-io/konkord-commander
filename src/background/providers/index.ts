@@ -58,7 +58,6 @@ function toProvider(cmd: CommandConfig): Provider {
     label: cmd.label,
     prefix: cmd.prefix,
     folderIds: cmd.bookmarks?.folderIds ?? [],
-    grouped: cmd.bookmarks?.grouped === true,
   });
 }
 

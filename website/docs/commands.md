@@ -44,7 +44,7 @@ The `/tabs` and `/history` shortcuts open the palette with the command already f
 
 Set them up in **Settings → Commands**. The tab lists your commands, with anything that still needs doing in red, and the built-in ones with their shortcuts. **+ Add command** first asks what the command should search, then shows only what that source needs: which accounts, folders or address, then the keyword and name, with an example of what to type in the palette. The keyword and name are suggested from the first account, folder or service. The shortcut and the source's other choices are under **More options**.
 
-- **Bookmark folders**, such as `/w` for your Work folder. Subfolders are included. Results can be one list or grouped under a heading per folder.
+- **Bookmark folders**, such as `/w` for your Work folder. Subfolders are included. The command starts inside its folder: the Actions and the Recents from that folder, then what the folder holds. You enter subfolders and search them like [anywhere else](using-the-palette.md#folders), and `⌫` goes back up, but never above the command's folder. A command with several folders starts with a list of them.
 - **[GitHub repos](github.md)**, such as `/gha` for `acme` and `acme-labs`, or `/ghl` for your own user. One command can cover several orgs and users, each with its own token.
 - **[Custom sources](custom-sources.md)**: your own service, through a small JSON protocol.
 

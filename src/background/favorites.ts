@@ -9,8 +9,10 @@ export const FAVORITE_ACTION_ID = "favorite";
  * Puts favorites first in a provider's results and marks them with a star.
  * With nothing typed, the favorites the provider can show (favRows) come
  * under a Favorites header after any Actions rows, and are left out of the
- * groups below. While typing, matching favorites move above the other
- * matches, under a Favorites header when the results have headers.
+ * groups below, except a folder's own listing, which always shows all it
+ * holds. While typing, matching favorites move above the other matches
+ * (but below matching folders), under a Favorites header when the results
+ * have headers.
  */
 export function arrangeFavorites(items: ResultItem[], favRows: ResultItem[], keys: Set<string>, emptyQuery: boolean): ResultItem[] {
   const marked = items.map((i) => (i.favoriteKey && keys.has(i.favoriteKey) ? { ...i, favorite: true } : i));
@@ -18,14 +20,15 @@ export function arrangeFavorites(items: ResultItem[], favRows: ResultItem[], key
     if (favRows.length === 0) return marked;
     const favIds = new Set(favRows.map((r) => r.id));
     const actions = marked.filter((i) => i.actionId);
-    const rest = marked.filter((i) => !i.actionId && !favIds.has(i.id));
+    const rest = marked.filter((i) => !i.actionId && (i.listed || !favIds.has(i.id)));
     const favs = favRows.map((r) => ({ ...r, favorite: true, group: FAVORITES_GROUP }));
     return [...actions, ...favs, ...rest];
   }
   const favs = marked.filter((i) => i.favorite);
   if (favs.length === 0) return marked;
   const grouped = marked.some((i) => i.group);
-  return [...favs.map((i) => (grouped ? { ...i, group: FAVORITES_GROUP } : i)), ...marked.filter((i) => !i.favorite)];
+  const folders = marked.filter((i) => i.folder);
+  return [...folders, ...favs.map((i) => (grouped ? { ...i, group: FAVORITES_GROUP } : i)), ...marked.filter((i) => !i.favorite && !i.folder)];
 }
 
 /**
@@ -39,18 +42,21 @@ function inMarkedOrder(rows: ResultItem[], favorites: Favorite[]): ResultItem[] 
 }
 
 /**
- * Runs a search and arranges its results around the favorites (see
- * arrangeFavorites), passing on the provider's message for an empty list
- * and whether it has more results to load.
+ * Runs a search (inside the bookmark folder given, if any) and arranges
+ * its results around the favorites (see arrangeFavorites), passing on the
+ * provider's message for an empty list, whether it has more results to
+ * load, and the folder it searched with its placeholder. Inside a folder,
+ * nothing typed lists just that folder, so the Favorites group is left out.
  */
-export async function searchWithFavorites(provider: Provider, query: string, limit: number, ctx: OpenContext): Promise<SearchResult> {
+export async function searchWithFavorites(provider: Provider, query: string, limit: number, ctx: OpenContext, folderId?: string): Promise<SearchResult> {
   const emptyQuery = query.trim() === "";
-  const [found, favorites] = await Promise.all([provider.search(query, limit, ctx), loadFavorites()]);
-  const { items, message, more } = Array.isArray(found) ? { items: found, message: undefined, more: undefined } : found;
-  if (favorites.length === 0) return { items, message, more };
+  const [found, favorites] = await Promise.all([provider.search(query, limit, ctx, folderId), loadFavorites()]);
+  const result: SearchResult = Array.isArray(found) ? { items: found } : found;
+  if (favorites.length === 0) return result;
   const keys = new Set(favorites.map((f) => f.key));
-  const favRows = emptyQuery && provider.favorites ? inMarkedOrder(await provider.favorites(favorites, limit, ctx), favorites).slice(0, limit) : [];
-  return { items: arrangeFavorites(items, favRows, keys, emptyQuery), message, more };
+  const atTop = !result.folder?.length;
+  const favRows = emptyQuery && atTop && provider.favorites ? inMarkedOrder(await provider.favorites(favorites, limit, ctx), favorites).slice(0, limit) : [];
+  return { ...result, items: arrangeFavorites(result.items, favRows, keys, emptyQuery) };
 }
 
 /**

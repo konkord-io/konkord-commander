@@ -4,7 +4,7 @@ import { el } from "../shared/dom";
 import { IS_MAC, isPrimaryMod } from "../shared/platform";
 import { formatShortcut } from "../shared/shortcut";
 import { applySettingsTo, nextRowLayout, resolveOpenMode, saveSettings, type Settings } from "../shared/settings";
-import type { ActionDef, InfoCard, OpenMode, ResultItem, SearchResponse } from "../shared/types";
+import type { ActionDef, FolderCrumb, InfoCard, OpenMode, ResultItem, SearchResponse } from "../shared/types";
 import logoUrl from "./logo.png?inline";
 import { createBookmarkForm, type BookmarkFormHandle } from "./bookmark-form";
 import type { SettingsTab } from "../shared/settings-tabs";
@@ -29,7 +29,7 @@ export interface PaletteHost {
   variant: "overlay" | "window" | "preview";
   settings: Settings;
   initialQuery?: string;
-  search(query: string, seq: number, limit?: number): Promise<SearchResponse>;
+  search(query: string, seq: number, limit?: number, folderId?: string): Promise<SearchResponse>;
   open(item: ResultItem, mode: OpenMode): Promise<void>;
   onClose(): void;
   openSettings?(tab?: SettingsTab): void;
@@ -171,9 +171,11 @@ function baseRow(index: number, className = "bp-row"): HTMLLIElement {
 
 /**
  * Builds one result row: favicon (or the action's line icon for rows in
- * the Actions group, never the site's favicon), highlighted title, the details line under it (URL or
- * description) and the info on the right (folder, window, time, flags).
- * The Show details and Show info settings hide the last two.
+ * the Actions group, never the site's favicon, or a folder for a history
+ * stack and a bookmark folder), highlighted title, the details line under
+ * it (URL or description) and the info on the right (folder, window,
+ * time, flags). A bookmark folder ends with a › to show it can be entered.
+ * The Show details and Show info settings hide the details and the info.
  */
 function renderRow(item: ResultItem, index: number, expanded = false): HTMLLIElement {
   const li = baseRow(index, "bp-row");
@@ -181,6 +183,8 @@ function renderRow(item: ResultItem, index: number, expanded = false): HTMLLIEle
   let icon: HTMLElement;
   if (item.stack) {
     icon = folderIcon(expanded, item.stack.color);
+  } else if (item.folder) {
+    icon = folderIcon(false);
   } else if (item.lineIcon) {
     const svg = actionIcon(item.lineIcon);
     svg.classList.add("bp-icon");
@@ -224,6 +228,12 @@ function renderRow(item: ResultItem, index: number, expanded = false): HTMLLIEle
     renderHighlighted(detail, keepFolderNamesWhole(item.detail), item.detailMatches);
     detail.title = item.detail;
     li.append(detail);
+  }
+  if (item.folder) {
+    li.classList.add("bp-folder-row");
+    const chevron = el("span", "bp-chevron", "›");
+    chevron.setAttribute("aria-hidden", "true");
+    li.append(chevron);
   }
   return li;
 }
@@ -430,7 +440,9 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   input.setAttribute("aria-expanded", "true");
   const scope = el("span", "bp-scope", "Bookmarks");
   const formTitle = el("span", "bp-form-title");
-  bar.append(searchIcon(), input, formTitle, scope);
+  const crumbsBox = el("span", "bp-crumbs");
+  crumbsBox.hidden = true;
+  bar.append(searchIcon(), crumbsBox, input, formTitle, scope);
 
   const list = el("ul", "bp-results");
   list.id = "bp-results";
@@ -522,6 +534,9 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   let loadingTimer: ReturnType<typeof setTimeout> | undefined;
   let hintsForRow = "";
   let flashStatus: string | null = null;
+  let folder: { id: string; command: string } | undefined;
+  let crumbs: FolderCrumb[] = [];
+  let reselectListed = false;
 
   /**
    * Tells whether the selected result is an action row, such as "Create
@@ -632,6 +647,85 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   }
 
   /**
+   * Names the command a query starts with ("w" for "/w prod"), or "" for
+   * the bookmark search without a command.
+   */
+  function commandOf(query: string): string {
+    return splitCommand(query, settings.commandPrefix)?.name ?? "";
+  }
+
+  /**
+   * Keeps only the command at the start of a query, with its space ("/w "
+   * for "/w prod"), or nothing for a query without a command.
+   */
+  function commandHead(query: string): string {
+    return query.slice(0, commandHeadLength(query, settings.commandPrefix));
+  }
+
+  /**
+   * Tells whether the results show the inside of a bookmark folder, below
+   * the top level of the bookmark search or of a folder command.
+   */
+  function inFolder(): boolean {
+    return !!folder && crumbs.length > 0;
+  }
+
+  /**
+   * Names the level above the folder you are in, for the ⌫ hint: the
+   * folder above it, or the top level ("all bookmarks", or the folder
+   * command's name).
+   */
+  function upLabel(): string {
+    const parent = crumbs.at(-2);
+    if (parent) return parent.title;
+    return commandOf(input.value) ? providerLabel : "all bookmarks";
+  }
+
+  /**
+   * Shows the path of the bookmark folder you are in as chips in front of
+   * the search text, while the results show.
+   */
+  function renderCrumbs(): void {
+    crumbsBox.textContent = "";
+    for (const crumb of crumbs) crumbsBox.append(el("span", "bp-crumb", crumb.title), el("span", "bp-crumb-sep", "›"));
+    crumbsBox.hidden = crumbs.length === 0 || view.kind !== "results";
+  }
+
+  /**
+   * Searches again inside a bookmark folder (or at the top level, with
+   * none), clearing what was typed after the command, and selects the row
+   * with the given id once the results are back, preferring the row in
+   * the folder's own listing when listed is set.
+   */
+  function browseFolder(id: string | undefined, reselect?: string, listed = false): void {
+    folder = id ? { id, command: commandOf(input.value) } : undefined;
+    input.value = commandHead(input.value);
+    pageLimit = PAGE_SIZE;
+    clearPicks();
+    reselectId = reselect ?? null;
+    reselectListed = listed;
+    void runSearch();
+  }
+
+  /**
+   * Enters a bookmark folder: ↵ or → on a folder row, or ⌥→ and "Go to
+   * folder" on a bookmark, which then is selected in its folder.
+   */
+  function enterFolder(id: string, bookmarkId?: string): void {
+    browseFolder(id, bookmarkId, !!bookmarkId);
+  }
+
+  /**
+   * Goes up one folder (⌫ with nothing typed, or ←), selecting the folder
+   * you left.
+   */
+  function goUp(): void {
+    const leaving = crumbs.at(-1);
+    if (!leaving) return;
+    browseFolder(crumbs.at(-2)?.id, leaving.id);
+  }
+
+  /**
    * Switches the palette to a built-in command, such as /about, with
    * nothing typed after it.
    */
@@ -734,6 +828,8 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   function setHints(kind: ViewKind, confirmHint = "Confirm"): void {
     hintsBox.textContent = "";
     hintsForRow = rowKind();
+    renderCrumbs();
+    const nav = inFolder() ? { folderUp: upLabel(), typed: !isEmptyQuery(input.value, settings.commandPrefix) } : {};
     const keys = hintsFor({
       kind,
       confirmHint,
@@ -746,6 +842,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
       actionsKey: keyLabel("actions"),
       formHints: kind === "form" && view.kind === "form" && "hints" in view.form ? view.form.hints() : undefined,
       stackForm: view.kind === "form" && !!view.action.stackForm,
+      ...nav,
     });
     for (const [key, label] of keys) {
       const hint = el("span", "bp-hint");
@@ -841,8 +938,10 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     flashStatus = null;
     if (keepScroll) list.scrollTop = top;
     keepScroll = false;
-    const keep = reselectId ? items.findIndex((i) => i.id === reselectId) : -1;
+    const listedAt = reselectId && reselectListed ? items.findIndex((i) => i.id === reselectId && i.listed) : -1;
+    const keep = listedAt >= 0 ? listedAt : reselectId ? items.findIndex((i) => i.id === reselectId) : -1;
     reselectId = null;
+    reselectListed = false;
     select(keep >= 0 ? keep : 0);
   }
 
@@ -903,12 +1002,13 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
 
   /**
    * Stores a fresh search response and draws it if the results view is
-   * still showing. When it only adds rows after the ones already shown, as
-   * loading more does, just the new rows are added, so nothing flickers.
+   * still showing, with the bookmark folder it was searched in as chips in
+   * the search field (none means the top level, which also forgets the
+   * folder entered). When it only adds rows after the ones already shown,
+   * as loading more does, just the new rows are added, so nothing flickers.
    */
   function onResults(response: SearchResponse): void {
     const before = items;
-    const previousProvider = providerId;
     providerId = response.providerId;
     root.classList.toggle("bp-sheet", isKeysProvider(providerId));
     foldedItems = isKeysProvider(providerId) ? sheet.order(response.items) : response.items;
@@ -920,11 +1020,12 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     card = response.card;
     multiSelect = !!response.multiSelect;
     more = !!response.more;
+    crumbs = response.folder ?? [];
+    if (crumbs.length === 0) folder = undefined;
     if (!multiSelect) picks.clear();
-    const hintsChanged = enterLabel !== response.enterLabel || providerId !== previousProvider;
     enterLabel = response.enterLabel;
     if (view.kind !== "results") return;
-    if (hintsChanged) setHints("results");
+    setHints("results");
     scope.textContent = providerLabel;
     syncFocusHint();
     const appended =
@@ -942,7 +1043,8 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   }
 
   /**
-   * Sends the current input to the background and renders the reply if no
+   * Sends the current input to the background, inside the bookmark folder
+   * entered unless the command changed since, and renders the reply if no
    * newer search has started in the meantime. Shows "Loading…" when the
    * answer takes a moment, such as the first download of a GitHub org's
    * repos, and shows errors in place of the results.
@@ -950,6 +1052,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   async function runSearch(query = input.value): Promise<void> {
     const mine = ++seq;
     const limit = pageLimit;
+    if (folder && folder.command !== commandOf(query)) folder = undefined;
     clearTimeout(loadingTimer);
     loadingTimer = setTimeout(() => {
       if (mine !== seq || view.kind !== "results" || loadingMore) return;
@@ -959,7 +1062,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
       }, SLOW_LOADING_MS);
     }, LOADING_DELAY_MS);
     try {
-      const response = await host.search(query, mine, limit);
+      const response = await host.search(query, mine, limit, folder?.id);
       if (!closed && response && response.seq === seq) onResults(response);
     } catch (err) {
       if (!closed && mine === seq && view.kind === "results") {
@@ -1156,8 +1259,18 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
    * flashes "Copied" and closes, Open hands off and closes, and Run does its
    * work while showing its busy label, then returns to the results with the
    * same query and shows the message the provider returned, if any.
+   * Go to folder goes back to the results inside the bookmark's folder,
+   * with the bookmark selected.
    */
   async function chooseAction(item: ResultItem, action: ActionDef, actions: ActionDef[] | undefined, mode: OpenMode = "current"): Promise<void> {
+    if (action.kind === "folder") {
+      if (!action.folderId) return;
+      folder = { id: action.folderId, command: commandOf(savedQuery) };
+      savedQuery = commandHead(savedQuery);
+      reselectListed = true;
+      showResults(item.id);
+      return;
+    }
     if (action.kind === "run") {
       if (!host.runAction || busy) return;
       await runThenShowResults(() => host.runAction!(item, action.id), item.id, { pending: action.busyLabel ?? "Working…", clearPicks: !!item.bulk });
@@ -1379,7 +1492,9 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   /**
    * Goes one level back: from a prompt or confirmation to the actions list,
    * from the bookmark form to the actions list or results it came from,
-   * from the actions list to the results, and from the results it closes.
+   * from the actions list to the results; inside a bookmark folder it
+   * clears what was typed, or with nothing typed leaves the folder for the
+   * top level; and from the results it closes.
    */
   function back(): void {
     if (view.kind === "results" && picks.size > 0) {
@@ -1401,6 +1516,8 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     } else if (view.kind === "commands") {
       input.value = "";
       leaveCommands();
+    } else if (view.kind === "results" && inFolder()) {
+      browseFolder(isEmptyQuery(input.value, settings.commandPrefix) ? undefined : folder?.id);
     } else if (sheet.canReturn && isKeysProvider(providerId)) {
       input.value = sheet.leave();
       leaveCommands();
@@ -1426,11 +1543,13 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
 
   /**
    * Acts on a row: opens a result or the form an action row stands for,
-   * picks a "/" command, or chooses an action or confirms.
+   * enters a bookmark folder, picks a "/" command, or chooses an action or
+   * confirms.
    */
   function activate(index: number, e: KeyboardEvent | MouseEvent): void {
     if (isSheet()) return;
     if (view.kind === "results" && items[index]?.stack) toggleStack(index);
+    else if (view.kind === "results" && items[index]?.folder) enterFolder(items[index].id);
     else if (view.kind === "results" && items[index]?.actionId) void startRowAction(items[index], modeFromEvent(e, settings.openMode));
     else if (view.kind === "results") void openItem(index, modeFromEvent(e, settings.openMode));
     else if (view.kind === "commands") completeCommand(view.shown[index]);
@@ -1446,7 +1565,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
    */
   async function openItem(index: number, mode: OpenMode): Promise<void> {
     const item = items[index];
-    if (!item || item.actionId || item.stack || closed || !live) return;
+    if (!item || item.actionId || item.stack || item.folder || closed || !live) return;
     const target = picks.size > 0 && view.kind === "results" ? { ...item, bulk: picks.pages() } : item;
     await handOff(() => host.open(target, mode));
   }
@@ -1486,6 +1605,8 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
       hasStacks: foldedItems.some((i) => i.stack),
       caretAtEnd: caretAt(true),
       caretAtStart: caretAt(false),
+      inFolder: view.kind === "results" && inFolder(),
+      typed: !isEmptyQuery(input.value, settings.commandPrefix),
     });
     if (intent.kind === "composing") return;
     if (intent.kind === "toggle-menu") {
@@ -1533,7 +1654,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
         break;
       case "actions":
         if (view.kind === "results" && picks.size > 0) void showActions(picks.bulk());
-        else if (view.kind === "results" && items[selected] && !onActionRow() && !items[selected].stack) void showActions(items[selected]);
+        else if (view.kind === "results" && items[selected] && !onActionRow() && !items[selected].stack && !items[selected].folder) void showActions(items[selected]);
         else if (view.kind === "actions") showResults(view.item.id);
         break;
       case "pick-move":
@@ -1553,6 +1674,15 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
         break;
       case "stack":
         toggleStack(selected, intent.open);
+        break;
+      case "folder-open":
+        if (items[selected]?.folder) enterFolder(items[selected].id);
+        break;
+      case "folder-of":
+        if (items[selected]?.folderId) enterFolder(items[selected].folderId ?? "", items[selected].id);
+        break;
+      case "folder-up":
+        goUp();
         break;
       case "complete":
         if (view.kind === "commands") completeCommand(view.shown[selected]);
@@ -1660,6 +1790,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
    */
   function setQuery(query: string): boolean {
     if (closed || (view.kind === "results" && input.value === query)) return false;
+    folder = undefined;
     input.readOnly = false;
     input.value = query;
     leaveCommands();

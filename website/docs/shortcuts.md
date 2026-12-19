@@ -29,8 +29,12 @@ Change these at `chrome://extensions/shortcuts`. They take priority over a page'
 | `⌘↵` (`Ctrl+↵`) | Save a form (bookmark, stack, hide pages); `↵` in a form moves to the next field |
 | `PgUp` / `PgDn` (`fn↑` / `fn↓` on a Mac) | Move a page up or down the list; in `/history`, more rows load as you reach the end |
 | `⇧↑` / `⇧↓`, `⌘`-click, `⇧`-click in `/history` | Pick several pages; `⌘K` then acts on all of them |
+| `↵` / `→` on a bookmark folder | Enter the folder; `→` with the cursor at the end of the search text |
+| `⌥→` on a bookmark | Go to the folder it is in, with the bookmark selected |
+| `⌫` / `←` inside a bookmark folder | Go up one folder, when nothing is typed (`←` with the cursor at the start) |
+| `esc` inside a bookmark folder | Clear what you typed, then leave the folder |
 | `↵` / `→` on a history stack | Open the stack in place; `↵` on its row or `←` inside it folds it again |
-| `⌥→` / `⌥←` | Open or fold every stack in the list |
+| `⌥→` / `⌥←` in `/tabs` and `/history` | Open or fold every stack in the list |
 | `⌘K` | Actions for the selected result (*changeable*) |
 | `⇧⌘S` | Add to or remove from favorites (*changeable*) |
 | `⌘U` | Switch row style: cycle what each row shows (*changeable*) |
