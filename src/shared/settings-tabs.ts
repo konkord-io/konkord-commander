@@ -1,9 +1,9 @@
 export const SETTINGS_TABS = [
   { id: "appearance", icon: "appearance", label: "Appearance", note: "Theme, accent colour, size, blur and how results open" },
   { id: "commands", icon: "commands", label: "Commands", note: "Your / commands for bookmark folders, GitHub and custom sources" },
-  { id: "history", icon: "history", label: "History", note: "How /history sorts, stacks and leaves out pages" },
   { id: "keyboard", icon: "keyboard", label: "Keyboard", note: "Change the palette's keys, such as the gear menu and actions" },
   { id: "backup", icon: "transfer", label: "Export/Import", note: "Save your settings, commands and favorites to a file, or load them" },
+  { id: "history", icon: "history", label: "History", note: "How /history sorts, stacks and leaves out pages" },
 ] as const;
 
 /**

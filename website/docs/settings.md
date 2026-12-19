@@ -4,7 +4,9 @@ title: Settings
 
 # Settings
 
-Open the settings from the gear menu at the bottom right of the palette (or `⌘B`, `Ctrl+B`), then **Settings**, with `/settings` to jump straight to a tab, or by right-clicking the toolbar icon and choosing **Options**. They sync with your Chrome profile and apply immediately, even to an open palette.
+Open the settings from the gear menu at the bottom right of the palette (or `⌘B`, `Ctrl+B`), then **Settings**, with `/settings` to jump straight to a page, or by right-clicking the toolbar icon and choosing **Options**. They sync with your Chrome profile and apply immediately, even to an open palette.
+
+The sidebar on the left lists the pages: **General** holds Appearance, Commands, Keyboard and Export/Import, and **Sources** holds History. `↑` / `↓` move between them. Type in **Search settings** at the top of the sidebar to find a setting on any page: only the matching settings show, under the name of their page, and folded sections open when a match is inside. `esc` or choosing a page ends the search. The installed version is shown under the sidebar.
 
 ## Appearance
 
@@ -35,7 +37,7 @@ Hidden text is still searched. Press `⌘U` (`Ctrl+U`) in the palette to cycle b
 
 ## History
 
-The **History** tab sets how `/history` sorts what you type for, which pages it stacks together, and which pages it leaves out.
+The **History** page sets how `/history` sorts what you type for, which pages it stacks together, and which pages it leaves out.
 
 **Sort matches by** picks the order while you type (before you type, pages are always listed by day, newest first). The line under it explains the current choice:
 
@@ -72,7 +74,7 @@ Under **Hidden pages**, each rule says what it hides, such as "Everything on goo
 
 **Edit all as text** shows every rule as one regular expression per line; a page is left out when its URL matches any of them, ignoring case. For example, `github\.com/[^/]+/[^/]+/pull/` hides GitHub pull requests but keeps the repos and their pull request lists.
 
-You can also add a filter from the palette: in `/history`, press `⌘K` on a page and pick **Hide pages like this**. The form shows the page's URL with the part that will be hidden in green, and lets you choose what to hide: the same page with any query (such as every Google search), everything under one of the page's folders, everything on its site, everything on its domain and subdomains, only this page, or a custom pattern. A custom pattern is a regular expression; when it does not match the page, or reaches beyond the page's domain so it would hide pages on other sites, the URL turns orange with a warning, and `⌘↵` (`Ctrl+↵`) asks whether you are sure before saving. **Change later in Settings → History** at the bottom opens this tab.
+You can also add a filter from the palette: in `/history`, press `⌘K` on a page and pick **Hide pages like this**. The form shows the page's URL with the part that will be hidden in green, and lets you choose what to hide: the same page with any query (such as every Google search), everything under one of the page's folders, everything on its site, everything on its domain and subdomains, only this page, or a custom pattern. A custom pattern is a regular expression; when it does not match the page, or reaches beyond the page's domain so it would hide pages on other sites, the URL turns orange with a warning, and `⌘↵` (`Ctrl+↵`) asks whether you are sure before saving. **Change later in Settings → History** at the bottom opens this page.
 
 Common patterns:
 
@@ -102,6 +104,6 @@ Letters follow your keyboard layout: on AZERTY, QWERTZ or Dvorak a shortcut is t
 
 ## Export and import
 
-The **Export/Import** tab saves your settings, commands and favorites to a `.json` file, or loads them from one, for example on another computer.
+The **Export/Import** page saves your settings, commands and favorites to a `.json` file, or loads them from one, for example on another computer.
 
 When you have GitHub tokens, **Export…** asks whether to put them in the file; they are stored there as plain text. **Import…** says what the file holds and replaces your settings, commands and favorites after you confirm. Tokens in the file replace yours; without them, the tokens you already have are kept for commands that are in the file.

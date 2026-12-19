@@ -1,4 +1,4 @@
-import { SETTINGS_TABS, type SettingsTab } from "../shared/settings-tabs";
+import { SETTINGS_TABS, tabNote, type SettingsTab } from "../shared/settings-tabs";
 
 const TABS = SETTINGS_TABS.map((t) => t.id);
 type Tab = SettingsTab;
@@ -13,8 +13,8 @@ function tabFromHash(): Tab {
 }
 
 /**
- * Shows one tab's panel, marks its button as selected and records it in
- * the address so a reload stays on the same tab.
+ * Shows one tab's panel, marks its sidebar item as selected and records it
+ * in the address so a reload stays on the same page.
  */
 function showTab(tab: Tab, focus = false): void {
   for (const name of TABS) {
@@ -30,8 +30,46 @@ function showTab(tab: Tab, focus = false): void {
 }
 
 /**
- * Wires the Appearance, Commands, History, Keyboard and Export/Import tabs: click to switch, arrow keys to
- * move between them, and the address hash to pick the starting tab.
+ * Shows the page named in the address again, such as after a settings
+ * search is cleared.
+ */
+export function showCurrentTab(): void {
+  showTab(tabFromHash());
+}
+
+/**
+ * Puts a head at the top of every page: the sidebar item's icon in a tile,
+ * the page's name and its one-line note, the same note the palette's
+ * settings command shows, written with the chosen command symbol.
+ */
+export function addPageHeads(symbol: string): void {
+  for (const tab of SETTINGS_TABS) {
+    const panel = document.getElementById(`panel-${tab.id}`);
+    const icon = document.getElementById(`tab-${tab.id}`)?.querySelector("svg");
+    if (!panel) continue;
+    panel.querySelector(".opt-page-head")?.remove();
+    const head = document.createElement("header");
+    head.className = "opt-page-head";
+    const tile = document.createElement("span");
+    tile.className = "opt-page-icon";
+    if (icon) tile.append(icon.cloneNode(true));
+    const text = document.createElement("div");
+    const title = document.createElement("h2");
+    title.className = "opt-page-title";
+    title.textContent = tab.label;
+    const note = document.createElement("p");
+    note.className = "opt-page-note";
+    note.textContent = `${tabNote(tab, symbol)}.`;
+    text.append(title, note);
+    head.append(tile, text);
+    panel.prepend(head);
+  }
+}
+
+/**
+ * Wires the sidebar's pages: click to switch, the up and down arrow keys to
+ * move between them in sidebar order, and the address hash to pick the
+ * starting page.
  */
 export function initTabs(): void {
   const list = document.querySelector<HTMLElement>("[role=tablist]");
@@ -41,10 +79,10 @@ export function initTabs(): void {
     if (tab) showTab(tab);
   });
   list.addEventListener("keydown", (e) => {
-    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
     e.preventDefault();
     const index = TABS.indexOf(tabFromHash());
-    const next = TABS[(index + (e.key === "ArrowRight" ? 1 : TABS.length - 1)) % TABS.length];
+    const next = TABS[(index + (e.key === "ArrowDown" ? 1 : TABS.length - 1)) % TABS.length];
     showTab(next, true);
   });
   window.addEventListener("hashchange", () => showTab(tabFromHash()));

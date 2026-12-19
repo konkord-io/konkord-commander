@@ -20,13 +20,13 @@ These are always there and are not listed in Settings.
 
 ### /history
 
-`⌘⇧Y` (`Ctrl+Shift+Y`) lists recently visited pages grouped by day (Today, Yesterday, …). Typing searches the last 30 days by title and URL, sorted as set on the [History](settings.md#history) settings tab. More rows load as you scroll down: before you type, older days follow the last 30; while typing, matches from older history follow under **Older** once the recent ones run out. `↵` opens like a bookmark. `⌘K` copies the URL, bookmarks the page, creates a stack from it, hides pages like it, or removes it from history.
+`⌘⇧Y` (`Ctrl+Shift+Y`) lists recently visited pages grouped by day (Today, Yesterday, …). Typing searches the last 30 days by title and URL, sorted as set on the [History](settings.md#history) settings page. More rows load as you scroll down: before you type, older days follow the last 30; while typing, matches from older history follow under **Older** once the recent ones run out. `↵` opens like a bookmark. `⌘K` copies the URL, bookmarks the page, creates a stack from it, hides pages like it, or removes it from history.
 
-To act on several pages at once, pick them with `⇧↑` / `⇧↓`, `⌘`-click (toggles one) or `⇧`-click (picks a range); picking a stack picks all its pages. `⌘K` then removes them all from history after you confirm. `esc` or typing clears what you picked. A [stack](settings.md#history) folds similar pages into one row, such as all pull requests of a repo; `↵` on a stack opens it in place. To keep pages out of `/history` altogether, add exclude filters on the same tab.
+To act on several pages at once, pick them with `⇧↑` / `⇧↓`, `⌘`-click (toggles one) or `⇧`-click (picks a range); picking a stack picks all its pages. `⌘K` then removes them all from history after you confirm. `esc` or typing clears what you picked. A [stack](settings.md#history) folds similar pages into one row, such as all pull requests of a repo; `↵` on a stack opens it in place. To keep pages out of `/history` altogether, add exclude filters on the same settings page.
 
 ### /settings
 
-Lists the settings tabs (Appearance, Commands, History, Keyboard, Export/Import); `↵` opens the settings page on the chosen one. Type to narrow the list, such as `/settings hist`. **Settings** in the gear menu (`⇧⌘;`, `Ctrl+Shift+;`) opens them from anywhere in the palette.
+Lists the settings pages (Appearance, Commands, Keyboard, Export/Import, History); `↵` opens the settings on the chosen one. Type to narrow the list, such as `/settings hist`. **Settings** in the gear menu (`⇧⌘;`, `Ctrl+Shift+;`) opens them from anywhere in the palette.
 
 ### /keys
 

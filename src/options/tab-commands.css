@@ -1,5 +1,9 @@
-body.opt-in-form .opt-tabs {
+body.opt-in-form #panel-commands .opt-page-head {
   display: none;
+}
+
+body.opt-in-form #panel-commands .opt-crumb {
+  margin-top: 0;
 }
 
 .opt-crumb {

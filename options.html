@@ -7,37 +7,46 @@
   </head>
   <body>
     <main class="opt-page">
-      <header class="opt-header">
-        <img class="opt-logo" src="icons/icon-128.png" alt="" />
-        <div>
-          <h1>Konkord Commander</h1>
-          <p class="opt-sub">Settings sync with your Chrome profile.</p>
-        </div>
-      </header>
+      <div class="opt-side">
+        <aside class="opt-sidebar">
+          <header class="opt-header">
+            <img class="opt-logo" src="icons/icon-128.png" alt="" />
+            <h1>Konkord Commander</h1>
+          </header>
+          <label class="opt-search">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+            <input type="search" id="settings-search" placeholder="Search settings" aria-label="Search settings" autocomplete="off" />
+          </label>
+          <nav class="opt-tabs" role="tablist" aria-orientation="vertical" aria-label="Settings sections">
+            <p class="opt-nav-group" aria-hidden="true">General</p>
+            <button type="button" role="tab" id="tab-appearance" aria-controls="panel-appearance" data-tab="appearance">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.25" /><path d="M10 2.75a7.25 7.25 0 0 0 0 14.5z" /></svg>
+              Appearance
+            </button>
+            <button type="button" role="tab" id="tab-commands" aria-controls="panel-commands" data-tab="commands">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.75" y="3.75" width="14.5" height="12.5" rx="2.5" /><path d="M6 8l2.5 2L6 12M10 12.5h4" /></svg>
+              Commands
+            </button>
+            <button type="button" role="tab" id="tab-keyboard" aria-controls="panel-keyboard" data-tab="keyboard">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.75" y="5" width="14.5" height="10" rx="2" /><path d="M6 8.5h.01M9 8.5h.01M12 8.5h.01M15 8.5h.01M6.5 12h7" /></svg>
+              Keyboard
+            </button>
+            <button type="button" role="tab" id="tab-backup" aria-controls="panel-backup" data-tab="backup">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v9M6.5 8.5L10 12l3.5-3.5" /><path d="M3.75 12.5v2.25a1.5 1.5 0 0 0 1.5 1.5h9.5a1.5 1.5 0 0 0 1.5-1.5V12.5" /></svg>
+              Export/Import
+            </button>
+            <p class="opt-nav-group" aria-hidden="true">Sources</p>
+            <button type="button" role="tab" id="tab-history" aria-controls="panel-history" data-tab="history">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.25" /><path d="M10 6v4.25l2.75 1.75" /></svg>
+              History
+            </button>
+          </nav>
+        </aside>
+        <p class="opt-sub">Settings sync with your Chrome profile.</p>
+        <p class="opt-sub opt-version" id="settings-version"></p>
+      </div>
 
-      <nav class="opt-tabs" role="tablist" aria-label="Settings sections">
-        <button type="button" role="tab" id="tab-appearance" aria-controls="panel-appearance" data-tab="appearance">
-          <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.25" /><path d="M10 2.75a7.25 7.25 0 0 0 0 14.5z" /></svg>
-          Appearance
-        </button>
-        <button type="button" role="tab" id="tab-commands" aria-controls="panel-commands" data-tab="commands">
-          <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.75" y="3.75" width="14.5" height="12.5" rx="2.5" /><path d="M6 8l2.5 2L6 12M10 12.5h4" /></svg>
-          Commands
-        </button>
-        <button type="button" role="tab" id="tab-history" aria-controls="panel-history" data-tab="history">
-          <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.25" /><path d="M10 6v4.25l2.75 1.75" /></svg>
-          History
-        </button>
-        <button type="button" role="tab" id="tab-keyboard" aria-controls="panel-keyboard" data-tab="keyboard">
-          <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.75" y="5" width="14.5" height="10" rx="2" /><path d="M6 8.5h.01M9 8.5h.01M12 8.5h.01M15 8.5h.01M6.5 12h7" /></svg>
-          Keyboard
-        </button>
-        <button type="button" role="tab" id="tab-backup" aria-controls="panel-backup" data-tab="backup">
-          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v9M6.5 8.5L10 12l3.5-3.5" /><path d="M3.75 12.5v2.25a1.5 1.5 0 0 0 1.5 1.5h9.5a1.5 1.5 0 0 0 1.5-1.5V12.5" /></svg>
-          Export/Import
-        </button>
-      </nav>
-
+      <div class="opt-content" id="settings-content">
       <div class="opt-panel" role="tabpanel" id="panel-appearance" aria-labelledby="tab-appearance">
 
       <section class="opt-group" aria-labelledby="preview-h">
@@ -433,6 +442,9 @@
         </div>
         <p class="opt-backup-status" id="backup-status" role="status"></p>
       </section>
+      </div>
+
+      <p class="opt-search-empty" id="settings-search-empty" role="status" hidden></p>
       </div>
     </main>
     <script type="module" src="/src/options/main.ts"></script>

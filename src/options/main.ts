@@ -15,7 +15,8 @@ import { IS_MAC } from "../shared/platform";
 import type { ResultItem, SearchResponse } from "../shared/types";
 import { initCommands } from "./commands";
 import { initKeyboard } from "./keyboard";
-import { initTabs } from "./tabs";
+import { addPageHeads, initTabs } from "./tabs";
+import { initSettingsSearch } from "./settings-search";
 import { initBackup } from "./backup";
 import { initHistory } from "./history";
 import { fillPageIcons } from "./icons";
@@ -59,7 +60,8 @@ function applyPageTheme(settings: Settings): void {
 /**
  * Checks the radio buttons and switches that match the given settings,
  * shows Reset to defaults only when an Appearance setting differs from its
- * default, and writes the current row style key in the Show info note.
+ * default, writes the current row style key in the Show info note, and
+ * writes the page heads' notes with the chosen command symbol.
  */
 function syncControls(settings: Settings): void {
   for (const group of document.querySelectorAll<HTMLElement>("[role=radiogroup][data-setting]")) {
@@ -79,6 +81,7 @@ function syncControls(settings: Settings): void {
     if (shown) shown.textContent = `${settings[input.dataset.setting as keyof Settings]}%`;
   }
   for (const node of document.querySelectorAll(".cmd-sym")) node.textContent = settings.commandPrefix;
+  addPageHeads(settings.commandPrefix);
   const reset = document.getElementById("reset-appearance");
   if (reset) reset.hidden = APPEARANCE_KEYS.every((key) => settings[key] === DEFAULT_SETTINGS[key]);
   const rowsKey = document.getElementById("rows-key");
@@ -88,6 +91,15 @@ function syncControls(settings: Settings): void {
     const [, primary, shift] = resultHints(settings.openMode);
     note.textContent = `${primary[0]} ${primary[1].toLowerCase()} · ${shift[0]} ${shift[1].toLowerCase()}`;
   }
+}
+
+/**
+ * Writes the installed version under the sidebar, read from the
+ * extension's manifest so it always matches what Chrome runs.
+ */
+function showVersion(): void {
+  const node = document.getElementById("settings-version");
+  if (node) node.textContent = `Version ${chrome.runtime.getManifest().version}`;
 }
 
 /**
@@ -146,12 +158,14 @@ function mountPreview(container: HTMLElement, settings: Settings): PaletteHandle
 }
 
 /**
- * Starts the options page: sets up the tabs, loads the settings, reflects them in the
+ * Starts the options page: sets up the sidebar and its search, loads the settings, reflects them in the
  * controls, the page theme and the preview, and keeps all three in step
  * with later changes, including ones synced from another computer.
  */
 async function main(): Promise<void> {
   initTabs();
+  initSettingsSearch();
+  showVersion();
   fillPageIcons();
   initBackup();
   const settings = await loadSettings();
