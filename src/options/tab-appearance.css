@@ -1,0 +1,25 @@
+.opt-preview {
+  display: block;
+  overflow: hidden;
+  border-radius: 12px;
+  zoom: 0.8;
+  background: #f7f5f2 url("/preview-page.svg") top left / cover no-repeat;
+}
+
+.opt-range {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.opt-range input {
+  width: 180px;
+  accent-color: var(--opt-accent);
+}
+
+.opt-range output {
+  min-width: 3ch;
+  font-variant-numeric: tabular-nums;
+  color: var(--opt-text-2);
+  text-align: right;
+}

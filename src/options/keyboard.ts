@@ -103,7 +103,7 @@ async function renderChromeKeys(): Promise<void> {
   byId("chrome-keys").replaceChildren(
     ...rows.map(([label, name]) => {
       const row = el("div", "opt-row");
-      row.append(el("span", "opt-label", label), el("span", "opt-kbd opt-keycap-ro", shortcuts.get(name) || "Not set"));
+      row.append(el("span", "opt-label", label), el("span", "opt-kbd", shortcuts.get(name) || "Not set"));
       return row;
     }),
   );

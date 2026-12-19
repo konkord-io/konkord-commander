@@ -1,0 +1,13 @@
+.opt-keys .opt-row {
+  justify-content: flex-end;
+}
+
+.opt-keys .opt-row > :is(.opt-text, .opt-label) {
+  flex: 1;
+}
+
+.opt-keys .opt-row.opt-key-problem {
+  border-top: 0;
+  padding-top: 0;
+  text-align: right;
+}

@@ -10,6 +10,8 @@
   --bp-warn-strong: #b45309;
   --bp-bad: light-dark(#c0392b, #ff8a80);
   --bp-bad-bg: light-dark(rgb(192 57 43 / 0.08), rgb(255 138 128 / 0.12));
+  --bp-danger: light-dark(#d70015, #ff6961);
+  --bp-mono: ui-monospace, "SF Mono", Menlo, monospace;
   --bp-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "Segoe UI", system-ui, sans-serif;
   --bp-h: 255;
   --bp-c: 1;
@@ -111,7 +113,6 @@
 
 .bp-overlay .bp-panel,
 .bp-preview .bp-panel {
-  width: min(var(--bp-panel-w, 680px), calc(100vw - 32px));
   max-height: min(max(360px, 80vh), calc(90vh - 8px));
   border-radius: 16px;
   background: var(--bp-bg);
@@ -122,6 +123,7 @@
 }
 
 .bp-overlay .bp-panel {
+  width: min(var(--bp-panel-w, 680px), calc(100vw - 32px));
   animation: bp-pop 140ms cubic-bezier(0.2, 0.9, 0.3, 1.2);
 }
 
@@ -175,8 +177,8 @@
 }
 
 .bp-search-icon {
-  width: calc(var(--bp-input-size) * 1);
-  height: calc(var(--bp-input-size) * 1);
+  width: var(--bp-input-size);
+  height: var(--bp-input-size);
   flex: none;
   fill: none;
   stroke: var(--bp-text-3);
@@ -457,7 +459,7 @@
 }
 
 .bp-box-mono {
-  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-family: var(--bp-mono);
   font-size: 12.5px;
 }
 
@@ -737,11 +739,10 @@
 }
 
 .bp-status.bp-error {
-  color: light-dark(#d70015, #ff6961);
+  color: var(--bp-danger);
 }
 
-.bp-row.bp-action,
-.bp-root[data-show-url="false"] .bp-row.bp-action {
+.bp-row.bp-action {
   height: var(--bp-row-h-single);
 }
 
@@ -754,23 +755,23 @@
   display: block;
 }
 
-.bp-prefix {
+.bp-prefix,
+.bp-shortcut {
   flex: none;
-  min-width: 46px;
   padding: 1px 6px;
   border-radius: 5px;
-  background: var(--bp-kbd-bg, light-dark(rgba(0, 0, 0, 0.06), rgba(255, 255, 255, 0.1)));
-  font: 500 12px/18px ui-monospace, "SF Mono", Menlo, monospace;
+  background: var(--bp-kbd-bg);
+  font: 500 12px/18px var(--bp-font);
+}
+
+.bp-prefix {
+  min-width: 46px;
+  font-family: var(--bp-mono);
   text-align: center;
   color: inherit;
 }
 
 .bp-shortcut {
-  flex: none;
-  padding: 1px 6px;
-  border-radius: 5px;
-  background: var(--bp-kbd-bg, light-dark(rgba(0, 0, 0, 0.06), rgba(255, 255, 255, 0.1)));
-  font: 500 12px/18px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   color: var(--bp-text-2);
 }
 
@@ -786,11 +787,11 @@
 }
 
 .bp-row.bp-danger .bp-action-icon {
-  stroke: light-dark(#d70015, #ff6961);
+  stroke: var(--bp-danger);
 }
 
 .bp-row.bp-danger .bp-title {
-  color: light-dark(#d70015, #ff6961);
+  color: var(--bp-danger);
 }
 
 .bp-row.bp-danger[aria-selected="true"] {
@@ -888,7 +889,7 @@
 }
 
 .bp-hide-url {
-  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-family: var(--bp-mono);
   font-size: 12.5px;
   line-height: 1.55;
   color: var(--bp-text-2);
@@ -975,10 +976,6 @@
   margin: 8px 0 0;
 }
 
-.bp-hide-custom[hidden] {
-  display: none;
-}
-
 .bp-hide-hint {
   padding: 0 2px;
   font-size: 11.5px;
@@ -993,10 +990,6 @@
   border-left: 3px solid currentColor;
   border-radius: 4px;
   font-size: 12.5px;
-}
-
-.bp-callout[hidden] {
-  display: none;
 }
 
 .bp-callout::before {
@@ -1019,10 +1012,6 @@
   flex-direction: column;
   gap: 12px;
   padding: 16px;
-}
-
-.bp-hide-confirm[hidden] {
-  display: none;
 }
 
 .bp-hide-question {

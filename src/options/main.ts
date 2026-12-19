@@ -1,7 +1,11 @@
 import { mountPaletteStyles } from "../ui/background-host";
 import "./options.css";
-import "./editor.css";
-import "./flow.css";
+import "./components.css";
+import "./tab-appearance.css";
+import "./tab-commands.css";
+import "./tab-history.css";
+import "./tab-keyboard.css";
+import "./tab-backup.css";
 import { createPalette, resultHints, type PaletteHandle } from "../ui/palette";
 import { faviconUrl } from "../shared/favicon";
 import { APPEARANCE_KEYS, DEFAULT_SETTINGS, appearanceDefaults, loadSettings, saveSettings, watchSettings, type Settings } from "../shared/settings";

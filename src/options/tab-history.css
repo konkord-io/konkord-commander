@@ -1,0 +1,145 @@
+.opt-desc {
+  margin: -6px 0 0;
+  padding: 0 14px 12px;
+  font-size: 12px;
+  color: var(--opt-text-2);
+}
+
+.opt-desc + .opt-row {
+  border-top: 0.5px solid var(--opt-divider);
+}
+
+.opt-dim {
+  opacity: 0.5;
+}
+
+.opt-rule-form {
+  padding-bottom: 0;
+}
+
+.opt-rule-form .opt-actions .opt-note {
+  flex: 1;
+}
+
+.opt-matches {
+  margin: 0 14px 12px;
+  padding: 6px 0;
+  border-radius: 9px;
+  background: var(--opt-bg);
+  list-style: none;
+}
+
+.opt-matches li {
+  padding: 4px 12px;
+  overflow: hidden;
+  font-size: 12px;
+  color: var(--opt-text-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.opt-matches mark {
+  background: none;
+  color: var(--opt-accent-text);
+  font-weight: 600;
+}
+
+.opt-matches .opt-more-matches {
+  color: var(--opt-text-2);
+  opacity: 0.8;
+}
+
+.opt-options {
+  padding: 4px 0 8px;
+}
+
+.opt-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 14px;
+  cursor: pointer;
+}
+
+.opt-option input {
+  flex: none;
+  margin: 0;
+  accent-color: var(--opt-accent);
+}
+
+.opt-option > span:first-of-type {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.opt-help summary {
+  width: fit-content;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--opt-accent-text);
+  cursor: pointer;
+  list-style: none;
+}
+
+.opt-help summary::-webkit-details-marker {
+  display: none;
+}
+
+.opt-help[open] summary {
+  margin-bottom: 4px;
+}
+
+.opt-exclude-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 11.5px;
+}
+
+.opt-exclude-list:empty {
+  display: none;
+}
+
+.opt-exclude-list li {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+}
+
+.opt-exclude-list code {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--opt-mono);
+}
+
+.opt-examples {
+  width: 100%;
+  margin: 4px 0 6px;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.opt-examples td {
+  padding: 3px 0;
+  vertical-align: baseline;
+  color: var(--opt-text-2);
+}
+
+.opt-examples td + td {
+  padding-left: 16px;
+}
+
+.opt-examples code {
+  font-family: var(--opt-mono);
+  font-size: 11.5px;
+  word-break: break-all;
+}
