@@ -1,4 +1,5 @@
 import { readFileSync, writeFileSync } from "node:fs";
+import { formatChangelog } from "./changelog-format.mjs";
 
 const SOURCE = new URL("../../CHANGELOG.md", import.meta.url);
 const PAGE = new URL("../src/pages/changelog.md", import.meta.url);
@@ -10,10 +11,7 @@ const PAGE = new URL("../src/pages/changelog.md", import.meta.url);
  * every start and build; the page itself is not committed.
  */
 function main() {
-  const text = readFileSync(SOURCE, "utf8")
-    .replace(/^# Changelog\n/, "")
-    .replace(/^## (\d+\.\d+\.\d+)(.*)$/gm, "## $1$2 {#v$1}")
-    .replace(/^<!-- draft:.*-->\n\n?/gm, "");
+  const text = formatChangelog(readFileSync(SOURCE, "utf8"));
   writeFileSync(PAGE, `---\ntitle: Changelog\ndescription: What is new in each version of Konkord Commander.\n---\n\n# Changelog\n${text}`);
 }
 

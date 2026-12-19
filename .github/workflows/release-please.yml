@@ -1,22 +1,42 @@
-name: Release
+name: Release Please
 
 on:
   push:
-    tags: ['v*']
+    branches: [main]
 
 permissions:
   contents: read
 
 concurrency:
-  group: release
+  group: release-please
   cancel-in-progress: false
 
 jobs:
+  release-please:
+    name: Release PR and release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      release_created: ${{ steps.rp.outputs.release_created }}
+      tag_name: ${{ steps.rp.outputs.tag_name }}
+    steps:
+      - id: rp
+        uses: googleapis/release-please-action@v5
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
   package:
     name: Test and package
+    needs: release-please
+    if: ${{ needs.release-please.outputs.release_created == 'true' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.release-please.outputs.tag_name }}
       - uses: pnpm/action-setup@v6
         with:
           version: 10
@@ -26,10 +46,12 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Check the tag matches the version
+        env:
+          TAG_NAME: ${{ needs.release-please.outputs.tag_name }}
         run: |
           version=$(node -p "require('./public/manifest.json').version")
-          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
-            echo "::error::Tag $GITHUB_REF_NAME does not match manifest version $version"
+          if [ "v$version" != "$TAG_NAME" ]; then
+            echo "::error::Tag $TAG_NAME does not match manifest version $version"
             exit 1
           fi
       - run: pnpm typecheck
@@ -41,31 +63,28 @@ jobs:
           path: release/konkord-commander-*.zip
           if-no-files-found: error
 
-  github-release:
-    name: GitHub Release with the changelog
-    needs: package
+  attach-zip:
+    name: Attach the zip to the release
+    needs: [release-please, package]
+    if: ${{ needs.release-please.outputs.release_created == 'true' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
           name: extension
           path: release
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-      - name: Release notes from CHANGELOG.md
-        run: node scripts/changelog-section.mjs "$GITHUB_REF_NAME" > notes.md
-      - name: Create the release with the packaged zip
+      - name: Upload the zip to the release Release Please made
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" release/konkord-commander-*.zip --title "Konkord Commander ${GITHUB_REF_NAME#v}" --notes-file notes.md --verify-tag
+          TAG_NAME: ${{ needs.release-please.outputs.tag_name }}
+        run: gh release upload "$TAG_NAME" release/konkord-commander-*.zip --clobber --repo "$GITHUB_REPOSITORY"
 
   publish:
     name: Upload to the Chrome Web Store
-    needs: package
+    needs: [release-please, package]
+    if: ${{ needs.release-please.outputs.release_created == 'true' }}
     runs-on: ubuntu-latest
     environment: chrome-web-store
     permissions:
@@ -73,6 +92,8 @@ jobs:
       id-token: write
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.release-please.outputs.tag_name }}
       - uses: actions/download-artifact@v8
         with:
           name: extension
