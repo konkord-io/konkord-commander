@@ -1,3 +1,4 @@
+import { DEFAULT_PALETTE_KEYS, paletteKeyTaken, type PaletteKeys } from "./palette-keys";
 import { commandText, DEFAULT_COMMAND_PREFIX } from "./query";
 import { syncStore } from "./storage";
 import { isShortcut, normalizeShortcut, reservedReason } from "./shortcut";
@@ -125,9 +126,10 @@ export function parseOwners(text: string): string[] {
 
 /**
  * Explains why a shortcut cannot be given to a command: it is not a
- * modifier plus letter or digit, the palette or Chrome needs it, or another
- * command (other than the one with id selfId) already has it. Returns null
- * when it is free. One copy of the wording, used by validation and by the
+ * modifier plus letter or digit, the palette or Chrome needs it (including
+ * the palette keys set in Settings → Keyboard), or another command (other
+ * than the one with id selfId) already has it. Returns null when it is
+ * free. One copy of the wording, used by validation and by the
  * shortcut recorder in Settings.
  */
 export function shortcutProblem(
@@ -135,10 +137,13 @@ export function shortcutProblem(
   selfId: string,
   others: CommandConfig[],
   symbol: string = DEFAULT_COMMAND_PREFIX,
+  paletteKeys: PaletteKeys = DEFAULT_PALETTE_KEYS,
 ): string | null {
   if (!isShortcut(shortcut)) return "A shortcut needs ⌘, ⌃ or ⌥ plus a letter or digit.";
   const reserved = reservedReason(shortcut);
   if (reserved) return `That shortcut ${reserved}.`;
+  const palette = paletteKeyTaken(shortcut, paletteKeys);
+  if (palette) return `That shortcut is the palette's ${palette} key (Settings → Keyboard).`;
   const clash = others.find((o) => o.id !== selfId && o.shortcut === shortcut);
   if (clash) return `That shortcut is already used by ${commandText(symbol, clash.prefix)}.`;
   return null;
@@ -147,9 +152,15 @@ export function shortcutProblem(
 /**
  * Checks one command against the rules and the other commands, returning a
  * message describing the first problem, or null when it is valid. Commands
- * are named with the given symbol, the one chosen in Settings.
+ * are named with the given symbol, the one chosen in Settings, and a
+ * shortcut may not take one of the palette keys.
  */
-export function validateCommand(cmd: CommandConfig, others: CommandConfig[], symbol: string = DEFAULT_COMMAND_PREFIX): string | null {
+export function validateCommand(
+  cmd: CommandConfig,
+  others: CommandConfig[],
+  symbol: string = DEFAULT_COMMAND_PREFIX,
+  paletteKeys: PaletteKeys = DEFAULT_PALETTE_KEYS,
+): string | null {
   if (!PREFIX_RE.test(cmd.prefix)) {
     return "The keyword must be 1–16 lowercase letters, digits or dashes, starting with a letter or digit.";
   }
@@ -161,7 +172,7 @@ export function validateCommand(cmd: CommandConfig, others: CommandConfig[], sym
   }
   if (!cmd.label.trim()) return "Give the command a name.";
   if (cmd.shortcut) {
-    const problem = shortcutProblem(cmd.shortcut, cmd.id, others, symbol);
+    const problem = shortcutProblem(cmd.shortcut, cmd.id, others, symbol, paletteKeys);
     if (problem) return problem;
   }
   if (cmd.type === "github" && !cmd.github?.owners.length) return "Add at least one GitHub org or user.";

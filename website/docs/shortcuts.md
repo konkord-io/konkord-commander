@@ -6,7 +6,7 @@ title: Keyboard shortcuts
 
 On Windows and Linux, use `Ctrl` where a Mac uses `⌘`.
 
-`⇧⌘;` and `⇧⌘/` mean Shift and `⌘` with the key that has `;` or `/` on it: on a US keyboard the `;` and `/` keys, on Nordic and German keyboards the `,` and `7` keys.
+The palette's own keys use letters, which every keyboard layout has, and follow your layout: on AZERTY or Dvorak, `⌘B` is the key that types B. The five below marked *changeable* can be changed in [Settings → Keyboard](settings.md#keyboard), for example if another app uses them.
 
 ## Anywhere in Chrome
 
@@ -31,11 +31,11 @@ Change these at `chrome://extensions/shortcuts`. They take priority over a page'
 | `⇧↑` / `⇧↓`, `⌘`-click, `⇧`-click in `/history` | Pick several pages; `⌘K` then acts on all of them |
 | `↵` / `→` on a history stack | Open the stack in place; `↵` on its row or `←` inside it folds it again |
 | `⌥→` / `⌥←` | Open or fold every stack in the list |
-| `⌘K` | Actions for the selected result |
-| `⌘⇧S` | Add to or remove from favorites |
-| `⌘.` | Cycle what each row shows |
-| `⇧⌘;` | Open the gear menu: send feedback, the manual, the changelog, about, row style, width, keyboard shortcuts and settings |
-| `⇧⌘/` | Show every shortcut (`/keys`) |
+| `⌘K` | Actions for the selected result (*changeable*) |
+| `⇧⌘S` | Add to or remove from favorites (*changeable*) |
+| `⌘U` | Switch row style: cycle what each row shows (*changeable*) |
+| `⌘B` | Open the gear menu: send feedback, the manual, the changelog, about, row style, width, keyboard shortcuts and settings (*changeable*) |
+| `⌘I` | Show every shortcut (`/keys`) (*changeable*) |
 | `/` | List your commands; `tab` or `↵` picks one |
 | Your command shortcuts, such as `⌘1` | Jump to that command |
 | `esc` | Go back one step, or close |

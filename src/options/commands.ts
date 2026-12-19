@@ -1,3 +1,4 @@
+import { DEFAULT_PALETTE_KEYS, type PaletteKeys } from "../shared/palette-keys";
 import {
   BUILTIN_LABELS,
   BUILTIN_PREFIXES,
@@ -84,6 +85,7 @@ let keywordTouched = false;
 let nameTouched = false;
 let folderNames = new Map<string, string>();
 let symbol: string = DEFAULT_COMMAND_PREFIX;
+let paletteKeys: PaletteKeys = DEFAULT_PALETTE_KEYS;
 const suggestionCache = new Map<string, Promise<string[]>>();
 
 /**
@@ -769,7 +771,7 @@ function onShortcutKey(e: KeyboardEvent): void {
   if (["Meta", "Control", "Alt", "Shift"].includes(e.key)) return;
   const pressed = shortcutFromEvent(e);
   const error = byId("cmd-error");
-  const problem = shortcutProblem(pressed, editing?.id ?? "", commands, symbol);
+  const problem = shortcutProblem(pressed, editing?.id ?? "", commands, symbol, paletteKeys);
   if (problem || !pressed) {
     error.textContent = pressed && problem ? problem.replace(/^That shortcut/, formatShortcut(pressed, IS_MAC)) : (problem ?? "");
     return;
@@ -917,7 +919,7 @@ async function submit(e: SubmitEvent): Promise<void> {
   const error = byId("cmd-error");
   const cmd = readDraft();
   if (!cmd.label) cmd.label = cmd.prefix;
-  const problem = validateCommand(cmd, commands, symbol) ?? (cmd.type === "github" ? await checkRows() : cmd.type === "custom" ? await checkSource(cmd) : null);
+  const problem = validateCommand(cmd, commands, symbol, paletteKeys) ?? (cmd.type === "github" ? await checkRows() : cmd.type === "custom" ? await checkSource(cmd) : null);
   if (problem) {
     error.textContent = problem;
     return;
@@ -959,8 +961,11 @@ async function remove(): Promise<void> {
  * Sets up the Commands tab and keeps it in step with stored commands.
  */
 export async function initCommands(): Promise<void> {
-  symbol = (await loadSettings()).commandPrefix;
+  const initial = await loadSettings();
+  symbol = initial.commandPrefix;
+  paletteKeys = initial.paletteKeys;
   watchSettings((s) => {
+    paletteKeys = s.paletteKeys;
     if (s.commandPrefix === symbol) return;
     symbol = s.commandPrefix;
     void renderList();

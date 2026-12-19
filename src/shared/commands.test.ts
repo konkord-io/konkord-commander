@@ -81,6 +81,12 @@ describe("normalizeCommands", () => {
     expect(cmd.shortcut).toBeUndefined();
   });
 
+  it("refuses a shortcut that is one of the palette keys, as set in Settings → Keyboard", () => {
+    expect(validateCommand({ ...gh("1", "gha"), shortcut: "Meta+B" }, [])).toMatch(/palette's Gear menu key/);
+    expect(validateCommand({ ...gh("1", "gha"), shortcut: "Meta+J" }, [], "/", { menu: "Mod+J", keys: "Mod+I", rows: "Mod+U", actions: "Mod+K", favorite: "Mod+Shift+S" })).toMatch(/Gear menu/);
+    expect(validateCommand({ ...gh("1", "gha"), shortcut: "Meta+B" }, [], "/", { menu: "Mod+J", keys: "Mod+I", rows: "Mod+U", actions: "Mod+K", favorite: "Mod+Shift+S" })).toBeNull();
+  });
+
   it("keeps both commands when they share a shortcut, giving it to the first", () => {
     const cmds = normalizeCommands([{ ...gh("1", "gha"), shortcut: "Meta+1" }, { ...gh("2", "ghl"), shortcut: "Meta+1" }]);
     expect(cmds.map((c) => [c.prefix, c.shortcut])).toEqual([

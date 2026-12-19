@@ -1,3 +1,4 @@
+import { formatChord, type PaletteKeyId, type PaletteKeys } from "./palette-keys";
 import { commandText } from "./query";
 import { formatShortcut } from "./shortcut";
 
@@ -31,6 +32,7 @@ export interface ShortcutListInput {
   symbol: string;
   chromeKeys: { palette?: string; tabs?: string; history?: string };
   commands: { prefix: string; shortcut?: string }[];
+  paletteKeys: PaletteKeys;
 }
 
 type Modifier = "mod" | "alt" | "shift";
@@ -64,6 +66,7 @@ function chromeRow(label: string, key: string | undefined): KeyRow {
 export function shortcutGroups(input: ShortcutListInput): KeyGroup[] {
   const { mac, symbol } = input;
   const k = (mods: Modifier[], key: string): string => combo(mods, key, mac);
+  const own = (id: PaletteKeyId): string => formatChord(input.paletteKeys[id], mac);
   const groups: Record<KeyView, KeyRow[]> = {
     stacks: [
       { label: "Open the selected stack", keys: ["→", "↵"], note: "→ with the cursor at the end of the search text" },
@@ -71,23 +74,23 @@ export function shortcutGroups(input: ShortcutListInput): KeyGroup[] {
       { label: "Open every stack", keys: [k(["alt"], "→")] },
       { label: "Fold every stack", keys: [k(["alt"], "←")] },
       { label: "Pick more pages or tabs", keys: [k(["shift"], "↑"), k(["shift"], "↓")] },
-      { label: "Actions for the picked ones", keys: [k(["mod"], "K")] },
+      { label: "Actions for the picked ones", keys: [own("actions")] },
     ],
     results: [
       { label: "Move", keys: ["↑", "↓"] },
       { label: "Move a page at a time", keys: ["PgUp", "PgDn"] },
       { label: "Open", keys: ["↵"], note: "Where it opens follows Settings → Appearance → Open with ↵" },
       { label: "Open another way", keys: [k(["mod"], "↵"), k(["shift"], "↵")] },
-      { label: "Actions", keys: [k(["mod"], "K")] },
-      { label: "Add to or remove from favorites", keys: [k(["mod", "shift"], "S")] },
-      { label: "Switch row style", keys: [k(["mod"], ".")] },
+      { label: "Actions", keys: [own("actions")] },
+      { label: "Add to or remove from favorites", keys: [own("favorite")] },
+      { label: "Switch row style", keys: [own("rows")] },
     ],
     everywhere: [
       chromeRow("Open or close the palette", input.chromeKeys.palette),
       chromeRow(`Open ${commandText(symbol, "tabs")}`, input.chromeKeys.tabs),
       chromeRow(`Open ${commandText(symbol, "history")}`, input.chromeKeys.history),
-      { label: "Show these shortcuts", keys: [k(["mod", "shift"], "/")] },
-      { label: "Row style, width and settings", keys: [k(["mod", "shift"], ";")], note: "Or the gear at the bottom right" },
+      { label: "Show these shortcuts", keys: [own("keys")] },
+      { label: "Gear menu: row style, width and settings", keys: [own("menu")], note: "Change these keys in Settings → Keyboard" },
       { label: "Go back, or close the palette", keys: ["esc"] },
     ],
     commands: [
@@ -100,7 +103,7 @@ export function shortcutGroups(input: ShortcutListInput): KeyGroup[] {
     ],
     actions: [
       { label: "Run the selected action", keys: ["↵"] },
-      { label: "Back to the results", keys: [k(["mod"], "K"), "esc"] },
+      { label: "Back to the results", keys: [own("actions"), "esc"] },
     ],
     forms: [
       { label: "Next field", keys: ["tab", "↵"] },

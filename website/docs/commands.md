@@ -26,13 +26,13 @@ To act on several pages at once, pick them with `⇧↑` / `⇧↓`, `⌘`-click
 
 ### /settings
 
-Lists the settings tabs (Appearance, Commands, History, Export/Import); `↵` opens the settings page on the chosen one. Type to narrow the list, such as `/settings hist`. **Settings** in the gear menu (`⇧⌘;`, `Ctrl+Shift+;`) opens them from anywhere in the palette.
+Lists the settings tabs (Appearance, Commands, History, Keyboard, Export/Import); `↵` opens the settings page on the chosen one. Type to narrow the list, such as `/settings hist`. **Settings** in the gear menu (`⇧⌘;`, `Ctrl+Shift+;`) opens them from anywhere in the palette.
 
 ### /keys
 
 Lists every keyboard shortcut, grouped by where it works: stacks and tab groups, results, everywhere, the command list, actions and forms. Type to find one by what it does or by its keys. Shortcuts Chrome holds, such as the one that opens the palette, are shown as Chrome has them, and each of your commands with its own shortcut is listed too.
 
-`⇧⌘/` (`Ctrl+Shift+/`), or **Keyboard shortcuts** in the gear menu, opens `/keys` from anywhere, with the shortcuts for what you were doing first. `esc` takes you back.
+`⌘I` (`Ctrl+I`), or **Keyboard shortcuts** in the gear menu, opens `/keys` from anywhere, with the shortcuts for what you were doing first. `esc` takes you back.
 
 ### /about
 
@@ -52,7 +52,7 @@ Set them up in **Settings → Commands**. The tab lists your commands, with anyt
 
 Each command can have its own shortcut, such as `⌘1`, recorded under **More options** in its editor. It works while the palette is open and jumps straight to the command, so `⌘⇧K` then `⌘1` starts a `/gha` search.
 
-A shortcut needs ⌘, ⌃ or ⌥ plus a letter or digit. Keys the palette or Chrome already uses (⌘K, ⌘T, ⌘W, copy and paste, …) and keys another command has are refused. The `/` list shows each command's shortcut.
+A shortcut needs ⌘, ⌃ or ⌥ plus a letter or digit. Keys the palette or Chrome already uses (the palette keys set in [Settings → Keyboard](settings.md#keyboard), ⌘T, ⌘W, copy and paste, …) and keys another command has are refused. The `/` list shows each command's shortcut.
 
 ## Command prefix
 

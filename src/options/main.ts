@@ -7,6 +7,7 @@ import { faviconUrl } from "../shared/favicon";
 import { appearanceDefaults, loadSettings, saveSettings, watchSettings, type Settings } from "../shared/settings";
 import type { ResultItem, SearchResponse } from "../shared/types";
 import { initCommands } from "./commands";
+import { initKeyboard } from "./keyboard";
 import { initTabs } from "./tabs";
 import { initBackup } from "./backup";
 import { initHistory } from "./history";
@@ -152,6 +153,7 @@ async function main(): Promise<void> {
     preview?.applySettings(next);
   });
   await initCommands();
+  await initKeyboard();
 }
 
 void main();

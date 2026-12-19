@@ -1,12 +1,12 @@
 import type { ActionIcon } from "../shared/action-icons";
 import { el } from "../shared/dom";
+import type { PaletteKeyId } from "../shared/palette-keys";
 import type { PaletteWidth } from "../shared/settings";
 
 export type MenuLink = "feedback" | "manual" | "changelog";
 
 export interface ViewMenuHost {
-  modLabel: string;
-  shiftModLabel: string;
+  keyLabel(id: PaletteKeyId): string;
   version: string;
   icon(name: ActionIcon): SVGSVGElement;
   width(): PaletteWidth;
@@ -21,12 +21,12 @@ export interface ViewMenuHost {
 
 export interface ViewMenu {
   button: HTMLButtonElement;
-  hint: HTMLElement;
   element: HTMLElement;
   isOpen(): boolean;
   toggle(): void;
   close(): void;
   refresh(): void;
+  syncLabels(): void;
   handleKey(e: KeyboardEvent): boolean;
 }
 
@@ -53,7 +53,7 @@ const SEPARATE_AFTER: Entry[] = ["about", "keys"];
 
 /**
  * Builds the palette's gear menu, in the manner of Raycast's: a round gear
- * button for the footer with its shortcut as a key cap to its right, and the
+ * pill for the footer with its shortcut written beside the gear, and the
  * popup it opens above the footer's right end. The popup names the extension and its version, then lists Send
  * feedback, Manual, Changelog and About; Switch row style, a Small /
  * Normal / Wide width switch and Keyboard shortcuts; and Settings. While
@@ -64,13 +64,19 @@ const SEPARATE_AFTER: Entry[] = ["about", "keys"];
 export function createViewMenu(host: ViewMenuHost): ViewMenu {
   const button = el("button", "bp-gear");
   button.type = "button";
-  button.title = `Konkord Commander menu (${host.shiftModLabel};)`;
   button.setAttribute("aria-haspopup", "menu");
   button.setAttribute("aria-expanded", "false");
-  button.append(host.icon("gear"));
-  const hint = el("kbd", "bp-kbd bp-gear-key", `${host.shiftModLabel};`);
-  hint.addEventListener("mousedown", (e) => e.preventDefault());
-  hint.addEventListener("click", () => setOpen(!open));
+  const keyText = el("span", "bp-gear-key");
+  button.append(host.icon("gear"), keyText);
+
+  /**
+   * Writes the gear menu's current shortcut on the button and its tooltip.
+   */
+  const syncLabels = (): void => {
+    keyText.textContent = host.keyLabel("menu");
+    button.title = `Konkord Commander menu (${host.keyLabel("menu")})`;
+  };
+  syncLabels();
   const element = el("div", "bp-menu");
   element.setAttribute("role", "menu");
   element.hidden = true;
@@ -105,7 +111,7 @@ export function createViewMenu(host: ViewMenuHost): ViewMenu {
    * Gives the key cap an entry shows, if it has a shortcut of its own.
    */
   const keysOf = (entry: Entry): string | undefined =>
-    entry === "rows" ? `${host.modLabel}.` : entry === "keys" ? `${host.shiftModLabel}/` : undefined;
+    entry === "rows" ? host.keyLabel("rows") : entry === "keys" ? host.keyLabel("keys") : undefined;
 
   /**
    * Builds the width switch shown at the end of the Width entry.
@@ -212,8 +218,8 @@ export function createViewMenu(host: ViewMenuHost): ViewMenu {
 
   return {
     button,
-    hint,
     element,
+    syncLabels,
     isOpen: () => open,
     toggle: () => setOpen(!open),
     close: () => {

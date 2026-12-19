@@ -1,6 +1,7 @@
 import { MAX_HISTORY_EXCLUDES, MAX_EXCLUDE_LENGTH } from "./history-filters";
 import { HISTORY_SORTS, type HistorySort } from "./history-rank";
 import { HISTORY_STACK_MODES, normalizeStackRules, type HistoryStackMode, type StackRule } from "./history-stacks";
+import { DEFAULT_PALETTE_KEYS, normalizePaletteKeys, type PaletteKeys } from "./palette-keys";
 import { COMMAND_PREFIXES, DEFAULT_COMMAND_PREFIX, type CommandPrefix } from "./query";
 import { syncStore } from "./storage";
 import { OPEN_MODES, type OpenMode } from "./types";
@@ -36,6 +37,7 @@ export interface Settings {
   historyStacks: StackRule[];
   historyStackMode: HistoryStackMode;
   commandPrefix: CommandPrefix;
+  paletteKeys: PaletteKeys;
 }
 
 export const APPEARANCE_KEYS = ["theme", "accent", "density", "headerAlign", "width", "blurPage", "dimPage", "transparency"] as const;
@@ -88,6 +90,7 @@ export const DEFAULT_SETTINGS: Settings = {
   historyStacks: [],
   historyStackMode: "always",
   commandPrefix: DEFAULT_COMMAND_PREFIX,
+  paletteKeys: DEFAULT_PALETTE_KEYS,
 };
 
 /**
@@ -168,6 +171,7 @@ export function normalizeSettings(raw: unknown): Settings {
     historyStacks: normalizeStackRules(r.historyStacks),
     historyStackMode: oneOf(r.historyStackMode, HISTORY_STACK_MODES, DEFAULT_SETTINGS.historyStackMode),
     commandPrefix: oneOf(r.commandPrefix, COMMAND_PREFIXES, DEFAULT_SETTINGS.commandPrefix),
+    paletteKeys: normalizePaletteKeys(r.paletteKeys),
   };
 }
 

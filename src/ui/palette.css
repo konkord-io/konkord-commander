@@ -1090,14 +1090,17 @@
   all: unset;
   flex: none;
   margin-left: auto;
-  display: grid;
-  place-items: center;
-  width: 24px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   height: 24px;
-  border-radius: 50%;
+  padding: 0 9px 0 7px;
+  border-radius: 12px;
   box-shadow: inset 0 0 0 1px var(--bp-divider);
   background: var(--bp-kbd-bg);
-  color: var(--bp-text-3);
+  font-family: var(--bp-font);
+  font-size: 11.5px;
+  color: var(--bp-text-2);
   cursor: pointer;
 }
 
@@ -1227,15 +1230,6 @@
   height: 6px;
   border-radius: 50%;
   background: var(--bp-accent);
-}
-
-.bp-gear-key {
-  flex: none;
-  cursor: pointer;
-}
-
-.bp-gear + .bp-gear-key {
-  margin-left: -10px;
 }
 
 .bp-news + .bp-gear {

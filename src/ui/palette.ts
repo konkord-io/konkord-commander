@@ -14,7 +14,8 @@ import { SAVE_KEY, type PickOption, type PickRequest } from "./form-field";
 import { createExcludeForm, type ExcludeFormHandle } from "./exclude-form";
 import { createStackForm, type StackFormHandle } from "./stack-form";
 import { watchScrollEdges } from "./scroll-edges";
-import { keyMatches, loadKeyboardLayout } from "./key-match";
+import { chordMatches, keyMatches, loadKeyboardLayout } from "./key-match";
+import { formatChord, type PaletteKeyId } from "../shared/palette-keys";
 import { createViewMenu, type MenuLink } from "./view-menu";
 
 const ABOUT_PROVIDER_ID = "builtin:about";
@@ -333,15 +334,6 @@ function renderPickRow(option: PickOption, index: number, positions: number[][])
 }
 
 /**
- * Tells whether a key event is the platform's ⌘⇧S / Ctrl+Shift+S chord that
- * marks or unmarks the selected result as a favorite.
- */
-function isFavoriteChord(e: KeyboardEvent): boolean {
-  const mod = IS_MAC ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey;
-  return mod && !e.altKey && e.shiftKey && keyMatches(e, { char: "s", code: "KeyS" });
-}
-
-/**
  * Builds a row for the command list: the command as a key cap, written with
  * the chosen command symbol, the command's name, and on the right its type
  * and its own shortcut if it has one.
@@ -372,7 +364,7 @@ function modeFromEvent(e: KeyboardEvent | MouseEvent, base: OpenMode): OpenMode 
  * Builds the results view's key hints, labelling ↵, ⌘↵ and ⇧↵ with where
  * they open under the current setting.
  */
-export function resultHints(base: OpenMode): [string, string][] {
+export function resultHints(base: OpenMode, actionsKey = `${MOD_LABEL}K`): [string, string][] {
   /**
    * Names where a given open mode opens a result, for the hint text.
    */
@@ -381,26 +373,13 @@ export function resultHints(base: OpenMode): [string, string][] {
     ["↵", label(base)],
     [`${MOD_LABEL}↵`, label(resolveOpenMode(base, { primary: true, shift: false }))],
     ["⇧↵", label(resolveOpenMode(base, { primary: false, shift: true }))],
-    [`${MOD_LABEL}K`, "Actions"],
+    [actionsKey, "Actions"],
     ["esc", "Close"],
   ];
 }
 
 const ALT_LABEL = IS_MAC ? "⌥" : "Alt+";
 
-/**
- * Tells whether a key event is the shortcut-list chord, ⇧⌘/ (Ctrl+Shift+/
- * elsewhere): Shift and ⌘ with the key that has "/" on it. That is the
- * ?/ key on a US keyboard (which then reports "?") and the 7 key on Nordic
- * and German keyboards, where Shift+7 types "/". Plain ⌘/ also works on
- * keyboards with a / key of its own.
- */
-function isKeysChord(e: KeyboardEvent): boolean {
-  const mod = IS_MAC ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey;
-  if (!mod || e.altKey) return false;
-  if (keyMatches(e, { char: "/", code: "Slash" })) return true;
-  return e.shiftKey && (e.key === "?" || e.key === "7" || e.code === "Digit7");
-}
 /**
  * Moves the rows of one group to the front of a list, keeping the order
  * within the groups, so /keys starts with the shortcuts for where you came
@@ -410,29 +389,6 @@ function withGroupFirst(items: ResultItem[], group: string): ResultItem[] {
   return [...items.filter((i) => i.group === group), ...items.filter((i) => i.group !== group)];
 }
 
-/**
- * Tells whether a key event is the platform's ⌘. / Ctrl+. chord that cycles
- * the row layout between title only, with description, with both and with
- * info.
- */
-function isLayoutChord(e: KeyboardEvent): boolean {
-  const mod = IS_MAC ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey;
-  return mod && !e.altKey && !e.shiftKey && keyMatches(e, { char: ".", code: "Period" });
-}
-
-/**
- * Tells whether a key event is the gear-menu chord, ⇧⌘; (Ctrl+Shift+;
- * elsewhere): Shift and ⌘ with the key that has ";" on it. That is the ;
- * key on a US keyboard (which then reports ":") and the comma key on
- * Nordic and German keyboards, where Shift+, types ";". Plain ⌘; also
- * works on keyboards with a ; key of its own.
- */
-function isSettingsChord(e: KeyboardEvent): boolean {
-  const mod = IS_MAC ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey;
-  if (!mod || e.altKey) return false;
-  if (keyMatches(e, { char: ";", code: "Semicolon" })) return true;
-  return e.shiftKey && (e.key === ":" || e.key === "," || e.code === "Comma");
-}
 /**
  * Scrolls the result list just enough to show an element inside it, clear
  * of the stuck group header and of the faded edges, so the selected row is
@@ -470,14 +426,6 @@ function wheelScrollsInside(e: WheelEvent, root: HTMLElement): boolean {
     if (delta < 0 ? pos > 0 : pos + view < size - 1) return true;
   }
   return false;
-}
-
-/**
- * Tells whether a key event is the platform's ⌘K / Ctrl+K actions chord.
- */
-function isActionsChord(e: KeyboardEvent): boolean {
-  const mod = IS_MAC ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey;
-  return mod && !e.altKey && !e.shiftKey && keyMatches(e, { char: "k", code: "KeyK" });
 }
 
 /**
@@ -559,8 +507,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   footer.append(hintsBox);
   let settingsTab: SettingsTab | undefined;
   const menu = createViewMenu({
-    modLabel: MOD_LABEL,
-    shiftModLabel: IS_MAC ? "⇧⌘" : "Ctrl+Shift+",
+    keyLabel: (id) => keyLabel(id),
     version: chrome.runtime.getManifest().version,
     icon: actionIcon,
     width: () => settings.width,
@@ -586,7 +533,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
       : null,
     settingsLabel: () => (settingsTab === "history" ? "History settings" : "Settings"),
   });
-  footer.append(menu.button, menu.hint);
+  footer.append(menu.button);
   if (live && host.whatsNew) {
     void host.whatsNew().then((version) => {
       if (!version || closed) return;
@@ -808,6 +755,21 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   }
 
   /**
+   * Tells whether a key press is the palette shortcut for an action, as
+   * set in Settings → Keyboard.
+   */
+  function isKey(e: KeyboardEvent, id: PaletteKeyId): boolean {
+    return chordMatches(e, settings.paletteKeys[id], IS_MAC);
+  }
+
+  /**
+   * Names the keys of a palette shortcut for this platform, such as "⌘B".
+   */
+  function keyLabel(id: PaletteKeyId): string {
+    return formatChord(settings.paletteKeys[id], IS_MAC);
+  }
+
+  /**
    * Switches the palette to a built-in command, such as /about, with
    * nothing typed after it.
    */
@@ -876,7 +838,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     const results: [string, string][] = providerId === KEYS_PROVIDER_ID
       ? [["↑↓", "Scroll"], ["esc", keysReturn !== null ? "Back" : "Close"]]
       : picked.size > 0 && kind === "results"
-      ? [["↵", `Open ${picked.size}`], [`${MOD_LABEL}K`, `Actions for ${picked.size} ${picked.size === 1 ? "page" : "pages"}`], ["⇧↑↓", "Pick more"], ["esc", "Clear selection"]]
+      ? [["↵", `Open ${picked.size}`], [keyLabel("actions"), `Actions for ${picked.size} ${picked.size === 1 ? "page" : "pages"}`], ["⇧↑↓", "Pick more"], ["esc", "Clear selection"]]
       : hintsForRow === "action"
       ? [["↵", "Open"], ["esc", "Close"]]
       : hintsForRow === "stack"
@@ -884,8 +846,8 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
         : hintsForRow === "stack-open"
           ? [["↵", "Fold stack"], [`${ALT_LABEL}←`, "Fold all"], ["esc", "Close"]]
           : enterLabel
-        ? [["↵", enterLabel], [`${MOD_LABEL}K`, "Actions"], ["esc", "Close"]]
-        : resultHints(settings.openMode);
+        ? [["↵", enterLabel], [keyLabel("actions"), "Actions"], ["esc", "Close"]]
+        : resultHints(settings.openMode, keyLabel("actions"));
     const keys = kind === "results" ? results : kind === "confirm" ? [["↵", confirmHint], ...HINTS.confirm.slice(1)] : kind === "pick" ? [HINTS.pick[0], ["↵", confirmHint], HINTS.pick[2]] : (kind === "form" && view.kind === "form" && "hints" in view.form ? view.form.hints() : kind === "form" && view.kind === "form" && view.action.stackForm ? STACK_FORM_HINTS : HINTS[kind]);
     for (const [key, label] of keys) {
       const hint = el("span", "bp-hint");
@@ -1643,7 +1605,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     const up = (plain && e.key === "ArrowUp") || (ctrlOnly && keyMatches(e, { char: "p", code: "KeyP" }));
     if (down || up) list.scrollBy({ top: (down ? 1 : -1) * SHEET_STEP_PX });
     else if (plain && (e.key === "PageDown" || e.key === "PageUp")) list.scrollBy({ top: (e.key === "PageDown" ? 1 : -1) * list.clientHeight * 0.9 });
-    else if (!(e.key === "Enter" || isActionsChord(e))) return false;
+    else if (!(e.key === "Enter" || isKey(e, "actions"))) return false;
     return true;
   }
 
@@ -1703,12 +1665,12 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
 
   input.addEventListener("keydown", (e) => {
     if (e.isComposing) return;
-    if (isSettingsChord(e) && live) {
+    if (isKey(e, "menu") && live) {
       e.preventDefault();
       menu.toggle();
       return;
     }
-    if (menu.isOpen() && isLayoutChord(e) && live) {
+    if (menu.isOpen() && isKey(e, "rows") && live) {
       e.preventDefault();
       cycleRowLayout();
       menu.refresh();
@@ -1724,19 +1686,19 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
       e.preventDefault();
       e.stopPropagation();
       completeCommand(jump);
-    } else if (isFavoriteChord(e) && live) {
+    } else if (isKey(e, "favorite") && live) {
       e.preventDefault();
       if (view.kind === "results" && items[selected]?.favoriteKey) void toggleFavorite(items[selected]);
       else if (view.kind === "actions" && view.item.favoriteKey) void toggleFavorite(view.item);
-    } else if (isKeysChord(e) && live) {
+    } else if (isKey(e, "keys") && live) {
       e.preventDefault();
       showKeys();
     } else if (isSheet() && sheetKey(e)) {
       e.preventDefault();
-    } else if (isLayoutChord(e) && live) {
+    } else if (isKey(e, "rows") && live) {
       e.preventDefault();
       cycleRowLayout();
-    } else if (isActionsChord(e) && live) {
+    } else if (isKey(e, "actions") && live) {
       e.preventDefault();
       if (view.kind === "results" && picked.size > 0) void showActions(bulkItem());
       else if (view.kind === "results" && items[selected] && !onActionRow() && !items[selected].stack) void showActions(items[selected]);
@@ -1859,6 +1821,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   function applySettings(next: Settings): void {
     settings = next;
     applySettingsTo(root, next);
+    menu.syncLabels();
     if (view.kind === "results") setHints("results");
   }
 

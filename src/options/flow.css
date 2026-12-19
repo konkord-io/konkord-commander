@@ -500,3 +500,37 @@ button.opt-list-row:focus-visible {
   flex: none;
   width: 92px;
 }
+
+.opt-keycap {
+  min-width: 44px;
+  font: 500 12.5px ui-monospace, "SF Mono", Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.opt-keycap.is-recording {
+  font-family: inherit;
+  font-weight: 400;
+  color: var(--opt-text-2, inherit);
+  outline: 2px solid var(--opt-focus);
+  outline-offset: 1px;
+}
+
+#palette-keys .opt-row,
+#chrome-keys .opt-row {
+  justify-content: flex-end;
+}
+
+#palette-keys .opt-text,
+#chrome-keys .opt-label {
+  flex: 1;
+}
+
+.opt-key-problem {
+  border-top: 0;
+  padding-top: 0;
+  text-align: right;
+}
+
+.opt-keycap-ro {
+  font-size: 12.5px;
+}

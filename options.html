@@ -28,6 +28,10 @@
           <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.25" /><path d="M10 6v4.25l2.75 1.75" /></svg>
           History
         </button>
+        <button type="button" role="tab" id="tab-keyboard" aria-controls="panel-keyboard" data-tab="keyboard">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.75" y="5" width="14.5" height="10" rx="2" /><path d="M6 8.5h.01M9 8.5h.01M12 8.5h.01M15 8.5h.01M6.5 12h7" /></svg>
+          Keyboard
+        </button>
         <button type="button" role="tab" id="tab-backup" aria-controls="panel-backup" data-tab="backup">
           <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v9M6.5 8.5L10 12l3.5-3.5" /><path d="M3.75 12.5v2.25a1.5 1.5 0 0 0 1.5 1.5h9.5a1.5 1.5 0 0 0 1.5-1.5V12.5" /></svg>
           Export/Import
@@ -360,6 +364,22 @@
           </div>
         </div>
         <p class="opt-tip">Pages stay in Chrome's history; they are only left out of <code><span class="cmd-sym">/</span>history</code>. ⌘K on a page there → Hide pages like this. <button type="button" class="opt-link" id="history-excludes-mode">Edit all as text</button></p>
+      </section>
+      </div>
+
+      <div class="opt-panel" role="tabpanel" id="panel-keyboard" aria-labelledby="tab-keyboard" hidden>
+      <section class="opt-group" aria-labelledby="palette-keys-h">
+        <div class="opt-group-head">
+          <h2 id="palette-keys-h">In the palette</h2>
+          <button type="button" class="opt-link" id="palette-keys-reset" hidden>Reset all to defaults</button>
+        </div>
+        <div class="opt-card" id="palette-keys"></div>
+        <p class="opt-tip">Click a shortcut and press the new keys: <span data-mod-key>⌘</span> with a letter or digit, and Shift or <span data-alt-key>⌥</span> if you like. Keys that Chrome, macOS or the search field need are refused.</p>
+      </section>
+      <section class="opt-group" aria-labelledby="chrome-keys-h">
+        <h2 id="chrome-keys-h">Anywhere in Chrome</h2>
+        <div class="opt-card" id="chrome-keys"></div>
+        <p class="opt-tip">Chrome keeps these. <button type="button" class="opt-link" id="chrome-keys-change">Change them in Chrome</button></p>
       </section>
       </div>
 

@@ -4,7 +4,7 @@ title: Settings
 
 # Settings
 
-Open the settings from the gear menu at the bottom right of the palette (or `⇧⌘;`, `Ctrl+Shift+;`), then **Settings**, with `/settings` to jump straight to a tab, or by right-clicking the toolbar icon and choosing **Options**. They sync with your Chrome profile and apply immediately, even to an open palette.
+Open the settings from the gear menu at the bottom right of the palette (or `⌘B`, `Ctrl+B`), then **Settings**, with `/settings` to jump straight to a tab, or by right-clicking the toolbar icon and choosing **Options**. They sync with your Chrome profile and apply immediately, even to an open palette.
 
 ## Appearance
 
@@ -27,7 +27,7 @@ The preview at the top shows the palette over a sample page with your choices. *
 - **Show details:** the line under each title, such as the URL or a description.
 - **Show info:** the info on the right, such as folder, window, time or Private.
 
-Hidden text is still searched. Press `⌘.` (`Ctrl+.`) in the palette to cycle between the four combinations.
+Hidden text is still searched. Press `⌘U` (`Ctrl+U`) in the palette to cycle between the four combinations.
 
 ## History
 
@@ -87,6 +87,14 @@ Common patterns:
 In a pattern, escape a dot as `\.` and a question mark as `\?`; `[^/]+` stands for one part of a path, and `(a|b)` for either word.
 
 Each line shows how many of your pages from the last 30 days it hides, or why it is not a valid regular expression. Lines that are not valid are ignored, so a typo never breaks the search. The filters only hide pages in `/history`; your Chrome history is not changed.
+
+## Keyboard
+
+**In the palette** lists the palette's own shortcuts: **Gear menu** (`⌘B`), **Keyboard shortcuts** (`⌘I`), **Switch row style** (`⌘U`), **Actions** (`⌘K`) and **Add to favorites** (`⇧⌘S`); on Windows and Linux they use `Ctrl`. To change one, click it and press the new keys: `⌘` (`Ctrl`) with a letter or digit, and Shift or `⌥` (`Alt`) if you like. Keys Chrome or macOS need (new tab, close tab, quit, hide, …), the search field's editing keys (copy, paste, undo, …), the keys that open the palette, another palette shortcut and your commands' shortcuts are refused, with the reason. **Reset** puts one back, **Reset all to defaults** all of them.
+
+Letters follow your keyboard layout: on AZERTY, QWERTZ or Dvorak a shortcut is the key that types its letter, and on Greek or Cyrillic layouts the key where the letter sits on a US keyboard. Digits are the digit row.
+
+**Anywhere in Chrome** shows the shortcuts that open the palette, `/tabs` and `/history`. Chrome keeps these; **Change them in Chrome** opens `chrome://extensions/shortcuts`.
 
 ## Export and import
 

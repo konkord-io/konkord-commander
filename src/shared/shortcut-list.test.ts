@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { DEFAULT_PALETTE_KEYS } from "./palette-keys";
 import { KEY_VIEWS, shortcutGroups } from "./shortcut-list";
 
-const base = { symbol: "/", chromeKeys: { palette: "⇧⌘K", tabs: "⇧⌘E" }, commands: [{ prefix: "gha", shortcut: "Meta+1" }, { prefix: "w" }] };
+const base = { symbol: "/", chromeKeys: { palette: "⇧⌘K", tabs: "⇧⌘E" }, commands: [{ prefix: "gha", shortcut: "Meta+1" }, { prefix: "w" }], paletteKeys: DEFAULT_PALETTE_KEYS };
 
 /**
  * Finds the keys of the row with the given label in any group.
@@ -34,5 +35,12 @@ describe("shortcutGroups", () => {
     const commands = shortcutGroups({ ...base, mac: true }).find((g) => g.view === "commands");
     expect(commands?.rows.find((r) => r.label === "Jump to /gha")?.keys).toEqual(["⌘1"]);
     expect(commands?.rows.some((r) => r.label === "Jump to /w")).toBe(false);
+  });
+
+  it("shows the palette keys as set in Settings", () => {
+    const groups = shortcutGroups({ ...base, mac: true, paletteKeys: { ...DEFAULT_PALETTE_KEYS, menu: "Mod+Alt+J" } });
+    expect(keysOf(groups, "Gear menu: row style, width and settings")).toEqual(["⌥⌘J"]);
+    expect(keysOf(groups, "Show these shortcuts")).toEqual(["⌘I"]);
+    expect(keysOf(groups, "Switch row style")).toEqual(["⌘U"]);
   });
 });

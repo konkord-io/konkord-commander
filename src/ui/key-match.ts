@@ -1,3 +1,5 @@
+import { parseChord } from "../shared/palette-keys";
+
 export interface ChordKey {
   char: string;
   code: string;
@@ -54,4 +56,21 @@ export function keyMatches(e: { key: string; code: string }, want: ChordKey, map
     }
   }
   return !isAscii(e.key) && e.code === want.code;
+}
+
+/**
+ * Tells whether a key press is a palette shortcut as stored ("Mod+Shift+S"):
+ * ⌘ on a Mac or Ctrl elsewhere (and not the other), exactly the Alt and
+ * Shift it names, and the key that types its letter on this keyboard
+ * layout, as keyMatches finds it. A digit is the key in the digit row,
+ * which sits in the same place on every layout (French AZERTY types
+ * "&é\"'…" there without Shift).
+ */
+export function chordMatches(e: KeyboardEvent, value: string, mac: boolean, map: LayoutMap = layout): boolean {
+  const chord = parseChord(value);
+  if (!chord) return false;
+  const mod = mac ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey;
+  if (!mod || e.altKey !== chord.alt || e.shiftKey !== chord.shift) return false;
+  if (/\d/.test(chord.key)) return e.code === `Digit${chord.key}`;
+  return keyMatches(e, { char: chord.key.toLowerCase(), code: `Key${chord.key}` }, map);
 }
