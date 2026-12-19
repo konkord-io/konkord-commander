@@ -1,7 +1,7 @@
 .opt-preview {
   display: block;
-  overflow: hidden;
   border-radius: 12px;
+  clip-path: inset(0 round 12px);
   zoom: 0.8;
   background: #f7f5f2 url("/preview-page.svg") top left / cover no-repeat;
 }
