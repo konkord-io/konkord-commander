@@ -9,6 +9,9 @@ const EDGE_TO_EDGE = [16, 32, 48];
 const STORE_SIZE = 128;
 const STORE_ARTWORK = 96;
 const ABOUT_LOGO = 96;
+const SITE_IMAGES = join(root, "website", "static", "img");
+const SITE_FAVICON = 48;
+const SITE_LOGO = 128;
 
 /**
  * Runs ImageMagick with the given arguments, stopping with a hint when it
@@ -55,8 +58,19 @@ function aboutLogo() {
   magick([source, "-trim", "+repage", "-filter", "Lanczos", "-resize", `${ABOUT_LOGO}x${ABOUT_LOGO}`, "-strip", join(root, "src", "ui", "logo.png")]);
 }
 
+/**
+ * Writes the website's favicon and navbar logo, edge to edge like the
+ * toolbar icons, so the site always shows the same logo as the extension.
+ */
+function siteImages() {
+  for (const [size, name] of [[SITE_FAVICON, "favicon.png"], [SITE_LOGO, "logo.png"]]) {
+    magick([source, "-trim", "+repage", "-filter", "Lanczos", "-resize", `${size}x${size}`, "-strip", join(SITE_IMAGES, name)]);
+  }
+}
+
 mkdirSync(outDir, { recursive: true });
 for (const size of EDGE_TO_EDGE) edgeToEdge(size);
 storeIcon();
 aboutLogo();
-console.log(`[icons] wrote ${[...EDGE_TO_EDGE, STORE_SIZE].map((s) => `icon-${s}.png`).join(", ")} to public/icons and logo.png to src/ui`);
+siteImages();
+console.log(`[icons] wrote ${[...EDGE_TO_EDGE, STORE_SIZE].map((s) => `icon-${s}.png`).join(", ")} to public/icons, logo.png to src/ui, and favicon.png and logo.png to website/static/img`);
