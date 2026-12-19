@@ -20,7 +20,7 @@ The bookmark search, bookmark folder commands such as `/w`, `/tabs`, GitHub comm
 
 How many show is set under **Favorites** in [Settings → Palette](settings.md#palette): Off, 3, 5 (the default), 10 or All. When there are more, the group ends with **All favorites**, which says how many more there are. With Off, a single **Favorites** row under **Lists** takes the group's place. Inside a bookmark folder, the list shows just that folder.
 
-While you type, matching favorites rank above everything else. In `/history`, a starred page keeps its place instead, since that list is sorted by time or habit. In a custom source, the starred results among those the source sends rank first.
+While you type, matching favorites rank above everything else. In `/history`, a starred page keeps its place instead, since that list is sorted by time or habit. In a custom source, the starred results rank first, including starred results that match what you typed but that the source did not send.
 
 ## All favorites
 

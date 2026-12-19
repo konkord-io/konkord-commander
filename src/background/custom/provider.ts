@@ -4,6 +4,7 @@ import { sourceHostPattern, type CommandConfig } from "../../shared/commands";
 import { faviconUrl } from "../../shared/favicon";
 import { sourceFavoriteKey, sourceItemOfFavoriteKey, loadFavorites, type Favorite } from "../../shared/favorites";
 import { rankByFields, splitTerms } from "../../shared/fuzzy";
+import { loadSourceRecents, recordSourceOpen } from "../../shared/source-recents";
 import { loadCommandTokens } from "../../shared/tokens";
 import type { ActionDef, Provider, ResultItem } from "../../shared/types";
 import { openUrl } from "../open";
@@ -139,11 +140,11 @@ export function itemRow(providerId: string, item: SourceItem, sourceUrl: string,
 }
 
 /**
- * Turns a favorite saved from a custom source back into a result, from the
- * title, subtitle and URL saved with it, for when the source does not list
- * it right now. It has no actions of its own; ↵ opens the saved URL.
+ * Turns a favorite or recent saved from a custom source back into a
+ * result, from the title, subtitle and URL saved with it, for when the
+ * source does not list it right now. It has no actions of its own; ↵ opens the saved URL.
  */
-export function savedItem(itemId: string, favorite: Favorite): SourceItem {
+export function savedItem(itemId: string, favorite: Pick<Favorite, "title" | "subtitle" | "url">): SourceItem {
   return {
     id: itemId,
     title: favorite.title || itemId,
@@ -168,6 +169,25 @@ export function favoriteRows(commandId: string, favorites: Favorite[], known: (i
     rows.push(itemRow(commandId, known(itemId) ?? savedItem(itemId, f), sourceUrl, undefined));
   }
   return rows;
+}
+
+/**
+ * Finds the saved favorites of a command that match what was typed (by
+ * title or subtitle) and that the source did not send in its answer, as
+ * rows, best match first, so a starred result still turns up while typing
+ * when the source no longer returns it.
+ */
+export function savedFavoriteMatches(commandId: string, favorites: Favorite[], query: string, sent: Set<string>, sourceUrl: string): ResultItem[] {
+  const terms = splitTerms(query);
+  if (terms.length === 0) return [];
+  const saved = favorites.flatMap((f) => {
+    const id = sourceItemOfFavoriteKey(f.key, commandId);
+    return id === undefined || sent.has(id) ? [] : [savedItem(id, f)];
+  });
+  return rankByFields(saved, terms, (i) => [
+    { text: i.title, weight: 3 },
+    { text: i.subtitle, weight: 1 },
+  ]).map((r) => itemRow(commandId, r.item, sourceUrl, undefined));
 }
 
 /**
@@ -269,6 +289,14 @@ export function createCustomSourceProvider(cmd: CommandConfig): Provider {
     throw unknownAction(actionId);
   }
 
+  /**
+   * Records a result as recently opened in this command, with the address
+   * that was opened.
+   */
+  async function recordOpened(item: SourceItem, url: string): Promise<void> {
+    await recordSourceOpen(cmd.id, { id: item.id, title: item.title, subtitle: item.subtitle, url }).catch(() => {});
+  }
+
   return {
     id: cmd.id,
     label,
@@ -296,7 +324,9 @@ export function createCustomSourceProvider(cmd: CommandConfig): Provider {
       const result = parseSearch(await sourceFetch(url.href, await tokenFor(cmd.id), label), sourceUrl, limit);
       await remember(result.items);
       const more = result.items.length >= limit ? { more: true } : {};
-      return { items: arrangeSourceRows(cmd.id, discovery, result.items, query, sourceUrl), message: result.message, ...more };
+      const rows = arrangeSourceRows(cmd.id, discovery, result.items, query, sourceUrl);
+      const saved = savedFavoriteMatches(cmd.id, await loadFavorites(), query, new Set(result.items.map((i) => i.id)), sourceUrl);
+      return { items: [...rows, ...saved], message: saved.length ? undefined : result.message, ...more };
     },
 
     /**
@@ -311,6 +341,18 @@ export function createCustomSourceProvider(cmd: CommandConfig): Provider {
     },
 
     /**
+     * Lists the results opened from this command, newest first, for the
+     * Recents group and All recents: each from the result as the source
+     * last answered it when it is known, otherwise from what was saved
+     * when it was opened.
+     */
+    async recents(limit) {
+      const recent = await loadSourceRecents(cmd.id);
+      await recall(recent.map((r) => r.id));
+      return recent.slice(0, limit).map((r) => itemRow(cmd.id, known.get(r.id) ?? savedItem(r.id, r), sourceUrl, undefined));
+    },
+
+    /**
      * Opens a result's URL, or its first Open action when it has no URL of
      * its own (for a favorite the source no longer lists, the URL saved
      * with it); a result with neither points to its ⌘K actions.
@@ -318,8 +360,9 @@ export function createCustomSourceProvider(cmd: CommandConfig): Provider {
     async open(row, mode, ctx) {
       const item = row.id.startsWith(ITEM_ROW) ? await findItem(row.id.slice(ITEM_ROW.length)) : undefined;
       const url = item ? openUrlOf(item) : undefined;
-      if (!url) throw new Error(`This result has nothing to open. Press ${actionsKeyLabel()} for its actions.`);
+      if (!item || !url) throw new Error(`This result has nothing to open. Press ${actionsKeyLabel()} for its actions.`);
       await openUrl(url, mode, ctx);
+      await recordOpened(item, url);
     },
 
     /**
@@ -344,6 +387,7 @@ export function createCustomSourceProvider(cmd: CommandConfig): Provider {
       const { action, item } = await findAction(row, actionId);
       if (action.type === "open" && action.url) {
         await openUrl(action.url, mode ?? "newTab", ctx);
+        if (item) await recordOpened(item, action.url);
         return;
       }
       if (action.type !== "call" || !action.url || !sameOrigin(action.url, sourceUrl)) throw unknownAction(actionId);

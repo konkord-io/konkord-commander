@@ -27,6 +27,7 @@ import {
 } from "../shared/tokens";
 import { request } from "../shared/messaging";
 import { removeSourceFavorites } from "../shared/favorites";
+import { removeSourceRecents } from "../shared/source-recents";
 import { commandText, DEFAULT_COMMAND_PREFIX } from "../shared/query";
 import type { Settings } from "../shared/settings";
 import { IS_MAC } from "../shared/platform";
@@ -581,14 +582,18 @@ async function submit(e: SubmitEvent): Promise<void> {
 
 /**
  * Deletes the command being edited after asking, together with its tokens,
- * cached repo lists and, for your own service, the results starred in it.
+ * cached repo lists and, for your own service, the results starred or
+ * opened in it.
  */
 async function remove(): Promise<void> {
   const cmd = editing;
   if (!cmd || !confirm(`Delete ${commandText(symbol, cmd.prefix)}?`)) return;
   await saveCommands(commands.filter((c) => c.id !== cmd.id));
   await removeCommandTokens(cmd.id);
-  if (cmd.type === "custom") await removeSourceFavorites(cmd.id);
+  if (cmd.type === "custom") {
+    await removeSourceFavorites(cmd.id);
+    await removeSourceRecents(cmd.id);
+  }
   await request({ type: "clearRepoCache", commandId: cmd.id });
   showHome();
 }

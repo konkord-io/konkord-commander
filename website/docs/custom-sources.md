@@ -90,9 +90,13 @@ Konkord Commander shows results in the order sent and does not rank them, so the
 
 ## Favorites
 
-Any result can be starred with **Add to favorites** in `⌘K` or `⌘⇧S` (`Ctrl+Shift+S`), and unstarred the same way. Before you type, the command shows its starred results under **Favorites**, above the source's own answer, as many as set in [Settings → Palette](settings.md#palette), with **All favorites** for the rest. While you type, the starred results among those the source sends come first. See [Favorites](favorites.md).
+Any result can be starred with **Add to favorites** in `⌘K` or `⌘⇧S` (`Ctrl+Shift+S`), and unstarred the same way. Before you type, the command shows its starred results under **Favorites**, above the source's own answer, as many as set in [Settings → Palette](settings.md#palette), with **All favorites** for the rest. While you type, the starred results come first: those among the ones the source sends, and starred results of this command that match what you typed (by title or subtitle) but that the source did not send. See [Favorites](favorites.md).
 
-The source does not need to do anything for this. A favorite is kept with its `title`, `subtitle` and what `↵` opens, so it still shows, and opens, when the source does not send it. Its own `⌘K` actions need the source to have sent it recently; otherwise `⌘K` offers only **Remove from favorites**. A custom source has no **Recents** group.
+The source does not need to do anything for this. A favorite is kept with its `title`, `subtitle` and what `↵` opens, so it still shows, and opens, when the source does not send it. Its own `⌘K` actions need the source to have sent it recently; otherwise `⌘K` offers only **Remove from favorites**.
+
+## Recents
+
+Results you open from the command, with `↵` or an **Open** action, are remembered on this computer, newest first, up to 50 per command. Before you type, they show under **Recents**, below **Favorites** and without repeating them, as many as set in [Settings → Palette](settings.md#palette), with **All recents** for the rest (or a **Recents** row under **Lists** when it is Off). A recent shows as the source last sent it, or else with the title, subtitle and address it had when you opened it. Deleting the command forgets its recents.
 
 ## Actions
 

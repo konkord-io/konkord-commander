@@ -10,6 +10,7 @@ Konkord Commander has no account, no server of its own and no analytics. Nothing
 
 - **Bookmarks, tabs and history** are read only in your browser, to search and open them.
 - **Settings, `/` commands and favorites** (page URLs, repo names, and the title, subtitle and address of results you starred in a custom source) sync with your own Chrome profile.
+- **Recents** (the bookmarks, repos and custom source results you opened through Konkord Commander) stay on this computer. For a custom source result that includes its title, subtitle and address.
 - **GitHub tokens** stay on this computer and are sent only to GitHub's API.
 - **Custom source commands** send what you type in them, with the token you gave, only to the server you configured.
 - **Exported settings files** include tokens only if you choose to.
@@ -28,6 +29,6 @@ Konkord Commander's use of the data it handles complies with the [Chrome Web Sto
 | `scripting` | Show the palette on top of the current page when the shortcut is pressed. |
 | `activeTab` | Limits page access to the tab where you pressed the shortcut. |
 | `favicon` | Show site icons next to results. |
-| `storage` | Save settings, `/` commands and favorites (synced) and GitHub tokens and caches (this computer only). |
+| `storage` | Save settings, `/` commands and favorites (synced) and recents, GitHub tokens and caches (this computer only). |
 | `https://github.com/*` (optional) | Asked for only when you sign in to GitHub from the settings page. |
 | `https://*/*`, `http://localhost/*` (optional) | Asked for one site at a time, only when you add a custom source command pointing to that site. |

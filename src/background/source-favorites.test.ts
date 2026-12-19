@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CommandConfig } from "../shared/commands";
+import { loadSourceRecents, removeSourceRecents, sourceRecentsKey, SOURCE_RECENTS_CAP, pushSourceRecent } from "../shared/source-recents";
 import { removeSourceFavorites, sourceFavoriteKey, urlFavoriteKey } from "../shared/favorites";
 import type { ResultItem } from "../shared/types";
 import { createCustomSourceProvider, favoriteRows } from "./custom/provider";
@@ -10,6 +11,7 @@ const SOURCE = "https://ops.acme.test/konkord";
 const CMD = "cmd-acme";
 
 let sync: Record<string, unknown> = {};
+let local: Record<string, unknown> = {};
 let tabs: chrome.tabs.Tab[] = [];
 let answer: { items: unknown[] } = { items: [] };
 
@@ -40,7 +42,7 @@ const shape = (items: ResultItem[]) => items.map((i) => `${i.group ?? "-"} | ${i
 
 beforeEach(() => {
   sync = {};
-  const local: Record<string, unknown> = {};
+  local = {};
   const session: Record<string, unknown> = {};
   tabs = [];
   vi.stubGlobal("chrome", {
@@ -127,5 +129,80 @@ describe("custom source favorites", () => {
     sync[`fav:${sourceFavoriteKey("cmd-octocat", "a")}`] = { title: "a", at: 1 };
     await removeSourceFavorites(CMD);
     expect(Object.keys(sync)).toEqual([`fav:${sourceFavoriteKey("cmd-octocat", "a")}`]);
+  });
+});
+
+describe("custom source typing and recents", () => {
+  const cmd = { id: CMD, type: "custom", prefix: "ops", label: "Acme Ops", custom: { url: SOURCE } } as CommandConfig;
+  const billing = { id: "service:billing", title: "billing", subtitle: "Payments", url: "https://grafana.acme.test/d/billing" };
+  const search = { id: "service:search", title: "search", subtitle: "Search API", url: "https://grafana.acme.test/d/search" };
+
+  /**
+   * Replaces the chrome tabs API with one that records created tabs, so a
+   * provider can open a result.
+   */
+  function stubOpen(): void {
+    vi.stubGlobal("chrome", { ...(globalThis as unknown as { chrome: object }).chrome, tabs: { create: vi.fn(async () => ({ id: 5, windowId: 1 })), get: async () => null }, windows: { getLastFocused: async () => null } });
+  }
+
+  it("typing also finds a saved favorite the source does not return, ranked first, without duplicates", async () => {
+    const provider = createCustomSourceProvider(cmd);
+    sync[`fav:${sourceFavoriteKey(CMD, "service:old")}`] = { title: "old billing", subtitle: "Retired", url: "https://old.acme.test/", at: 1, order: 1 };
+    sync[`fav:${sourceFavoriteKey(CMD, "service:billing")}`] = { title: "billing", at: 2, order: 2 };
+    sync[`fav:${sourceFavoriteKey(CMD, "service:unrelated")}`] = { title: "unrelated", at: 3, order: 3 };
+    answer = { items: [search, billing] };
+    const { items } = await searchWithFavorites(provider, "bill", 50, {});
+    expect(items.map((i) => i.title)).toEqual(["billing", "old billing", "search"]);
+    expect(items.filter((i) => i.title === "billing")).toHaveLength(1);
+    expect(items[1].subtitle).toBe("Retired");
+    expect(items.slice(0, 2).every((i) => i.favorite)).toBe(true);
+  });
+
+  it("remember results opened with ↵, newest first, and list them as Recents before you type", async () => {
+    const provider = createCustomSourceProvider(cmd);
+    answer = { items: [billing, search] };
+    stubOpen();
+    const { items } = await searchWithFavorites(provider, "", 50, {});
+    await provider.open(items[0], "newTab", {});
+    await provider.open(items[1], "newTab", {});
+    await provider.open(items[0], "newTab", {});
+    expect((await loadSourceRecents(CMD)).map((r) => r.id)).toEqual(["service:billing", "service:search"]);
+    answer = { items: [] };
+    const after = await searchWithFavorites(provider, "", 50, {});
+    expect(shape(after.items)).toEqual(["Recents | billing", "Recents | search"]);
+    expect(after.items[0].subtitle).toBe("Payments");
+  });
+
+  it("leave favorites out of Recents and list an opened result the source no longer sends from what was saved", async () => {
+    const provider = createCustomSourceProvider(cmd);
+    sync[`fav:${sourceFavoriteKey(CMD, "service:billing")}`] = { title: "billing", at: 1, order: 1 };
+    local[sourceRecentsKey(CMD)] = [
+      { id: "service:billing", title: "billing", subtitle: "Payments", url: billing.url, openedAt: 3 },
+      { id: "service:gone", title: "gone", subtitle: "Old", url: "https://gone.acme.test/", openedAt: 2 },
+    ];
+    answer = { items: [] };
+    const { items } = await searchWithFavorites(provider, "", 50, {});
+    expect(shape(items)).toEqual(["Favorites | billing", "Recents | gone"]);
+    expect(items[1].subtitle).toBe("Old");
+  });
+
+  it("remember a result opened with an Open action", async () => {
+    const provider = createCustomSourceProvider(cmd);
+    answer = { items: [{ id: "service:docs", title: "docs", subtitle: "Handbook", actions: [{ id: "web", type: "open", label: "Open docs", url: "https://docs.acme.test/" }] }] };
+    stubOpen();
+    const { items } = await searchWithFavorites(provider, "", 50, {});
+    await provider.runAction?.(items[0], "src:web", undefined, "newTab", {});
+    expect(await loadSourceRecents(CMD)).toMatchObject([{ id: "service:docs", url: "https://docs.acme.test/" }]);
+  });
+
+  it("cap the list and are removed with their command", async () => {
+    let list = pushSourceRecent([], { id: "0", title: "0", subtitle: "", url: "", openedAt: 0 });
+    for (let i = 1; i <= SOURCE_RECENTS_CAP + 5; i++) list = pushSourceRecent(list, { id: String(i), title: "x", subtitle: "", url: "", openedAt: i });
+    expect(list).toHaveLength(SOURCE_RECENTS_CAP);
+    expect(list[0].id).toBe(String(SOURCE_RECENTS_CAP + 5));
+    local[sourceRecentsKey(CMD)] = list;
+    local[sourceRecentsKey("cmd-octocat")] = list;
+    await removeSourceRecents(CMD);
+    expect(Object.keys(local)).toEqual([sourceRecentsKey("cmd-octocat")]);
   });
 });
