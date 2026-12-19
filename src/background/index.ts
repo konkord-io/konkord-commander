@@ -7,7 +7,7 @@ import { commandSymbol } from "./live-settings";
 import { clearRepoCache } from "./github/repos";
 import { CHROME_COMMANDS } from "../shared/chrome-commands";
 import { startDevReload } from "./dev-reload";
-import { actionsWithFavorite, bulkActionsFor, FAVORITE_ACTION_ID, markNoActions, moveFavorite, MOVE_FAVORITE_ACTION_ID, runBulkActionFor, searchWithFavorites, toggleFavorite } from "./favorites";
+import { actionsWithFavorite, bulkActionsFor, FAVORITE_ACTION_ID, markNoActions, moveFavorite, MOVE_FAVORITE_ACTION_ID, pickFields, runBulkActionFor, searchWithFavorites, toggleFavorite } from "./favorites";
 import { watchRecentTabs } from "./recent-tabs";
 import { watchBookmarks } from "./providers/bookmarks";
 import { warmHistory, watchHistory } from "./providers/history";
@@ -207,7 +207,7 @@ async function handleMessage(
       emptyText: provider.emptyText,
       enterLabel: provider.enterLabel,
       card: provider.card,
-      ...(provider.runBulkAction ? { multiSelect: true, ...(provider.listNoun ? { pickNoun: provider.listNoun } : {}) } : {}),
+      ...(provider.runBulkAction ? pickFields(provider) : {}),
       ...(more ? { more: true } : {}),
       ...(folder?.length ? { folder } : {}),
       ...(provider.topLabel ? { topLabel: provider.topLabel } : {}),

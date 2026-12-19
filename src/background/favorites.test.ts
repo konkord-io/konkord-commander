@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { canBeFavorite, nextOrder, normalizeFavorites, repoFavoriteKey, savedInfo, sourceFavoriteKey, sourceItemOfFavoriteKey, swapFavorites, urlFavoriteKey } from "../shared/favorites";
 import type { Provider, ResultItem } from "../shared/types";
-import { BULK_ADD_ID, BULK_REMOVE_ID, favoriteBulkActions, markNoActions } from "./favorites";
+import { BULK_ADD_ID, BULK_REMOVE_ID, favoriteBulkActions, markNoActions, pickFields } from "./favorites";
 
 /**
  * Builds a minimal result row for a page URL, optionally under a header.
@@ -160,5 +160,19 @@ describe("custom source favorites", () => {
   it("save no URL too long to sync", () => {
     expect(savedInfo({ subtitle: "s", url: `https://acme.test/${"a".repeat(3000)}` })).toEqual({ subtitle: "s" });
     expect(savedInfo(undefined)).toEqual({});
+  });
+});
+
+describe("pickFields", () => {
+  it("tells the palette how a source counts its picks and what ↵ does with them", () => {
+    const base = { id: "p", label: "P", placeholder: "", search: async () => [], open: async () => undefined } satisfies Provider;
+    expect(pickFields(base)).toEqual({ multiSelect: true });
+    expect(pickFields({ ...base, listNoun: "tab" })).toEqual({ multiSelect: true, pickNoun: "tab" });
+    expect(pickFields({ ...base, listNoun: "page", pickNoun: "bookmark", pickMixedNoun: "item", picksToActions: true })).toEqual({
+      multiSelect: true,
+      pickNoun: "bookmark",
+      pickMixedNoun: "item",
+      picksToActions: true,
+    });
   });
 });

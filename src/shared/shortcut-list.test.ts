@@ -35,11 +35,12 @@ describe("shortcutGroups", () => {
     expect(history?.note).toMatch(/No shortcut set/);
   });
 
-  it("says picking works in /history and /tabs, where ↵ also shows the actions", () => {
+  it("says picking works in /history, /tabs and the bookmark searches, where ↵ also shows the actions", () => {
     const rows = shortcutGroups({ ...base, mac: true, symbol: ">" }).flatMap((g) => g.rows);
-    expect(rows.find((r) => r.label === "Pick more pages")?.note).toBe("In >history and >tabs");
-    expect(rows.find((r) => r.label === "Actions for the picked pages")?.note).toBe("In >history and >tabs; in >tabs ↵ too");
-    expect(rows.find((r) => r.label === "Clear the picked pages")?.note).toBe("In >history and >tabs");
+    const where = "In >history, >tabs, the bookmark search and bookmark folder commands";
+    expect(rows.find((r) => r.label === "Pick more pages, tabs or bookmarks")?.note).toBe(`${where}; folders can be picked too`);
+    expect(rows.find((r) => r.label === "Actions for the picked rows")?.note).toBe(`${where}; ↵ too, except in >history`);
+    expect(rows.find((r) => r.label === "Clear the picked rows")?.note).toBe(where);
   });
 
   it("adds a row for each of your commands that has a shortcut", () => {

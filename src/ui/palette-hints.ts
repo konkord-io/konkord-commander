@@ -97,6 +97,7 @@ export interface HintContext {
   picked: number;
   pickNoun?: string;
   picksToActions?: boolean;
+  pickBack?: string;
   row: string;
   enterLabel?: string;
   noActions?: boolean;
@@ -231,14 +232,16 @@ function resultsHints(ctx: HintContext): Hint[] {
 
 /**
  * Lists the footer's key hints for a view. Results follow resultsHints; a
- * confirm step and a pick list name what ↵ does with confirmHint; a form
+ * confirm step and a pick list name what ↵ does with confirmHint, and a
+ * pick list where esc goes back elsewhere than to a form says so with
+ * pickBack (such as the folders a bookmark move goes to); a form
  * shows the hints it gives itself, or the stack form's, or the default
  * form hints; every other view has fixed hints.
  */
 export function hintsFor(ctx: HintContext): Hint[] {
   if (ctx.kind === "results") return resultsHints(ctx);
   if (ctx.kind === "confirm") return [["↵", ctx.confirmHint], ...HINTS.confirm.slice(1)];
-  if (ctx.kind === "pick") return [HINTS.pick[0], ["↵", ctx.confirmHint], HINTS.pick[2]];
+  if (ctx.kind === "pick") return [HINTS.pick[0], ["↵", ctx.confirmHint], ["esc", ctx.pickBack ?? HINTS.pick[2][1]]];
   if (ctx.kind === "form" && ctx.formHints) return ctx.formHints;
   if (ctx.kind === "form" && ctx.stackForm) return STACK_FORM_HINTS;
   return HINTS[ctx.kind];

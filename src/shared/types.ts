@@ -36,6 +36,7 @@ export interface ResultItem {
   list?: boolean;
   enterLabel?: string;
   noOpen?: boolean;
+  noPick?: boolean;
   folderKeys?: FolderKeys;
 }
 
@@ -65,7 +66,7 @@ export interface OpenContext {
   tabId?: number;
 }
 
-export type ActionKind = "prompt" | "confirm" | "copy" | "open" | "run" | "form" | "folder";
+export type ActionKind = "prompt" | "confirm" | "copy" | "open" | "run" | "form" | "folder" | "chooseFolder";
 
 export interface FolderChoice {
   id: string;
@@ -118,6 +119,7 @@ export interface ActionDef {
   shortcut?: string;
   icon?: ActionIcon;
   folderId?: string;
+  folders?: FolderChoice[];
 }
 
 export interface InfoCard {
@@ -142,6 +144,9 @@ export interface Provider {
   favorites?(favorites: Favorite[], limit: number, ctx: OpenContext): Promise<ResultItem[]>;
   recents?(limit: number, ctx: OpenContext): Promise<ResultItem[] | undefined>;
   listNoun?: string;
+  pickNoun?: string;
+  pickMixedNoun?: string;
+  picksToActions?: boolean;
   resultsGroup?: string;
   topLabel?: string;
   favoritesInPlace?: boolean;
@@ -160,6 +165,8 @@ export interface SearchResponse {
   card?: InfoCard;
   multiSelect?: boolean;
   pickNoun?: string;
+  pickMixedNoun?: string;
+  picksToActions?: boolean;
   more?: boolean;
   folder?: FolderCrumb[];
   topLabel?: string;

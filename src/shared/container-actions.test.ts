@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dangerQuestion, folderActions, groupActions, openAllQuestion, PICKED_TABS_ACTION, pickedTabsActions, stackActions, stackRuleIndex } from "./container-actions";
+import { dangerQuestion, folderActions, groupActions, openAllQuestion, PICKED_BOOKMARKS_ACTION, PICKED_TABS_ACTION, pickedBookmarksActions, pickedTabsActions, stackActions, stackRuleIndex } from "./container-actions";
 import type { ActionDef } from "./types";
 import type { BookmarkFormSpec } from "./types";
 
@@ -86,6 +86,45 @@ describe("pickedTabsActions", () => {
   it("says tab and URL for one", () => {
     const labels = pickedTabsActions({ urls: [tabs[0]], elsewhere: 1 }, []).map((a) => a.label);
     expect(labels).toEqual(["Move 1 tab to this window", "Move 1 tab to a new window", "Group 1 tab…", "Copy 1 URL", "Close 1 tab"]);
+  });
+});
+
+describe("pickedBookmarksActions", () => {
+  const star: ActionDef = { id: "bulk:favorite", label: "Add 2 to favorites", kind: "run", icon: "star" };
+  const folders = [
+    { id: "1", path: "Bookmarks bar" },
+    { id: "7", path: "Bookmarks bar / Work" },
+  ];
+  const urls = ["https://acme.test/a", "https://acme.test/b", "https://octocat.test/"];
+
+  it("lists the approved actions in order for bookmarks only", () => {
+    const actions = pickedBookmarksActions({ picked: 3, withFolders: false, urls, folders, here: "7" }, [star]);
+    expect(actions.map((a) => a.label)).toEqual([
+      "Open 3 bookmarks",
+      "Open all in a new window",
+      "Move 3 bookmarks to a folder…",
+      "Copy 3 URLs",
+      "Add 2 to favorites",
+      "Delete 3 bookmarks",
+    ]);
+    expect(actions[2]).toMatchObject({ id: PICKED_BOOKMARKS_ACTION.move, kind: "chooseFolder", folders, folderId: "7", placeholder: "Move 3 bookmarks to…", confirmHint: "Move here" });
+    expect(actions[3]).toMatchObject({ kind: "copy", text: urls.join("\n") });
+    expect(actions.at(-1)).toMatchObject({ id: PICKED_BOOKMARKS_ACTION.remove, danger: true, removesItem: true, ask: "Delete 3 bookmarks? This can't be undone." });
+    expect(actions[0].ask).toBeUndefined();
+  });
+
+  it("says items once a folder is picked, and counts the bookmarks it opens", () => {
+    const many = Array.from({ length: 16 }, (_, i) => `https://acme.test/${i}`);
+    const actions = pickedBookmarksActions({ picked: 2, withFolders: true, urls: many, folders }, []);
+    expect(actions.map((a) => a.label)).toEqual(["Open 16 bookmarks", "Open all in a new window", "Move 2 items to a folder…", "Copy 16 URLs", "Delete 2 items"]);
+    expect(actions[0].ask).toBe("Open all 16 bookmarks?");
+    expect(actions[1].ask).toBe("Open all 16 bookmarks in a new window?");
+    expect(actions[2].folderId).toBeUndefined();
+  });
+
+  it("leaves out Open and Copy when there is no bookmark to open", () => {
+    const labels = pickedBookmarksActions({ picked: 1, withFolders: true, urls: [], folders }, []).map((a) => a.label);
+    expect(labels).toEqual(["Move 1 item to a folder…", "Delete 1 item"]);
   });
 });
 

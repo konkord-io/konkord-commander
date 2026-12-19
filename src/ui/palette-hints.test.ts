@@ -72,6 +72,8 @@ describe("hintsFor", () => {
       ["esc", "Clear selection"],
     ]);
     expect(hintsFor(ctx({ picked: 1, row: "picked:1", pickNoun: "tab", picksToActions: true }))[0]).toEqual(["↵ / ⌘K", "Actions for 1 tab"]);
+    expect(hintsFor(ctx({ picked: 3, row: "picked:3", pickNoun: "bookmark", picksToActions: true }))[0]).toEqual(["↵ / ⌘K", "Actions for 3 bookmarks"]);
+    expect(hintsFor(ctx({ picked: 2, row: "picked:2", pickNoun: "item", picksToActions: true }))[0]).toEqual(["↵ / ⌘K", "Actions for 2 items"]);
   });
 
   it("names what ↵ does on action rows and stacks", () => {
@@ -153,6 +155,7 @@ describe("hintsFor", () => {
   it("names ↵ in a confirm step and a pick list", () => {
     expect(hintsFor(ctx({ kind: "confirm", confirmHint: "Delete" }))).toEqual([["↵", "Delete"], ["esc", "Cancel"]]);
     expect(hintsFor(ctx({ kind: "pick", confirmHint: "Move here" }))).toEqual([["↑↓", "Move"], ["↵", "Move here"], ["esc", "Back to the form"]]);
+    expect(hintsFor(ctx({ kind: "pick", confirmHint: "Move here", pickBack: "Back" }))).toEqual([["↑↓", "Move"], ["↵", "Move here"], ["esc", "Back"]]);
   });
 
   it("takes a form's own hints, then the stack form's, then the default", () => {

@@ -1,7 +1,7 @@
 import { quantity } from "../shared/text";
 import { loadFavorites, setFavorite, setFavorites, swapFavoriteOrder, type Favorite } from "../shared/favorites";
 import { shownLimit } from "../shared/settings";
-import type { ActionDef, OpenContext, Provider, ResultItem, SearchResult } from "../shared/types";
+import type { ActionDef, OpenContext, Provider, ResultItem, SearchResponse, SearchResult } from "../shared/types";
 import { liveSettings } from "./live-settings";
 import {
   arrangeBeforeTyping,
@@ -188,6 +188,23 @@ export function favoriteBulkActions(items: ResultItem[], saved: Set<string>, nou
  */
 export async function loadFavoriteBulkActions(items: ResultItem[], noun: string | null = "page"): Promise<ActionDef[]> {
   return favoriteBulkActions(items, new Set((await loadFavorites()).map((f) => f.key)), noun);
+}
+
+/**
+ * Gives what a search response says about picking several results in a
+ * source that allows it: that it does, the noun its picks are counted
+ * with ("tab", or "bookmark", else the palette says "page"), the noun for
+ * when a folder is among them ("item"), and whether ↵ with rows picked
+ * shows their actions instead of opening them.
+ */
+export function pickFields(provider: Provider): Pick<SearchResponse, "multiSelect" | "pickNoun" | "pickMixedNoun" | "picksToActions"> {
+  const noun = provider.pickNoun ?? provider.listNoun;
+  return {
+    multiSelect: true,
+    ...(noun ? { pickNoun: noun } : {}),
+    ...(provider.pickMixedNoun ? { pickMixedNoun: provider.pickMixedNoun } : {}),
+    ...(provider.picksToActions ? { picksToActions: true } : {}),
+  };
 }
 
 /**

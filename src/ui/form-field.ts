@@ -37,6 +37,7 @@ export interface PickOption {
   id: string;
   title: string;
   detail?: string;
+  note?: string;
 }
 
 export interface PickRequest {

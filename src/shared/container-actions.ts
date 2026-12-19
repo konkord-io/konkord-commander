@@ -1,5 +1,5 @@
 import { quantity } from "./text";
-import type { ActionDef, BookmarkFormSpec } from "./types";
+import type { ActionDef, BookmarkFormSpec, FolderChoice } from "./types";
 
 export const OPEN_ALL_ASK_ABOVE = 15;
 export const STACK_SETTING_PREFIX = "stack-";
@@ -27,6 +27,22 @@ export const PICKED_TABS_ACTION = {
   copy: "tabsCopy",
   close: "tabsClose",
 } as const;
+
+export const PICKED_BOOKMARKS_ACTION = {
+  openAll: "bookmarksOpen",
+  openAllWindow: "bookmarksOpenWindow",
+  move: "bookmarksMove",
+  copy: "bookmarksCopy",
+  remove: "bookmarksDelete",
+} as const;
+
+export interface PickedBookmarks {
+  picked: number;
+  withFolders: boolean;
+  urls: string[];
+  folders: FolderChoice[];
+  here?: string;
+}
 
 export const FOLDER_ACTION = {
   openAll: "folderOpenAll",
@@ -134,6 +150,51 @@ export function pickedTabsActions(picked: { urls: string[]; elsewhere: number },
     { id: PICKED_TABS_ACTION.copy, label: `Copy ${quantity(picked.urls.length, "URL")}`, kind: "copy", text: picked.urls.join("\n"), icon: "copy" },
     ...favorites,
     { id: PICKED_TABS_ACTION.close, label: close, kind: "run", busyLabel: "Closing…", danger: true, removesItem: true, icon: "close", ask: dangerQuestion(close, false) },
+  ];
+}
+
+/**
+ * Names what is picked in a bookmark search: "bookmark", or "item" once a
+ * folder is among the picks.
+ */
+export function pickedBookmarksNoun(withFolders: boolean): string {
+  return withFolders ? "item" : "bookmark";
+}
+
+/**
+ * Lists the ⌘K actions for several rows picked in a bookmark search, in
+ * the approved order: Open the bookmarks (those in picked folders too, at
+ * any depth) in new tabs or a new window, each asking first above 15;
+ * Move the picked rows to a folder… (a list of every folder, with the one
+ * they are all in now marked); Copy the bookmarks' URLs (one per line);
+ * the favorites actions the caller built (see favoriteBulkActions); and
+ * Delete the picked rows, which asks first and says it can't be undone.
+ * The counts say "bookmarks", or "items" when a folder is picked. With no
+ * bookmark to open, Open and Copy are left out.
+ */
+export function pickedBookmarksActions(picked: PickedBookmarks, favorites: ActionDef[]): ActionDef[] {
+  const what = quantity(picked.picked, pickedBookmarksNoun(picked.withFolders));
+  const n = picked.urls.length;
+  const remove = `Delete ${what}`;
+  const open = n > 0 ? openAllActions(PICKED_BOOKMARKS_ACTION, `Open ${quantity(n, "bookmark")}`, n, "bookmark") : [];
+  const copy: ActionDef[] = n > 0 ? [{ id: PICKED_BOOKMARKS_ACTION.copy, label: `Copy ${quantity(n, "URL")}`, kind: "copy", text: picked.urls.join("\n"), icon: "copy" }] : [];
+  return [
+    ...open,
+    {
+      id: PICKED_BOOKMARKS_ACTION.move,
+      label: `Move ${what} to a folder…`,
+      kind: "chooseFolder",
+      folders: picked.folders,
+      ...(picked.here ? { folderId: picked.here } : {}),
+      placeholder: `Move ${what} to…`,
+      confirmLabel: "Move to",
+      confirmHint: "Move here",
+      busyLabel: "Moving…",
+      icon: "folderMove",
+    },
+    ...copy,
+    ...favorites,
+    { id: PICKED_BOOKMARKS_ACTION.remove, label: remove, kind: "run", busyLabel: "Deleting…", danger: true, removesItem: true, icon: "trash", ask: dangerQuestion(remove) },
   ];
 }
 

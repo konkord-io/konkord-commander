@@ -826,6 +826,10 @@
   display: block;
 }
 
+.bp-root[data-show-folder="false"] .bp-row .bp-pick-note {
+  display: block;
+}
+
 .bp-prefix,
 .bp-shortcut {
   flex: none;

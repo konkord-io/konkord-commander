@@ -2,9 +2,10 @@ import { rankByFields, splitTerms, TITLE_WEIGHT, URL_WEIGHT } from "../../shared
 import type { ActionDef, OpenContext, Provider, ResultItem, SearchResult } from "../../shared/types";
 import { faviconUrl } from "../../shared/favicon";
 import { canBeFavorite, loadFavorites, urlFavoriteKey, urlOfFavoriteKey, type Favorite } from "../../shared/favorites";
-import { editBookmarkForm, newBookmarkForm, parseFormValue, rememberFolder } from "../bookmark-form";
+import { editBookmarkForm, folderChoices, newBookmarkForm, parseFormValue, rememberFolder } from "../bookmark-form";
 import { getTab, openUrl, openUrls } from "../open";
 import { FOLDER_ACTION, folderActions } from "../../shared/container-actions";
+import { pickedBookmarkActions, runPickedBookmarkAction } from "./bookmark-picks";
 import { loadRecent, recordOpen, type RecentOpen } from "./recent";
 import { copyUrlAction, resultItem, unknownAction } from "./rows";
 import {
@@ -152,7 +153,9 @@ function toItem(
 
 /**
  * Builds the row for a folder: its name, what it holds, and where it lies
- * when it is a search match. ↵ or → on it enters it.
+ * when it is a search match. ↵ or → on it enters it. The folders Chrome
+ * keeps itself (Bookmarks bar, Other bookmarks, Mobile bookmarks) cannot
+ * be picked, since they cannot be moved or deleted.
  */
 function folderRow(providerId: string, place: Place, folder: FolderNode, group: string, positions?: number[][]): ResultItem {
   const detail = positions ? placeDetail(place.index, place.roots, place.path, folder.ancestors) : undefined;
@@ -161,7 +164,17 @@ function folderRow(providerId: string, place: Place, folder: FolderNode, group: 
     positions ? [positions[0] ?? [], [], positions[1] ?? []] : [],
   );
   if (detail?.trim) item.detailTrim = detail.trim;
+  if (isFixedFolder(place.index, folder.id)) item.noPick = true;
   return item;
+}
+
+/**
+ * Tells whether a folder is one Chrome keeps itself: the untitled root or
+ * a folder right in it (Bookmarks bar, Other bookmarks, Mobile bookmarks),
+ * which cannot be renamed, moved or deleted.
+ */
+function isFixedFolder(index: BookmarkIndex, id: string): boolean {
+  return index.top.includes(id) || id === index.rootId;
 }
 
 /**
@@ -227,10 +240,11 @@ export function favoritePages(favorites: Favorite[], entries: BookmarkEntry[], a
 /**
  * Builds the row for a starred page that is not bookmarked, in the
  * bookmark search: its title, its URL and its icon. ↵ opens the page; ⌘K
- * offers to bookmark it and to copy its URL.
+ * offers to bookmark it and to copy its URL. It cannot be picked with
+ * the bookmarks, since it is no bookmark to move or delete.
  */
 function favoritePageRow(providerId: string, page: { url: string; title: string }, positions?: number[][]): ResultItem {
-  return resultItem(
+  const item = resultItem(
     {
       id: `${FAVORITE_PAGE_PREFIX}${page.url}`,
       providerId,
@@ -241,6 +255,8 @@ function favoritePageRow(providerId: string, page: { url: string; title: string 
     },
     positions,
   );
+  item.noPick = true;
+  return item;
 }
 
 /**
@@ -381,7 +397,7 @@ async function folderOf(item: ResultItem): Promise<FolderNode | undefined> {
  */
 async function folderMenu(folder: FolderNode): Promise<ActionDef[]> {
   const index = await getIndex();
-  const fixed = index.top.includes(folder.id) || folder.id === index.rootId;
+  const fixed = isFixedFolder(index, folder.id);
   const form = await newBookmarkForm("New bookmark", undefined, folder.id);
   return folderActions({ title: folder.title, bookmarks: folder.bookmarkCount, fixed }, form);
 }
@@ -520,6 +536,9 @@ export function createBookmarksProvider(options: BookmarksProviderOptions): Prov
     prefix: options.prefix,
     placeholder: scope.length ? `Search ${options.label}` : "Search bookmarks",
     resultsGroup: BOOKMARKS_GROUP,
+    pickNoun: "bookmark",
+    pickMixedNoun: "item",
+    picksToActions: true,
 
     /**
      * Searches or browses at a place: the top level, or the folder the
@@ -647,6 +666,28 @@ export function createBookmarksProvider(options: BookmarksProviderOptions): Prov
         return `Deleted “${item.title}”`;
       }
       throw unknownAction(actionId);
+    },
+
+    /**
+     * Lists the ⌘K actions for several picked bookmarks and folders (see
+     * pickedBookmarkActions), with every folder a move can go to, as the
+     * bookmark form lists them.
+     */
+    async bulkActions(items) {
+      return pickedBookmarkActions(await getIndex(), items, folderChoices(await chrome.bookmarks.getTree()));
+    },
+
+    /**
+     * Runs a ⌘K action on several picked bookmarks and folders (see
+     * runPickedBookmarkAction), then drops the cache so the list shows
+     * the change.
+     */
+    async runBulkAction(items, actionId, value, ctx) {
+      try {
+        return await runPickedBookmarkAction(await getIndex(), items, actionId, value, ctx);
+      } finally {
+        invalidate();
+      }
     },
   };
 }

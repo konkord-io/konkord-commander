@@ -6,7 +6,7 @@ import { formatShortcut } from "../shared/shortcut";
 import { applySettingsTo, nextRowLayout, resolveOpenMode, saveSettings, type Settings } from "../shared/settings";
 import type { ActionDef, FolderCrumb, InfoCard, OpenMode, ResultItem, SearchResponse } from "../shared/types";
 import logoUrl from "./logo.png?inline";
-import { createBookmarkForm, type BookmarkFormHandle } from "./bookmark-form";
+import { createBookmarkForm, splitFolderPath, type BookmarkFormHandle } from "./bookmark-form";
 import type { SettingsTab } from "../shared/settings-tabs";
 import { ACTION_ICONS, iconForAction, type ActionIcon } from "../shared/action-icons";
 import { type PickOption, type PickRequest } from "./form-field";
@@ -54,9 +54,15 @@ type View =
   | { kind: "prompt"; item: ResultItem; action: ActionDef; actions?: ActionDef[] }
   | { kind: "confirm"; item: ResultItem; action: ActionDef; actions?: ActionDef[] }
   | { kind: "form"; item: ResultItem; action: ActionDef; actions?: ActionDef[]; form: BookmarkFormHandle | StackFormHandle | ExcludeFormHandle }
-  | { kind: "pick"; request: PickRequest; shown: PickOption[]; form: FormView };
+  | { kind: "pick"; request: PickRequest; shown: PickOption[]; form?: FormView; choice?: ChoiceOf };
 
 type FormView = Extract<View, { kind: "form" }>;
+
+interface ChoiceOf {
+  item: ResultItem;
+  action: ActionDef;
+  actions?: ActionDef[];
+}
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const FOCUS_HINT = "Click here to search";
@@ -327,7 +333,8 @@ function actionIcon(name: ActionIcon): SVGSVGElement {
 /**
  * Builds one row of a pick list, such as a bookmark folder: a folder icon,
  * the option's name and, under it, its detail (the folders above it), with
- * the typed words highlighted.
+ * the typed words highlighted, and its note on the right when it has one
+ * (such as "Here now"), shown whatever the folder-info setting says.
  */
 function renderPickRow(option: PickOption, index: number, positions: number[][]): HTMLLIElement {
   const li = baseRow(index, "bp-row");
@@ -338,6 +345,7 @@ function renderPickRow(option: PickOption, index: number, positions: number[][])
   renderHighlighted(sub, option.detail ?? "", positions[1] ?? []);
   text.append(title, sub);
   li.append(folderIcon(false), text);
+  if (option.note) li.append(el("div", "bp-detail bp-pick-note", option.note));
   return li;
 }
 
@@ -545,6 +553,8 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   const picks = createPicks();
   let multiSelect = false;
   let pickNoun: string | undefined;
+  let pickMixedNoun: string | undefined;
+  let picksMenu = false;
   let pickAnchor: string | null = null;
   let pageLimit = PAGE_SIZE;
   let more = false;
@@ -616,10 +626,21 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
 
   /**
    * Tells whether a row can be picked now: a result in a source that lets
-   * you pick several, while the results view shows, that is no action row.
+   * you pick several, while the results view shows, that is no action row,
+   * no list (such as All favorites) and not marked as one that cannot be
+   * picked (such as the Bookmarks bar).
    */
   function pickable(item: ResultItem | undefined): item is ResultItem {
-    return multiSelect && view.kind === "results" && !!item && !item.actionId;
+    return multiSelect && view.kind === "results" && !!item && !item.actionId && !item.list && !item.noPick;
+  }
+
+  /**
+   * Names what the picked rows are counted as: the source's noun (such as
+   * "tab" or "bookmark"), or its noun for a mix once a folder is picked
+   * (such as "item" in a bookmark search).
+   */
+  function currentPickNoun(): string | undefined {
+    return pickMixedNoun && picks.pages().some((p) => p.folder) ? pickMixedNoun : pickNoun;
   }
 
   /**
@@ -669,10 +690,11 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
    * Tells whether ↵ (or a click) on a row shows the ⌘K actions for the
    * picked rows instead of opening them: in a source whose ↵ does
    * something of its own (enterLabel), such as /tabs switching to one tab,
-   * which cannot be done to several.
+   * which cannot be done to several, or one that asks for it (a bookmark
+   * search, where folders can be picked too).
    */
   function picksToActions(): boolean {
-    return multiSelect && !!enterLabel;
+    return multiSelect && (!!enterLabel || picksMenu);
   }
 
   /**
@@ -973,8 +995,9 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
       sheet: isKeysProvider(providerId),
       keysBack: sheet.canReturn,
       picked: picks.size,
-      pickNoun,
+      pickNoun: currentPickNoun(),
       picksToActions: picksToActions(),
+      pickBack: view.kind === "pick" && view.choice ? "Back" : undefined,
       row: hintsForRow,
       folderKeys: row?.folder ? row.folderKeys : undefined,
       enterLabel,
@@ -1189,6 +1212,8 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     card = response.card;
     multiSelect = !!response.multiSelect;
     pickNoun = response.pickNoun;
+    pickMixedNoun = response.pickMixedNoun;
+    picksMenu = !!response.picksToActions;
     more = !!response.more;
     crumbs = response.folder ?? [];
     sourceTop = response.topLabel;
@@ -1484,9 +1509,14 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
    * work while showing its busy label, then returns to the results with the
    * same query and shows the message the provider returned, if any.
    * Go to folder goes back to the results inside the bookmark's folder,
-   * with the bookmark selected.
+   * with the bookmark selected. Choose folder lists the folders to pick
+   * one from (see showFolderChoice).
    */
   async function chooseAction(item: ResultItem, action: ActionDef, actions: ActionDef[] | undefined, mode: OpenMode = "current"): Promise<void> {
+    if (action.kind === "chooseFolder") {
+      showFolderChoice({ item, action, actions });
+      return;
+    }
     if (action.kind === "folder") {
       if (!action.folderId) return;
       folder = { id: action.folderId, command: commandOf(savedQuery) };
@@ -1590,6 +1620,41 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     if (view.kind !== "form") return;
     const form = view;
     view = { kind: "pick", request, shown: request.options, form };
+    openPick(request);
+  }
+
+  /**
+   * Lists the folders an action such as Move 3 bookmarks to a folder… can
+   * go to, as a pick list: each folder's name with the folders above it
+   * ("Top level" for those at the top), the folder the picked rows are in
+   * now marked "Here now", filtered by what is typed. ↵ or a click runs
+   * the action with that folder; a refusal (such as moving a folder into
+   * itself) shows under the list and the list stays; esc goes back to the
+   * ⌘K menu.
+   */
+  function showFolderChoice(choice: ChoiceOf): void {
+    const { action } = choice;
+    const request: PickRequest = {
+      placeholder: action.placeholder ?? "Search folders",
+      tag: action.confirmLabel ?? "Folder",
+      enterLabel: action.confirmHint ?? "Choose",
+      options: (action.folders ?? []).map((f) => {
+        const { name, parent } = splitFolderPath(f.path);
+        return { id: f.id, title: name, detail: parent || "Top level", ...(f.id === action.folderId ? { note: "Here now" } : {}) };
+      }),
+      onChosen: () => undefined,
+    };
+    clearForm();
+    view = { kind: "pick", request, shown: request.options, choice };
+    openPick(request);
+  }
+
+  /**
+   * Turns the search bar into the pick list's filter, with the request's
+   * placeholder and tag, and lists the options with the current one
+   * selected.
+   */
+  function openPick(request: PickRequest): void {
     formHost.hidden = true;
     bar.classList.remove("bp-search-form");
     input.readOnly = false;
@@ -1629,7 +1694,12 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
    */
   function finishPick(id: string | null): void {
     if (view.kind !== "pick") return;
+    if (view.choice) {
+      void finishChoice(view.choice, id);
+      return;
+    }
     const { request, form } = view;
+    if (!form) return;
     view = form;
     list.textContent = "";
     list.hidden = true;
@@ -1641,6 +1711,26 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     formHost.hidden = false;
     setHints("form");
     request.onChosen(id);
+  }
+
+  /**
+   * Ends a folder choice (see showFolderChoice): runs its action with the
+   * folder picked, then shows the results again with the picks cleared,
+   * or shows why it could not and stays in the list; without a folder
+   * (esc) it goes back to the ⌘K menu, or to the results.
+   */
+  async function finishChoice(choice: ChoiceOf, id: string | null): Promise<void> {
+    const { item, action, actions } = choice;
+    if (id === null) {
+      if (actions) void showActions(item, actions);
+      else showResults(item.id);
+      return;
+    }
+    if (busy || !host.runAction) return;
+    await runThenShowResults(() => host.runAction!(item, action.id, id), action.removesItem ? undefined : item.id, {
+      pending: action.busyLabel ?? "Working…",
+      clearPicks: !!item.bulk,
+    });
   }
 
   /**
@@ -1828,7 +1918,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
    */
   function activate(index: number, e: KeyboardEvent | MouseEvent): void {
     if (isSheet()) return;
-    if (view.kind === "results" && picks.size > 0 && picksToActions()) void showActions(picks.bulk(pickNoun));
+    if (view.kind === "results" && picks.size > 0 && picksToActions()) void showActions(picks.bulk(currentPickNoun()));
     else if (view.kind === "results" && items[index]?.stack) toggleStack(index);
     else if (view.kind === "results" && opensFolderRow(items[index], e)) void openItem(index, modeFromEvent(e, settings.openMode));
     else if (view.kind === "results" && items[index]?.folder) enterFolder(items[index].id);
@@ -1945,7 +2035,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
         cycleRowLayout();
         break;
       case "actions":
-        if (view.kind === "results" && picks.size > 0) void showActions(picks.bulk(pickNoun));
+        if (view.kind === "results" && picks.size > 0) void showActions(picks.bulk(currentPickNoun()));
         else if (view.kind === "results" && items[selected] && !onActionRow() && !items[selected].list) void showActions(items[selected]);
         else if (view.kind === "actions") showResults(view.item.id);
         break;

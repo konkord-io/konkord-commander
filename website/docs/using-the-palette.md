@@ -40,13 +40,25 @@ The **Favorites** and **Recents** lists (the **All favorites** and **All recents
 
 `⌘K` on a folder row has the folder's own actions: **Open all** its bookmarks, also those in its subfolders, in new tabs or **in a new window**; **New bookmark here**, the bookmark form with this folder chosen; **Rename folder…**; and **Delete folder**, which deletes it with everything in it and asks first. Opening more than 15 bookmarks asks first too. **Bookmarks bar**, **Other bookmarks** and **Mobile bookmarks** can't be renamed or deleted, and an empty folder has nothing to open. The lists, such as **All favorites**, have no `⌘K` menu.
 
+## Pick several bookmarks
+
+To act on several bookmarks at once, pick them with `⇧↑` / `⇧↓`, `⌘`-click (toggles one) or `⇧`-click (picks a range), inside a folder or in what your typing finds, across folders. This works in the bookmark search and in folder commands such as `/w`. Folders can be picked too; **Bookmarks bar**, **Other bookmarks**, **Mobile bookmarks** and the lists, such as **All favorites**, can't. The footer then shows **↵ / ⌘K Actions for N bookmarks**, or **N items** once a folder is among them: with bookmarks picked, `↵` opens the actions instead of opening a bookmark. They are:
+
+- **Open N bookmarks** opens them in new tabs, also the bookmarks in the picked folders and their subfolders, and **Open all in a new window** opens them together in a new window. Opening more than 15 asks first.
+- **Move N bookmarks to a folder…** lists every folder with the folders above it under its name (**Top level** for the folders Chrome keeps at the top, such as **Bookmarks bar**). The folder the picked bookmarks are all in is marked **Here now**. Type to filter, and `↵` moves them there; `esc` goes back to the actions. A folder can't be moved into itself or into a folder inside it: the palette says so and stays in the list.
+- **Copy N URLs** copies the addresses of the bookmarks **Open** would open, one per line.
+- **Add N to favorites**, or **Remove N from favorites** for those that already are.
+- **Delete N bookmarks** deletes them, and a picked folder with everything in it. It asks first, since it can't be undone.
+
+After moving, changing favorites or deleting, the list shows the change and nothing is picked any more; opening and copying close the palette. `esc`, typing or entering another folder clears what you picked.
+
 `⌥→` (`Alt+→`) on a bookmark that lies in another folder, in **Recents**, in search results or inside a folder, goes to the folder it is in, with the bookmark selected. **Go to folder** in its `⌘K` menu does the same.
 
 ## Step back with esc
 
 `esc` takes one step back at a time, in the same order in every command:
 
-1. Pages you picked in `/history` and tabs you picked in `/tabs` are unpicked.
+1. Pages you picked in `/history`, tabs you picked in `/tabs` and bookmarks you picked are unpicked.
 2. What you typed is cleared. A command such as `/history` stays, and so does the folder you are in.
 3. You leave the folders and lists you entered and go back to the top.
 4. The palette closes.
