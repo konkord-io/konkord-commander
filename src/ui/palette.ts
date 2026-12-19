@@ -545,7 +545,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   const list = el("ul", "bp-results");
   list.id = "bp-results";
   list.setAttribute("role", "listbox");
-  const unwatchEdges = watchScrollEdges(list, ".bp-group");
+  const unwatchEdges = watchScrollEdges(list, ".bp-group", ".bp-stack-box");
   const status = el("div", "bp-status");
   status.hidden = true;
 
@@ -934,20 +934,59 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
 
   /**
    * Adds the result rows from index `from` on to the end of the list, with
-   * a group header wherever the group changes.
+   * a group header wherever the group changes. An open stack and its pages
+   * go together in one card that ends with a line telling how many of its
+   * pages are shown.
    */
   function appendRows(from: number): void {
     let group = from > 0 ? items[from - 1]?.group : undefined;
+    let box: { stack: ResultItem; rows: HTMLElement } | null = null;
+    const closeBox = (): void => {
+      if (box) box.rows.append(stackEnd(box.stack));
+      box = null;
+    };
     for (let i = from; i < items.length; i++) {
       const item = items[i];
+      if (box && item.inStack !== box.stack.id) closeBox();
       if (item.group && item.group !== group) {
         const header = el("li", "bp-group", item.group);
         header.setAttribute("role", "presentation");
         list.append(header);
       }
       group = item.group;
-      list.append(renderRow(item, i, isOpen(item)));
+      const row = renderRow(item, i, isOpen(item));
+      if (box) {
+        box.rows.append(row);
+      } else if (item.stack && isOpen(item)) {
+        const card = el("li", "bp-stack-box");
+        card.setAttribute("role", "presentation");
+        const rows = el("ul", "bp-stack-list");
+        rows.setAttribute("role", "group");
+        rows.setAttribute("aria-label", item.title);
+        rows.append(row);
+        card.append(rows);
+        list.append(card);
+        box = { stack: item, rows };
+      } else {
+        list.append(row);
+      }
     }
+    closeBox();
+  }
+
+  /**
+   * Builds the line that closes an open stack's card: how many of its pages
+   * are shown, and the keys that fold it.
+   */
+  function stackEnd(stack: ResultItem): HTMLElement {
+    const end = el("li", "bp-stack-end");
+    end.setAttribute("role", "presentation");
+    const shown = stack.stack?.items.length ?? 0;
+    const count = stack.stack?.count ?? shown;
+    const keys = el("span", "bp-stack-end-keys");
+    keys.append(el("kbd", "bp-shortcut", "←"), " fold · ", el("kbd", "bp-shortcut", `${ALT_LABEL}←`), " fold all");
+    end.append(el("span", "", shown < count ? `Showing ${shown} of ${count}` : `${count} ${count === 1 ? "page" : "pages"}`), keys);
+    return end;
   }
 
   /**
