@@ -34,8 +34,9 @@ function linkRows(): ResultItem[] {
 
 /**
  * The built-in /about command: a card with the logo, name, version and
- * license, and rows that open the manual, the changelog, a new feedback
- * issue, the GitHub repository and the license text. Anything typed after
+ * license, and rows that open the manual (the site's docs), the
+ * changelog, GitHub Discussions for feedback, the GitHub repository and
+ * the license text. Anything typed after
  * /about is ignored, since there are only a few rows.
  */
 export const aboutProvider: Provider = {
