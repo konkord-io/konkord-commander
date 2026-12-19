@@ -1,3 +1,4 @@
+import { isSaveChord, SAVE_KEY } from "../shared/platform";
 import { el } from "../shared/dom";
 import {
   compileExcludes,
@@ -528,7 +529,7 @@ function initExcludes(settings: Settings): (next: Settings) => void {
       wait = setTimeout(() => void showChoices(), PREVIEW_DELAY_MS);
     });
     box.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+      if (isSaveChord(e)) {
         e.preventDefault();
         save();
       } else if (e.key === "Escape") {
@@ -541,7 +542,7 @@ function initExcludes(settings: Settings): (next: Settings) => void {
       options,
       customFields,
       error,
-      formActions(el("span", "opt-note", "⌘↵ hides"), [button("Cancel", closeForm), hide]),
+      formActions(el("span", "opt-note", `${SAVE_KEY} hides`), [button("Cancel", closeForm), hide]),
     );
     form = box;
     render();

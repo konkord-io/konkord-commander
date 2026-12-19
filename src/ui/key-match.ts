@@ -1,3 +1,4 @@
+import { isPrimaryMod } from "../shared/platform";
 import { parseChord } from "../shared/palette-keys";
 
 export interface ChordKey {
@@ -69,8 +70,7 @@ export function keyMatches(e: { key: string; code: string }, want: ChordKey, map
 export function chordMatches(e: KeyboardEvent, value: string, mac: boolean, map: LayoutMap = layout): boolean {
   const chord = parseChord(value);
   if (!chord) return false;
-  const mod = mac ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey;
-  if (!mod || e.altKey !== chord.alt || e.shiftKey !== chord.shift) return false;
+  if (!isPrimaryMod(e, true, mac) || e.altKey !== chord.alt || e.shiftKey !== chord.shift) return false;
   if (/\d/.test(chord.key)) return e.code === `Digit${chord.key}`;
   return keyMatches(e, { char: chord.key.toLowerCase(), code: `Key${chord.key}` }, map);
 }

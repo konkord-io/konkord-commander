@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatShortcut, isShortcut, normalizeShortcut, reservedReason, shortcutFromEvent } from "./shortcut";
+import { formatShortcut, isShortcut, normalizeShortcut, shortcutFromEvent } from "./shortcut";
 
 /**
  * Builds a key event with the given key code and modifiers.
@@ -37,14 +37,6 @@ describe("shortcut helpers", () => {
     expect(isShortcut("Shift+1")).toBe(false);
     expect(isShortcut("1")).toBe(false);
     expect(isShortcut(42)).toBe(false);
-  });
-
-  it("refuses keys the palette or Chrome needs", () => {
-    expect(reservedReason("Meta+K")).not.toBeNull();
-    expect(reservedReason("Ctrl+N")).not.toBeNull();
-    expect(reservedReason("Meta+Shift+T")).not.toBeNull();
-    expect(reservedReason("Meta+1")).toBeNull();
-    expect(reservedReason("Meta+G")).toBeNull();
   });
 
   it("formats for Mac and other systems", () => {

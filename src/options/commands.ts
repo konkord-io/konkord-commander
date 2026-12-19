@@ -1,3 +1,4 @@
+import { isSaveChord } from "../shared/platform";
 import { DEFAULT_PALETTE_KEYS, type PaletteKeys } from "../shared/palette-keys";
 import {
   BUILTIN_LABELS,
@@ -983,7 +984,7 @@ export async function initCommands(): Promise<void> {
   const form = byId<HTMLFormElement>("command-editor");
   form.addEventListener("submit", (e) => void submit(e));
   form.addEventListener("keydown", (e) => {
-    if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+    if (isSaveChord(e)) {
       e.preventDefault();
       form.requestSubmit();
     }

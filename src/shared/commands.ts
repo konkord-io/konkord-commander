@@ -1,7 +1,7 @@
-import { DEFAULT_PALETTE_KEYS, paletteKeyTaken, type PaletteKeys } from "./palette-keys";
+import { DEFAULT_PALETTE_KEYS, paletteKeyTaken, reservedReason, type PaletteKeys } from "./palette-keys";
 import { commandText, DEFAULT_COMMAND_PREFIX } from "./query";
 import { syncStore } from "./storage";
-import { isShortcut, normalizeShortcut, reservedReason } from "./shortcut";
+import { isShortcut, normalizeShortcut } from "./shortcut";
 
 const COMMAND_TYPES = ["bookmarks", "github", "custom"] as const;
 export type CommandType = (typeof COMMAND_TYPES)[number];
@@ -141,7 +141,7 @@ export function shortcutProblem(
 ): string | null {
   if (!isShortcut(shortcut)) return "A shortcut needs ⌘, ⌃ or ⌥ plus a letter or digit.";
   const reserved = reservedReason(shortcut);
-  if (reserved) return `That shortcut ${reserved}.`;
+  if (reserved) return `That shortcut is taken: ${reserved}.`;
   const palette = paletteKeyTaken(shortcut, paletteKeys);
   if (palette) return `That shortcut is the palette's ${palette} key (Settings → Keyboard).`;
   const clash = others.find((o) => o.id !== selfId && o.shortcut === shortcut);

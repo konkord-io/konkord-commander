@@ -1,5 +1,6 @@
 import { el } from "../shared/dom";
-import { boxField, isSaveChord, textField } from "./form-field";
+import { isSaveChord } from "../shared/platform";
+import { boxField, textField } from "./form-field";
 import type { StackMatch, StackRule } from "../shared/history-stacks";
 import type { StackFormSpec } from "../shared/types";
 

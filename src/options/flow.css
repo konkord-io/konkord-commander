@@ -525,7 +525,7 @@ button.opt-list-row:focus-visible {
   flex: 1;
 }
 
-.opt-key-problem {
+.opt-row.opt-key-problem {
   border-top: 0;
   padding-top: 0;
   text-align: right;

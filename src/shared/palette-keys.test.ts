@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_PALETTE_KEYS, commandChord, formatChord, normalizePaletteKeys, paletteKeyProblem, paletteKeyTaken, parseChord } from "./palette-keys";
+import { DEFAULT_PALETTE_KEYS, commandChord, formatChord, normalizePaletteKeys, paletteKeyProblem, paletteKeyTaken, parseChord, reservedReason } from "./palette-keys";
 
 describe("palette key format", () => {
   it("reads and formats chords for Mac and other systems", () => {
@@ -23,6 +23,22 @@ describe("palette key format", () => {
     expect(paletteKeyTaken("Meta+B", DEFAULT_PALETTE_KEYS)).toBe("Gear menu");
     expect(paletteKeyTaken("Ctrl+Shift+S", DEFAULT_PALETTE_KEYS)).toBe("Add to favorites");
     expect(paletteKeyTaken("Meta+J", DEFAULT_PALETTE_KEYS)).toBeNull();
+  });
+});
+
+describe("reservedReason", () => {
+  it("names what needs a key, with ⌘ and Ctrl alike", () => {
+    expect(reservedReason("Ctrl+N")).toMatch(/new window/);
+    expect(reservedReason("Meta+Shift+T")).toMatch(/reopens/);
+    expect(reservedReason("Meta+R")).toMatch(/reloads/);
+    expect(reservedReason("Meta+Shift+K")).toMatch(/opens the palette/);
+  });
+
+  it("leaves free keys and the palette's own rebindable keys to other checks", () => {
+    expect(reservedReason("Meta+1")).toBeNull();
+    expect(reservedReason("Meta+G")).toBeNull();
+    expect(reservedReason("Meta+K")).toBeNull();
+    expect(reservedReason("Alt+G")).toBeNull();
   });
 });
 

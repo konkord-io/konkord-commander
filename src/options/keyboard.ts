@@ -11,7 +11,7 @@ import {
   type PaletteKeyId,
   type PaletteKeys,
 } from "../shared/palette-keys";
-import { IS_MAC } from "../shared/platform";
+import { IS_MAC, isPrimaryMod } from "../shared/platform";
 import { commandText } from "../shared/query";
 import { loadSettings, saveSettings, watchSettings } from "../shared/settings";
 
@@ -43,8 +43,7 @@ function byId<T extends HTMLElement = HTMLElement>(id: string): T {
  * place.
  */
 function chordFromEvent(e: KeyboardEvent): string | null {
-  const mod = IS_MAC ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey;
-  if (!mod) return null;
+  if (!isPrimaryMod(e)) return null;
   const digit = /^Digit(\d)$/.exec(e.code)?.[1];
   const letter = /^[a-z]$/i.test(e.key) ? e.key.toUpperCase() : /^Key([A-Z])$/.exec(e.code)?.[1];
   const key = digit ?? letter;

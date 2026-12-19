@@ -1,5 +1,6 @@
 import { el } from "../shared/dom";
-import { isSaveChord, SAVE_KEY, textField } from "./form-field";
+import { isSaveChord, SAVE_KEY } from "../shared/platform";
+import { textField } from "./form-field";
 import type { ExcludeFormSpec } from "../shared/types";
 
 export type Hints = [string, string][];

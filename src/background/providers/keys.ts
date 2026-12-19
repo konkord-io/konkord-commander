@@ -3,9 +3,8 @@ import { rankByFields, splitTerms } from "../../shared/fuzzy";
 import { KEYS_PROVIDER_ID, shortcutGroups, type KeyRow } from "../../shared/shortcut-list";
 import type { Provider, ResultItem } from "../../shared/types";
 import { CHROME_COMMANDS } from "../chrome-commands";
-import { commandSymbol } from "../command-symbol";
+import { commandSymbol, liveSettings } from "../live-settings";
 import { IS_MAC } from "../../shared/platform";
-import { loadSettings } from "../../shared/settings";
 import { resultItem } from "./rows";
 
 const KEYS_PREFIX = BUILTIN_PREFIXES[4];
@@ -29,7 +28,7 @@ async function entries(): Promise<Entry[]> {
     symbol: commandSymbol(),
     chromeKeys: { palette: keys.get(CHROME_COMMANDS.palette), tabs: keys.get(CHROME_COMMANDS.tabs), history: keys.get(CHROME_COMMANDS.history) },
     commands: await loadCommands(),
-    paletteKeys: (await loadSettings()).paletteKeys,
+    paletteKeys: liveSettings().paletteKeys,
   });
   return groups.flatMap((g) => g.rows.map((row, i) => ({ id: `${g.view}:${i}`, group: g.title, row })));
 }

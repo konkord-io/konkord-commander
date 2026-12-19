@@ -2,7 +2,7 @@ import { BUILTIN_PREFIXES, type CommandInfo } from "../shared/commands";
 import { KEY_VIEW_TITLES, KEYS_PROVIDER_ID, type KeyView } from "../shared/shortcut-list";
 import { rankByFields, splitTerms } from "../shared/fuzzy";
 import { el } from "../shared/dom";
-import { IS_MAC, MOD_LABEL } from "../shared/platform";
+import { IS_MAC, isPrimaryMod, MOD_LABEL, SAVE_KEY } from "../shared/platform";
 import { formatShortcut, shortcutFromEvent } from "../shared/shortcut";
 import { applySettingsTo, nextRowLayout, OPEN_MODE_LABELS, resolveOpenMode, saveSettings, type Settings } from "../shared/settings";
 import type { ActionDef, InfoCard, OpenMode, ResultItem, SearchResponse } from "../shared/types";
@@ -10,7 +10,7 @@ import logoUrl from "./logo.png?inline";
 import { createBookmarkForm, type BookmarkFormHandle } from "./bookmark-form";
 import type { SettingsTab } from "../shared/settings-tabs";
 import { ACTION_ICONS, iconForAction, type ActionIcon } from "../shared/action-icons";
-import { SAVE_KEY, type PickOption, type PickRequest } from "./form-field";
+import { type PickOption, type PickRequest } from "./form-field";
 import { createExcludeForm, type ExcludeFormHandle } from "./exclude-form";
 import { createStackForm, type StackFormHandle } from "./stack-form";
 import { watchScrollEdges } from "./scroll-edges";
@@ -357,7 +357,7 @@ function renderCommandRow(cmd: CommandInfo, index: number, positions: number[], 
  */
 function modeFromEvent(e: KeyboardEvent | MouseEvent, base: OpenMode): OpenMode {
   if (e instanceof MouseEvent && e.button === 1) return "newTab";
-  return resolveOpenMode(base, { primary: IS_MAC ? e.metaKey : e.ctrlKey, shift: e.shiftKey });
+  return resolveOpenMode(base, { primary: isPrimaryMod(e, false), shift: e.shiftKey });
 }
 
 /**
@@ -1759,7 +1759,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     const row = (e.target as HTMLElement).closest<HTMLElement>(".bp-row");
     if (!row) return;
     const index = Number(row.dataset.index);
-    if (multiSelect && view.kind === "results" && (IS_MAC ? e.metaKey : e.ctrlKey) && !e.shiftKey) {
+    if (multiSelect && view.kind === "results" && isPrimaryMod(e, false) && !e.shiftKey) {
       pick(index);
       select(index);
     } else if (multiSelect && view.kind === "results" && e.shiftKey && !e.metaKey && !e.ctrlKey) {

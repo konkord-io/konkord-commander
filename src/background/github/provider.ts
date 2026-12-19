@@ -2,9 +2,8 @@ import { loadCommandTokens, type GithubCredential, type OwnerTokens } from "../.
 import { refreshMs, type CommandConfig } from "../../shared/commands";
 import { rankByFields, splitTerms } from "../../shared/fuzzy";
 import { commandText } from "../../shared/query";
-import { commandSymbol } from "../command-symbol";
+import { actionsKeyLabel, commandSymbol } from "../live-settings";
 import type { OwnerType, RepoSummary } from "../../shared/github-api";
-import { MOD_LABEL } from "../../shared/platform";
 import type { ActionDef, Provider, ResultItem } from "../../shared/types";
 import { faviconUrl } from "../../shared/favicon";
 import { repoFavoriteKey } from "../../shared/favorites";
@@ -110,7 +109,7 @@ function ownerItem(providerId: string, owner: string, type: OwnerType | null): R
     providerId,
     title: owner,
     subtitle: type === "Organization" ? "Organization" : type === "User" ? "User" : "GitHub",
-    detail: `${MOD_LABEL}K for more pages`,
+    detail: `${actionsKeyLabel()} for more pages`,
     iconUrl: faviconUrl(ownerUrl(owner)),
     group: OWNERS_GROUP,
   });

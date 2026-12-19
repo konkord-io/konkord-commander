@@ -3,7 +3,7 @@ import { CLOSE_OVERLAY, QUERY_KEY } from "../shared/messaging";
 import { readKey } from "../shared/storage";
 import { loadSettings, PALETTE_WIDTH_PX } from "../shared/settings";
 import { commandText } from "../shared/query";
-import { commandSymbol } from "./command-symbol";
+import { commandSymbol } from "./live-settings";
 import { clearRepoCache } from "./github/repos";
 import { CHROME_COMMANDS } from "./chrome-commands";
 import { startDevReload } from "./dev-reload";

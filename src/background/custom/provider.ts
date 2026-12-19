@@ -1,3 +1,4 @@
+import { actionsKeyLabel } from "../live-settings";
 import type { ActionIcon } from "../../shared/action-icons";
 import { sourceHostPattern, type CommandConfig } from "../../shared/commands";
 import { faviconUrl } from "../../shared/favicon";
@@ -238,7 +239,7 @@ export function createCustomSourceProvider(cmd: CommandConfig): Provider {
     async open(row, mode, ctx) {
       const item = row.id.startsWith(ITEM_ROW) ? await findItem(row.id.slice(ITEM_ROW.length)) : undefined;
       const url = item?.url ?? item?.actions.find((a) => a.type === "open")?.url;
-      if (!url) throw new Error("This result has nothing to open. Press ⌘K for its actions.");
+      if (!url) throw new Error(`This result has nothing to open. Press ${actionsKeyLabel()} for its actions.`);
       await openUrl(url, mode, ctx);
     },
 

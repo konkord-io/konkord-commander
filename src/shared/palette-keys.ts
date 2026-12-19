@@ -1,3 +1,5 @@
+import { formatShortcut } from "./shortcut";
+
 export const PALETTE_KEY_IDS = ["menu", "keys", "rows", "actions", "favorite"] as const;
 
 export type PaletteKeyId = (typeof PALETTE_KEY_IDS)[number];
@@ -30,6 +32,10 @@ const CHORD_RE = /^Mod\+(?:(Alt)\+)?(?:(Shift)\+)?([A-Z0-9])$/;
 
 const TAKEN: Record<string, string> = {
   "Mod+N": "Chrome opens a new window with it",
+  "Mod+P": "Chrome prints with it",
+  "Mod+R": "Chrome reloads the page with it",
+  "Mod+L": "Chrome jumps to the address bar with it",
+  "Mod+F": "Chrome finds in the page with it",
   "Mod+T": "Chrome opens a new tab with it",
   "Mod+W": "Chrome closes the tab with it",
   "Mod+Q": "Chrome quits with it",
@@ -73,10 +79,7 @@ export function chordText(chord: Chord): string {
  * order (⌥⇧⌘S) on a Mac, "Ctrl+Alt+Shift+S" elsewhere.
  */
 export function formatChord(value: string, mac: boolean): string {
-  const chord = parseChord(value);
-  if (!chord) return value;
-  if (mac) return `${chord.alt ? "⌥" : ""}${chord.shift ? "⇧" : ""}⌘${chord.key}`;
-  return ["Ctrl", chord.alt && "Alt", chord.shift && "Shift", chord.key].filter(Boolean).join("+");
+  return parseChord(value) ? formatShortcut(value.replace(/^Mod/, mac ? "Meta" : "Ctrl"), mac) : value;
 }
 
 /**
@@ -126,6 +129,17 @@ export function paletteKeyProblem(
   const command = commandShortcuts.find((c) => commandChord(c.shortcut) === text);
   if (command) return `That key already jumps to ${command.name}.`;
   return null;
+}
+
+/**
+ * Explains why no shortcut may have a key, because Chrome, macOS or the
+ * search field need it or it opens the palette ("Chrome opens a new tab
+ * with it"), or returns null when nothing needs it. ⌘ and Ctrl count as
+ * the same, since settings sync between Macs and PCs.
+ */
+export function reservedReason(shortcut: string): string | null {
+  const chord = commandChord(shortcut);
+  return chord ? (TAKEN[chord] ?? null) : null;
 }
 
 /**

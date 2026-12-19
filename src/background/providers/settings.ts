@@ -1,7 +1,7 @@
 import { BUILTIN_PREFIXES } from "../../shared/commands";
 import { rankByFields, splitTerms } from "../../shared/fuzzy";
 import { isSettingsTab, SETTINGS_TABS, tabNote } from "../../shared/settings-tabs";
-import { commandSymbol } from "../command-symbol";
+import { commandSymbol } from "../live-settings";
 import type { Provider, ResultItem } from "../../shared/types";
 import { openOptionsPage } from "../options-page";
 import { resultItem } from "./rows";

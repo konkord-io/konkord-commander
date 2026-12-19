@@ -1,6 +1,7 @@
 import { el } from "../shared/dom";
 import type { BookmarkFormSpec, BookmarkFormValue } from "../shared/types";
-import { isSaveChord, textField, type PickRequest } from "./form-field";
+import { isSaveChord } from "../shared/platform";
+import { textField, type PickRequest } from "./form-field";
 
 export interface BookmarkFormHandle {
   element: HTMLElement;

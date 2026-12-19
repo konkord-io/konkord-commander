@@ -10,24 +10,6 @@ const MODIFIER_ORDER = ["Ctrl", "Alt", "Shift", "Meta"] as const;
 const SHORTCUT_RE = /^(?:(?:Ctrl|Alt|Shift|Meta)\+)+(?:[A-Z]|[0-9])$/;
 
 /**
- * Keys the palette or Chrome already uses, written as stored shortcuts.
- * Meta stands for ⌘ on Mac; the Ctrl forms cover Windows and Linux.
- * Includes the palette's own keys (⌘K, ⌃N, ⌃P), text editing in the search
- * field, browser keys a page cannot take over (new tab, close tab, …), and
- * the extension's own default Chrome shortcuts (⌘⇧K, ⌘⇧E, ⌘⇧Y) and ⌘⇧S,
- * which marks a favorite in the palette.
- */
-const RESERVED_KEYS = ["K", "A", "C", "V", "X", "Z", "T", "W", "N", "Q", "R", "L", "F"];
-const RESERVED_SHIFT_KEYS = ["Z", "T", "W", "N", "K", "E", "Y", "S"];
-const RESERVED = new Set([
-  "Ctrl+P",
-  ...["Meta", "Ctrl"].flatMap((mod) => [
-    ...RESERVED_KEYS.map((k) => `${mod}+${k}`),
-    ...RESERVED_SHIFT_KEYS.map((k) => normalizeShortcut(`${mod}+Shift+${k}`)),
-  ]),
-]);
-
-/**
  * Puts a shortcut's modifiers in a fixed order (Ctrl, Alt, Shift, Meta) so
  * the same keys always give the same text, whatever order they were typed.
  */
@@ -58,14 +40,6 @@ export function shortcutFromEvent(e: KeyLike): string | null {
   if (!e.metaKey && !e.ctrlKey && !e.altKey) return null;
   const mods = [e.ctrlKey && "Ctrl", e.altKey && "Alt", e.shiftKey && "Shift", e.metaKey && "Meta"].filter(Boolean);
   return [...mods, m[1] ?? m[2]].join("+");
-}
-
-/**
- * Explains why a shortcut cannot be used because the palette or Chrome
- * already needs it, or returns null when it is free.
- */
-export function reservedReason(shortcut: string): string | null {
-  return RESERVED.has(normalizeShortcut(shortcut)) ? "is already used by the palette or by Chrome" : null;
 }
 
 /**

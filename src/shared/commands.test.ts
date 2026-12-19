@@ -87,6 +87,13 @@ describe("normalizeCommands", () => {
     expect(validateCommand({ ...gh("1", "gha"), shortcut: "Meta+B" }, [], "/", { menu: "Mod+J", keys: "Mod+I", rows: "Mod+U", actions: "Mod+K", favorite: "Mod+Shift+S" })).toBeNull();
   });
 
+  it("frees ⌘K for a command once Actions has another key", () => {
+    const keys = { menu: "Mod+B", keys: "Mod+I", rows: "Mod+U", actions: "Mod+J", favorite: "Mod+Shift+S" };
+    expect(validateCommand({ ...gh("1", "gha"), shortcut: "Meta+K" }, [], "/", keys)).toBeNull();
+    expect(validateCommand({ ...gh("1", "gha"), shortcut: "Meta+J" }, [], "/", keys)).toMatch(/Actions key/);
+    expect(validateCommand({ ...gh("1", "gha"), shortcut: "Meta+T" }, [], "/", keys)).toMatch(/taken: Chrome opens a new tab/);
+  });
+
   it("keeps both commands when they share a shortcut, giving it to the first", () => {
     const cmds = normalizeCommands([{ ...gh("1", "gha"), shortcut: "Meta+1" }, { ...gh("2", "ghl"), shortcut: "Meta+1" }]);
     expect(cmds.map((c) => [c.prefix, c.shortcut])).toEqual([

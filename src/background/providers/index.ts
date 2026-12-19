@@ -1,6 +1,6 @@
 import { BUILTIN_LABELS, BUILTIN_PREFIXES, loadCommands, watchCommands, type CommandConfig, type CommandInfo } from "../../shared/commands";
 import { commandText, parseQuery, type ParsedQuery } from "../../shared/query";
-import { commandSymbol, followCommandSymbol } from "../command-symbol";
+import { commandSymbol, followSettings } from "../live-settings";
 import type { Provider } from "../../shared/types";
 import { createGithubProvider } from "../github/provider";
 import { createCustomSourceProvider } from "../custom/provider";
@@ -70,10 +70,10 @@ function apply(commands: CommandConfig[]): void {
   commandInfos = commands.map(({ id, prefix, label, type, shortcut }) => ({ id, prefix, label, type, shortcut }));
 }
 
-const symbolReady = followCommandSymbol();
-let ready: Promise<void> = Promise.all([loadCommands().then(apply), symbolReady]).then(() => undefined);
+const settingsReady = followSettings();
+let ready: Promise<void> = Promise.all([loadCommands().then(apply), settingsReady]).then(() => undefined);
 watchCommands((commands) => {
-  ready = symbolReady.then(() => apply(commands));
+  ready = settingsReady.then(() => apply(commands));
 });
 
 /**
