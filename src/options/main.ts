@@ -17,6 +17,7 @@ import { initCommands } from "./commands";
 import { initKeyboard } from "./keyboard";
 import { addPageHeads, initTabs } from "./tabs";
 import { initSettingsSearch } from "./settings-search";
+import { initSteppers, syncSteppers } from "./stepper";
 import { initBackup } from "./backup";
 import { initHistory } from "./history";
 import { fillPageIcons } from "./icons";
@@ -73,13 +74,7 @@ function syncControls(settings: Settings): void {
   for (const input of document.querySelectorAll<HTMLInputElement>("input[type=checkbox][data-setting]")) {
     input.checked = Boolean(settings[input.dataset.setting as keyof Settings]);
   }
-  for (const input of document.querySelectorAll<HTMLInputElement>("input[type=range][data-setting]")) {
-    if (document.activeElement !== input) input.value = String(settings[input.dataset.setting as keyof Settings]);
-  }
-  for (const input of document.querySelectorAll<HTMLInputElement>("input[type=range][data-setting]")) {
-    const shown = document.getElementById(`${input.id}-value`);
-    if (shown) shown.textContent = `${settings[input.dataset.setting as keyof Settings]}%`;
-  }
+  syncSteppers(settings);
   for (const node of document.querySelectorAll(".cmd-sym")) node.textContent = settings.commandPrefix;
   addPageHeads(settings.commandPrefix);
   const reset = document.getElementById("reset-appearance");
@@ -94,8 +89,8 @@ function syncControls(settings: Settings): void {
 }
 
 /**
- * Writes the installed version under the sidebar, read from the
- * extension's manifest so it always matches what Chrome runs.
+ * Writes the installed version under the name at the top of the sidebar,
+ * read from the extension's manifest so it always matches what Chrome runs.
  */
 function showVersion(): void {
   const node = document.getElementById("settings-version");
@@ -123,14 +118,7 @@ function wireControls(): void {
       void saveSettings(appearanceDefaults());
     }
   });
-  for (const input of document.querySelectorAll<HTMLInputElement>("input[type=range][data-setting]")) {
-    const key = input.dataset.setting as keyof Settings;
-    input.addEventListener("input", () => {
-      const shown = document.getElementById(`${input.id}-value`);
-      if (shown) shown.textContent = `${input.value}%`;
-    });
-    input.addEventListener("change", () => void saveSettings({ [key]: Number(input.value) } as Partial<Settings>));
-  }
+  initSteppers();
 }
 
 /**

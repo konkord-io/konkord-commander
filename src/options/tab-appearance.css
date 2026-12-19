@@ -6,20 +6,45 @@
   background: #f7f5f2 url("/preview-page.svg") top left / cover no-repeat;
 }
 
-.opt-range {
+.opt-stepper {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  flex: none;
+  border-radius: 8px;
+  background: var(--opt-seg-bg);
+  box-shadow: inset 0 0 0 0.5px var(--opt-divider);
 }
 
-.opt-range input {
-  width: 180px;
-  accent-color: var(--opt-accent);
+.opt-stepper:focus-visible {
+  outline: 2px solid var(--opt-focus);
+  outline-offset: 2px;
 }
 
-.opt-range output {
-  min-width: 3ch;
+.opt-stepper button {
+  width: 30px;
+  height: 28px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--opt-text);
+  font: inherit;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.opt-stepper button:hover:not(:disabled) {
+  background: var(--opt-seg-bg);
+}
+
+.opt-stepper button:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.opt-stepper-value {
+  min-width: 5ch;
+  text-align: center;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
-  color: var(--opt-text-2);
-  text-align: right;
 }

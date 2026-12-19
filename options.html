@@ -11,7 +11,10 @@
         <aside class="opt-sidebar">
           <header class="opt-header">
             <img class="opt-logo" src="icons/icon-128.png" alt="" />
-            <h1>Konkord Commander</h1>
+            <div>
+              <h1>Konkord Commander</h1>
+              <p class="opt-version" id="settings-version"></p>
+            </div>
           </header>
           <label class="opt-search">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
@@ -42,8 +45,6 @@
             </button>
           </nav>
         </aside>
-        <p class="opt-sub">Settings sync with your Chrome profile.</p>
-        <p class="opt-sub opt-version" id="settings-version"></p>
       </div>
 
       <div class="opt-content" id="settings-content">
@@ -116,32 +117,35 @@
             </label>
             <div class="opt-row">
               <span class="opt-text">
-                <label class="opt-label" for="dim-page">Dim page</label>
+                <span class="opt-label" id="dim-page-l">Dim page</span>
                 <span class="opt-note">How dark the page behind the palette gets. Light mode dims a little less.</span>
               </span>
-              <span class="opt-range">
-                <input type="range" id="dim-page" min="0" max="90" step="5" data-setting="dimPage" />
-                <output id="dim-page-value" for="dim-page"></output>
+              <span class="opt-stepper" id="dim-page" role="spinbutton" tabindex="0" aria-labelledby="dim-page-l" data-setting="dimPage" data-min="0" data-max="90" data-step="5">
+                <button type="button" tabindex="-1" aria-label="Less dimming">−</button>
+                <span class="opt-stepper-value"></span>
+                <button type="button" tabindex="-1" aria-label="More dimming">+</button>
               </span>
             </div>
             <div class="opt-row">
               <span class="opt-text">
-                <label class="opt-label" for="glow">Glow</label>
+                <span class="opt-label" id="glow-l">Glow</span>
                 <span class="opt-note">A soft light in your accent colour behind the palette and on this page. 0% is none.</span>
               </span>
-              <span class="opt-range">
-                <input type="range" id="glow" min="0" max="100" step="5" data-setting="glow" />
-                <output id="glow-value" for="glow"></output>
+              <span class="opt-stepper" id="glow" role="spinbutton" tabindex="0" aria-labelledby="glow-l" data-setting="glow" data-min="0" data-max="100" data-step="5">
+                <button type="button" tabindex="-1" aria-label="Less glow">−</button>
+                <span class="opt-stepper-value"></span>
+                <button type="button" tabindex="-1" aria-label="More glow">+</button>
               </span>
             </div>
             <div class="opt-row">
               <span class="opt-text">
-                <label class="opt-label" for="transparency">Transparency</label>
+                <span class="opt-label" id="transparency-l">Transparency</span>
                 <span class="opt-note">How much of the page shows through the palette. 0% is solid.</span>
               </span>
-              <span class="opt-range">
-                <input type="range" id="transparency" min="0" max="60" step="5" data-setting="transparency" />
-                <output id="transparency-value" for="transparency"></output>
+              <span class="opt-stepper" id="transparency" role="spinbutton" tabindex="0" aria-labelledby="transparency-l" data-setting="transparency" data-min="0" data-max="60" data-step="5">
+                <button type="button" tabindex="-1" aria-label="Less transparent">−</button>
+                <span class="opt-stepper-value"></span>
+                <button type="button" tabindex="-1" aria-label="More transparent">+</button>
               </span>
             </div>
           </details>

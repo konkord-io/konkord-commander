@@ -6,7 +6,7 @@ title: Settings
 
 Open the settings from the gear menu at the bottom right of the palette (or `⌘B`, `Ctrl+B`), then **Settings**, with `/settings` to jump straight to a page, or by right-clicking the toolbar icon and choosing **Options**. They sync with your Chrome profile and apply immediately, even to an open palette.
 
-The sidebar on the left lists the pages: **General** holds Appearance, Commands, Keyboard and Export/Import, and **Sources** holds History. `↑` / `↓` move between them. Type in **Search settings** at the top of the sidebar to find a setting on any page: only the matching settings show, under the name of their page, and folded sections open when a match is inside. `esc` or choosing a page ends the search. The installed version is shown under the sidebar.
+The sidebar on the left lists the pages: **General** holds Appearance, Commands, Keyboard and Export/Import, and **Sources** holds History. `↑` / `↓` move between them. Type in **Search settings** at the top of the sidebar to find a setting on any page: only the matching settings show, under the name of their page, and folded sections open when a match is inside. `esc` or choosing a page ends the search. The installed version is shown under the name at the top of the sidebar.
 
 ## Appearance
 
