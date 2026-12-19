@@ -111,7 +111,7 @@ export function createViewMenu(host: ViewMenuHost): ViewMenu {
     for (const [value, label] of WIDTHS) {
       const option = el("button", value === host.width() ? "bp-menu-seg-on" : "", label);
       option.type = "button";
-      option.dataset.width = value;
+      option.dataset.menuWidth = value;
       seg.append(option);
     }
     return seg;
@@ -196,7 +196,7 @@ export function createViewMenu(host: ViewMenuHost): ViewMenu {
   });
   element.addEventListener("click", (e) => {
     const target = e.target as HTMLElement;
-    const width = target.closest<HTMLElement>("[data-width]")?.dataset.width as PaletteWidth | undefined;
+    const width = target.closest<HTMLElement>("[data-menu-width]")?.dataset.menuWidth as PaletteWidth | undefined;
     if (width) {
       host.setWidth(width);
       render();
