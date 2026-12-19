@@ -4,8 +4,10 @@ import { join, resolve } from "node:path";
 
 const root = resolve(import.meta.dirname, "..");
 const source = join(root, "branding", "logo.png");
+const toolbarSource = join(root, "branding", "logo-toolbar.png");
 const outDir = join(root, "public", "icons");
-const EDGE_TO_EDGE = [16, 32, 48];
+const TOOLBAR = [16, 32];
+const EDGE_TO_EDGE = [...TOOLBAR, 48];
 const STORE_SIZE = 128;
 const STORE_ARTWORK = 96;
 const ABOUT_LOGO = 96;
@@ -30,11 +32,14 @@ function magick(args) {
 }
 
 /**
- * Writes a toolbar-size icon: the logo trimmed of its transparent margin
- * and scaled to fill the whole square, so it stays legible when small.
+ * Writes an icon of the given size: the logo trimmed of its transparent
+ * margin and scaled to fill the whole square, so it stays legible when
+ * small. The toolbar sizes use the logo with a light rim, so the dark tile
+ * still shows as a square on a dark Chrome toolbar.
  */
 function edgeToEdge(size) {
-  magick([source, "-trim", "+repage", "-filter", "Lanczos", "-resize", `${size}x${size}`, "-strip", join(outDir, `icon-${size}.png`)]);
+  const from = TOOLBAR.includes(size) ? toolbarSource : source;
+  magick([from, "-trim", "+repage", "-filter", "Lanczos", "-resize", `${size}x${size}`, "-strip", join(outDir, `icon-${size}.png`)]);
 }
 
 /**
