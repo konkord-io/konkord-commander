@@ -14,7 +14,7 @@ These are always there and are not listed in Settings.
 
 ### /tabs
 
-`⌘⇧E` (`Ctrl+Shift+E`) lists open tabs grouped by window, this window first, in the order of the tab bar. Tabs in a Chrome tab group are listed together under the group's name, with a folder in the group's colour; `↵` on the group folds or opens it. Typing searches all tabs by title and URL, keeping matches from one group together. `↵` switches to the tab and brings its window forward. `⌘K` closes the tab, closes the other unpinned tabs in its window, copies its URL, bookmarks it, or moves it to this window.
+`⌘⇧E` (`Ctrl+Shift+E`) lists open tabs grouped by window, this window first, in the order of the tab bar. Tabs in a Chrome tab group are listed together under the group's name, with a folder in the group's colour; `↵` on the group folds or opens it. Typing searches all tabs by title and URL, keeping matches from one group together. Before you type, tabs that show a [favorite](favorites.md) page are listed under **Favorites** on top, and in their window as well. `↵` switches to the tab and brings its window forward. `⌘K` closes the tab, closes the other unpinned tabs in its window, copies its URL, bookmarks it, or moves it to this window.
 
 ![Open tabs grouped by window](/img/screens/tabs.png)
 

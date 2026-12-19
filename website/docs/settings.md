@@ -37,10 +37,10 @@ Hidden text is still searched. Press `⌘U` (`Ctrl+U`) in the palette to cycle b
 
 ## Palette
 
-The **Palette** page sets what the palette shows before you type, in every search that has these groups: the bookmark search, bookmark folder commands, `/tabs` and GitHub commands.
+The **Palette** page sets what the palette shows before you type, in every search that has these groups: **Favorites** in the bookmark search, bookmark folder commands, `/tabs`, GitHub commands and [custom sources](custom-sources.md); **Recents** in the bookmark search, bookmark folder commands and GitHub commands.
 
 - **Favorites:** how many of your [favorites](favorites.md) show, in your order: Off, 3, 5 (the default), 10 or All. The rest are behind an **All favorites** row at the end of the group. With Off, the group is left out and a **Favorites** row under **Lists** opens them all.
-- **Recents:** how many of the bookmarks or repos you opened through Konkord Commander show, newest first: Off, 3, 5 (the default), 10 or All. The rest are behind **All recents**; with Off, a **Recents** row under **Lists** opens them all. `/tabs` has no Recents.
+- **Recents:** how many of the bookmarks or repos you opened through Konkord Commander show, newest first: Off, 3, 5 (the default), 10 or All. The rest are behind **All recents**; with Off, a **Recents** row under **Lists** opens them all. `/tabs` and custom sources have no Recents.
 
 The note under each says what the current choice does. **All favorites**, **All recents** and the rows under **Lists** are entered like a folder; in **All favorites**, `⌥↑` and `⌥↓` (`Alt+↑` and `Alt+↓`) change the order.
 

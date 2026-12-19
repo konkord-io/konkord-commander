@@ -77,16 +77,22 @@ Called for every change of what is typed, also with an empty `q` when nothing is
 
 | Field | Required | Meaning |
 | --- | --- | --- |
-| `items[].id` | yes | Unique within the answer; sent back with call actions. |
+| `items[].id` | yes | Unique within the answer; sent back with call actions. A starred result is remembered by its `id`, so keep it the same for the same thing. |
 | `items[].title` | yes | The result's main line. |
 | `items[].subtitle` | no | The line under the title. |
 | `items[].detail` | no | Short text on the right, such as a status. |
 | `items[].group` | no | Group header. Results show in the order sent, with a header wherever the group changes, so send each group's results together. |
-| `items[].url` | no | What ↵ opens. The site's icon is shown with the result, and the page can be starred as a favorite. Without it, ↵ uses the result's first `open` action; a result with neither shows no open keys in the footer, only `⌘K` for its actions. |
+| `items[].url` | no | What ↵ opens. The site's icon is shown with the result. Without it, ↵ uses the result's first `open` action; a result with neither shows no open keys in the footer, only `⌘K` for its actions. |
 | `items[].actions` | no | What ⌘K offers for the result. |
 | `message` | no | Shown when there are no items. |
 
 Konkord Commander shows results in the order sent and does not rank them, so the source does the searching. All text is shown as plain text.
+
+## Favorites
+
+Any result can be starred with **Add to favorites** in `⌘K` or `⌘⇧S` (`Ctrl+Shift+S`), and unstarred the same way. Before you type, the command shows its starred results under **Favorites**, above the source's own answer, as many as set in [Settings → Palette](settings.md#palette), with **All favorites** for the rest. While you type, the starred results among those the source sends come first. See [Favorites](favorites.md).
+
+The source does not need to do anything for this. A favorite is kept with its `title`, `subtitle` and what `↵` opens, so it still shows, and opens, when the source does not send it. Its own `⌘K` actions need the source to have sent it recently; otherwise `⌘K` offers only **Remove from favorites**. A custom source has no **Recents** group.
 
 ## Actions
 

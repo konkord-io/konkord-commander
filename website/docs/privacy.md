@@ -9,7 +9,7 @@ Konkord Commander has no account, no server of its own and no analytics. Nothing
 ## What it handles
 
 - **Bookmarks, tabs and history** are read only in your browser, to search and open them.
-- **Settings, `/` commands and favorites** (page URLs and repo names) sync with your own Chrome profile.
+- **Settings, `/` commands and favorites** (page URLs, repo names, and the title, subtitle and address of results you starred in a custom source) sync with your own Chrome profile.
 - **GitHub tokens** stay on this computer and are sent only to GitHub's API.
 - **Custom source commands** send what you type in them, with the token you gave, only to the server you configured.
 - **Exported settings files** include tokens only if you choose to.
