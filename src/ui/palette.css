@@ -126,7 +126,16 @@
 }
 
 .bp-preview .bp-panel {
-  width: 100%;
+  width: calc(100% * var(--bp-preview-w, 0.79));
+  margin-inline: auto;
+}
+
+.bp-preview[data-width="small"] {
+  --bp-preview-w: 0.65;
+}
+
+.bp-preview[data-width="wide"] {
+  --bp-preview-w: 1;
 }
 
 .bp-window {

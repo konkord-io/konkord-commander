@@ -15,18 +15,18 @@ import { initBackup } from "./backup";
 import { initHistory } from "./history";
 import { fillPageIcons } from "./icons";
 
-const SAMPLES: [string, string, string, number[], number[]][] = [
-  ["GitHub – konkord-io/konkord-commander", "github.com/konkord-io/konkord-commander", "Bookmarks bar / Work", [0, 3], []],
-  ["Grafana Dashboards", "grafana.example.com/dashboards", "Bookmarks bar / Work", [], []],
-  ["Hacker News", "news.ycombinator.com", "Bookmarks bar", [], []],
+const SAMPLES: [string, string, string, number[], number[], string][] = [
+  ["GitHub – konkord-io/konkord-commander", "github.com/konkord-io/konkord-commander", "Bookmarks bar / Work", [0, 3], [], "Work"],
+  ["Grafana Dashboards", "grafana.example.com/dashboards", "Bookmarks bar / Work", [], [], "Work"],
+  ["Hacker News", "news.ycombinator.com", "Bookmarks bar", [], [], "Reading"],
 ];
 
 /**
  * Builds the fixed sample rows shown in the preview palette, with favicons
- * served by Chrome.
+ * served by Chrome, in two groups so the Group headers setting shows.
  */
 function sampleItems(): ResultItem[] {
-  return SAMPLES.map(([title, subtitle, detail, titleMatches, subtitleMatches], i) => ({
+  return SAMPLES.map(([title, subtitle, detail, titleMatches, subtitleMatches, group], i) => ({
     id: `sample-${i}`,
     providerId: "preview",
     title,
@@ -36,6 +36,7 @@ function sampleItems(): ResultItem[] {
     titleMatches,
     subtitleMatches,
     detailMatches: [],
+    group,
   }));
 }
 
