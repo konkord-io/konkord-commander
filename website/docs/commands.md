@@ -18,6 +18,8 @@ These are always there and are not listed in Settings.
 
 `⌘K` on a tab group's row has the group's own actions: **Switch to the group**, **Move group to a new window**, **Rename group…**, **Ungroup** and **Close group**, which says how many tabs it closes and asks first. They act on every tab in the group, also while a search shows only some of them. Afterwards the list shows the change: an ungrouped group becomes plain tabs, and a closed group is gone.
 
+To act on several tabs at once, pick them with `⇧↑` / `⇧↓`, `⌘`-click (toggles one) or `⇧`-click (picks a range), like pages in [`/history`](#history); picking a tab group's row picks all its tabs that are listed. The footer then shows **↵ / ⌘K Actions for N tabs**: with tabs picked, `↵` opens the actions instead of switching. They are **Move N tabs to this window** (shown when some of them are in another window, and moving only those), **Move N tabs to a new window** (which brings that window forward), **Group N tabs…** (asks for the group's name; leave it empty for a group without one; tabs from several windows are grouped in this window), **Copy N URLs** (one per line), **Add N to favorites** (or **Remove N from favorites** for those that already are) and **Close N tabs**, which asks first. After moving tabs to this window, grouping, changing favorites or closing, the list shows the change and nothing is picked any more; moving them to a new window and copying close the palette. `esc` or typing clears what you picked.
+
 ![Open tabs grouped by window](/img/screens/tabs.png)
 
 ### /history

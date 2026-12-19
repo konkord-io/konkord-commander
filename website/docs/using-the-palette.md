@@ -46,7 +46,7 @@ The **Favorites** and **Recents** lists (the **All favorites** and **All recents
 
 `esc` takes one step back at a time, in the same order in every command:
 
-1. Pages you picked in `/history` are unpicked.
+1. Pages you picked in `/history` and tabs you picked in `/tabs` are unpicked.
 2. What you typed is cleared. A command such as `/history` stays, and so does the folder you are in.
 3. You leave the folders and lists you entered and go back to the top.
 4. The palette closes.

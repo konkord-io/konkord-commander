@@ -28,7 +28,7 @@ Change these at `chrome://extensions/shortcuts`. They take priority over a page'
 | `⇧↵` | Open in a new window |
 | `⌘↵` (`Ctrl+↵`) | Save a form (bookmark, stack, hide pages); `↵` in a form moves to the next field |
 | `PgUp` / `PgDn` (`fn↑` / `fn↓` on a Mac) | Move a page up or down the list; in a long list, more rows load as you reach the end |
-| `⇧↑` / `⇧↓`, `⌘`-click, `⇧`-click in `/history` | Pick several pages; `⌘K` then acts on all of them |
+| `⇧↑` / `⇧↓`, `⌘`-click, `⇧`-click in `/history` and `/tabs` | Pick several pages or tabs; `⌘K` then acts on all of them, and in `/tabs` `↵` does too |
 | `↵` / `→` on a folder, a GitHub org or user, or a list such as **All favorites** | Enter it; `→` with the cursor at the end of the search text |
 | `⌘↵` on a GitHub org or user | Open it on GitHub; `↵` / `→` shows its repos instead |
 | `⌥→` on a bookmark | Go to the folder it is in, with the bookmark selected |
@@ -44,4 +44,4 @@ Change these at `chrome://extensions/shortcuts`. They take priority over a page'
 | `⌘I` | Show every shortcut (`/keys`) (*changeable*) |
 | `/` | List your commands; `tab` or `↵` picks one |
 | Your command shortcuts, such as `⌘1` | Jump to that command |
-| `esc` | Step back: unpick the picked pages, clear what you typed, leave the folders and lists (straight to the top), then close. From actions, a form or `/keys`, go back to where you came from. See [Step back with esc](using-the-palette.md#step-back-with-esc) |
+| `esc` | Step back: unpick the picked pages or tabs, clear what you typed, leave the folders and lists (straight to the top), then close. From actions, a form or `/keys`, go back to where you came from. See [Step back with esc](using-the-palette.md#step-back-with-esc) |

@@ -146,7 +146,7 @@ export interface Provider {
   topLabel?: string;
   favoritesInPlace?: boolean;
   bulkActions?(items: ResultItem[], ctx: OpenContext): Promise<ActionDef[]>;
-  runBulkAction?(items: ResultItem[], actionId: string, ctx: OpenContext): Promise<string | void>;
+  runBulkAction?(items: ResultItem[], actionId: string, value: string | undefined, ctx: OpenContext): Promise<string | void>;
 }
 
 export interface SearchResponse {
@@ -159,6 +159,7 @@ export interface SearchResponse {
   message?: string;
   card?: InfoCard;
   multiSelect?: boolean;
+  pickNoun?: string;
   more?: boolean;
   folder?: FolderCrumb[];
   topLabel?: string;

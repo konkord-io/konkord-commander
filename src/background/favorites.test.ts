@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { canBeFavorite, nextOrder, normalizeFavorites, repoFavoriteKey, savedInfo, sourceFavoriteKey, sourceItemOfFavoriteKey, swapFavorites, urlFavoriteKey } from "../shared/favorites";
 import type { Provider, ResultItem } from "../shared/types";
-import { markNoActions } from "./favorites";
+import { BULK_ADD_ID, BULK_REMOVE_ID, favoriteBulkActions, markNoActions } from "./favorites";
 
 /**
  * Builds a minimal result row for a page URL, optionally under a header.
@@ -50,6 +50,23 @@ describe("markNoActions", () => {
   it("leaves rows of a source with actions alone", () => {
     const items = [row("a", undefined, { favoriteKey: undefined })];
     expect(markNoActions({ ...plain, actions: async () => [] }, items)).toBe(items);
+  });
+});
+
+describe("favoriteBulkActions", () => {
+  it("counts each page once, adding those not saved and removing those that are", () => {
+    const items = [row("a"), row("a"), row("b"), row("c"), row("d", undefined, { favoriteKey: undefined })];
+    const saved = new Set([urlFavoriteKey("https://c.test/")]);
+    const actions = favoriteBulkActions(items, saved);
+    expect(actions.map((a) => [a.id, a.label])).toEqual([
+      [BULK_ADD_ID, "Add 2 pages to favorites"],
+      [BULK_REMOVE_ID, "Remove 1 page from favorites"],
+    ]);
+  });
+
+  it("says just the number without a noun, and leaves out what has nothing to count", () => {
+    expect(favoriteBulkActions([row("a"), row("b")], new Set(), null).map((a) => a.label)).toEqual(["Add 2 to favorites"]);
+    expect(favoriteBulkActions([row("a", undefined, { favoriteKey: undefined })], new Set())).toEqual([]);
   });
 });
 

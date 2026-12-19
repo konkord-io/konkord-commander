@@ -169,7 +169,7 @@ async function handleMessage(
   }
   if (msg.type === "runAction" && msg.item.bulk) {
     const provider = await getProvider(msg.item.providerId);
-    return { ok: true, message: await runBulkActionFor(provider, msg.item.bulk, msg.actionId, ctx) };
+    return { ok: true, message: await runBulkActionFor(provider, msg.item.bulk, msg.actionId, msg.value, ctx) };
   }
   if (msg.type === "runAction" && msg.actionId === FAVORITE_ACTION_ID) {
     return { ok: true, message: await toggleFavorite(msg.item) };
@@ -206,7 +206,7 @@ async function handleMessage(
       emptyText: provider.emptyText,
       enterLabel: provider.enterLabel,
       card: provider.card,
-      ...(provider.runBulkAction ? { multiSelect: true } : {}),
+      ...(provider.runBulkAction ? { multiSelect: true, ...(provider.listNoun ? { pickNoun: provider.listNoun } : {}) } : {}),
       ...(more ? { more: true } : {}),
       ...(folder?.length ? { folder } : {}),
       ...(provider.topLabel ? { topLabel: provider.topLabel } : {}),

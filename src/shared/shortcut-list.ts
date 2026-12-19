@@ -66,6 +66,7 @@ export function shortcutGroups(input: ShortcutListInput): KeyGroup[] {
   const { mac, symbol } = input;
   const k = (mods: Modifier[], key: string): string => combo(mods, key, mac);
   const own = (id: PaletteKeyId): string => formatChord(input.paletteKeys[id], mac);
+  const picksIn = `In ${commandText(symbol, "history")} and ${commandText(symbol, "tabs")}`;
   const groups: Record<KeyView, KeyRow[]> = {
     stacks: [
       { label: "Open the selected stack", keys: ["→", "↵"], note: "→ with the cursor at the end of the search text" },
@@ -73,9 +74,9 @@ export function shortcutGroups(input: ShortcutListInput): KeyGroup[] {
       { label: "Open every stack", keys: [k(["alt"], "→")] },
       { label: "Fold every stack", keys: [k(["alt"], "←")] },
       { label: "Actions for the selected stack or tab group", keys: [own("actions")], note: "Open all, copy, rename, ungroup, close, remove and more" },
-      { label: "Pick more pages", keys: [k(["shift"], "↑"), k(["shift"], "↓")], note: `In ${commandText(symbol, "history")}` },
-      { label: "Actions for the picked pages", keys: [own("actions")], note: `In ${commandText(symbol, "history")}` },
-      { label: "Clear the picked pages", keys: ["esc"], note: `In ${commandText(symbol, "history")}` },
+      { label: "Pick more pages", keys: [k(["shift"], "↑"), k(["shift"], "↓")], note: picksIn },
+      { label: "Actions for the picked pages", keys: [own("actions")], note: `${picksIn}; in ${commandText(symbol, "tabs")} ↵ too` },
+      { label: "Clear the picked pages", keys: ["esc"], note: picksIn },
     ],
     results: [
       { label: "Move", keys: ["↑", "↓"] },

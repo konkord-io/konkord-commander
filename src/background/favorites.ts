@@ -159,40 +159,68 @@ export async function moveFavorite(item: ResultItem, otherKey: string | undefine
   await swapFavoriteOrder(item.favoriteKey, otherKey);
 }
 
-const BULK_ADD_ID = "bulk:favorite";
-const BULK_REMOVE_ID = "bulk:unfavorite";
+export const BULK_ADD_ID = "bulk:favorite";
+export const BULK_REMOVE_ID = "bulk:unfavorite";
+
+/**
+ * Builds Add to favorites and Remove from favorites for several picked
+ * results, from the keys of the favorites saved now: Add counts the pages
+ * that are not favorites yet and Remove those that are, each page once
+ * (two tabs of one page count as one). noun names what is counted, such
+ * as "page" in "Add 3 pages to favorites"; null leaves it at the number,
+ * as in "Add 3 to favorites". An action with nothing to count is left out.
+ */
+export function favoriteBulkActions(items: ResultItem[], saved: Set<string>, noun: string | null = "page"): ActionDef[] {
+  const keys = new Set(items.map((i) => i.favoriteKey).filter((k): k is string => !!k));
+  const on = [...keys].filter((k) => saved.has(k)).length;
+  const off = keys.size - on;
+  const count = (n: number): string => (noun ? quantity(n, noun) : String(n));
+  const actions: ActionDef[] = [];
+  if (off > 0) actions.push({ id: BULK_ADD_ID, label: `Add ${count(off)} to favorites`, kind: "run", busyLabel: "Adding…", icon: "star" });
+  if (on > 0) actions.push({ id: BULK_REMOVE_ID, label: `Remove ${count(on)} from favorites`, kind: "run", busyLabel: "Removing…", icon: "starOff" });
+  return actions;
+}
+
+/**
+ * Reads the saved favorites and builds the favorites actions for several
+ * picked results (see favoriteBulkActions), for a provider that places
+ * them in its own bulk menu.
+ */
+export async function loadFavoriteBulkActions(items: ResultItem[], noun: string | null = "page"): Promise<ActionDef[]> {
+  return favoriteBulkActions(items, new Set((await loadFavorites()).map((f) => f.key)), noun);
+}
 
 /**
  * Lists the ⌘K actions for several picked results: the provider's own bulk
  * actions first (such as Remove from history, which asks to confirm), then
  * Add to favorites for those that are not favorites yet and Remove from
- * favorites for those that are.
+ * favorites for those that are. A provider whose own list already holds
+ * the favorites actions, in the place it wants them (such as /tabs), gets
+ * no second copy.
  */
 export async function bulkActionsFor(provider: Provider | undefined, items: ResultItem[], ctx: OpenContext): Promise<ActionDef[]> {
-  const keys = new Set((await loadFavorites()).map((f) => f.key));
-  const can = items.filter((i) => i.favoriteKey);
-  const on = can.filter((i) => keys.has(i.favoriteKey ?? "")).length;
-  const actions: ActionDef[] = [];
-  if (can.length > on) actions.push({ id: BULK_ADD_ID, label: `Add ${quantity(can.length - on, "page")} to favorites`, kind: "run", busyLabel: "Adding…", icon: "star" });
-  if (on > 0) actions.push({ id: BULK_REMOVE_ID, label: `Remove ${quantity(on, "page")} from favorites`, kind: "run", busyLabel: "Removing…", icon: "starOff" });
-  return [...((await provider?.bulkActions?.(items, ctx)) ?? []), ...actions];
+  const own = (await provider?.bulkActions?.(items, ctx)) ?? [];
+  if (own.some((a) => a.id === BULK_ADD_ID || a.id === BULK_REMOVE_ID)) return own;
+  return [...own, ...(await loadFavoriteBulkActions(items))];
 }
 
 /**
  * Runs a ⌘K action on several picked results: marks or unmarks them as
  * favorites in one go (with what each result names to save with it), or
- * hands the action to the provider. Returns the confirmation to show.
+ * hands the action to the provider, with the text typed for it when it
+ * asked for some (such as a name for a new tab group). Returns the
+ * confirmation to show.
  */
-export async function runBulkActionFor(provider: Provider | undefined, items: ResultItem[], actionId: string, ctx: OpenContext): Promise<string> {
+export async function runBulkActionFor(provider: Provider | undefined, items: ResultItem[], actionId: string, value: string | undefined, ctx: OpenContext): Promise<string> {
   if (actionId === BULK_ADD_ID || actionId === BULK_REMOVE_ID) {
     const on = actionId === BULK_ADD_ID;
     const keys = new Set((await loadFavorites()).map((f) => f.key));
     const change = items
-      .filter((i) => i.favoriteKey && keys.has(i.favoriteKey) !== on)
+      .filter((i, n) => i.favoriteKey && keys.has(i.favoriteKey) !== on && items.findIndex((j) => j.favoriteKey === i.favoriteKey) === n)
       .map((i) => ({ key: i.favoriteKey as string, title: i.title, ...i.favoriteInfo }));
     await setFavorites(change, on);
     return on ? `Added ${quantity(change.length, "page")} to favorites` : `Removed ${quantity(change.length, "page")} from favorites`;
   }
   if (!provider?.runBulkAction) throw new Error("These results have no such action");
-  return (await provider.runBulkAction(items, actionId, ctx)) || "Done";
+  return (await provider.runBulkAction(items, actionId, value, ctx)) || "Done";
 }

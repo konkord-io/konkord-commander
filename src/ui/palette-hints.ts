@@ -95,6 +95,8 @@ export interface HintContext {
   sheet: boolean;
   keysBack: boolean;
   picked: number;
+  pickNoun?: string;
+  picksToActions?: boolean;
   row: string;
   enterLabel?: string;
   noActions?: boolean;
@@ -183,10 +185,23 @@ function folderHints(ctx: HintContext): Hint[] {
 }
 
 /**
+ * Gives the hints while rows are picked: ↵ opens them all and ⌘K shows
+ * their actions; in a source whose ↵ does something of its own (such as
+ * /tabs switching to a tab, picksToActions), ↵ shows the actions too, so
+ * the two share one hint. The count names what is picked with pickNoun
+ * ("3 pages", "3 tabs"). Then pick more and clear the selection.
+ */
+function pickedHints(ctx: HintContext): Hint[] {
+  const what = `Actions for ${quantity(ctx.picked, ctx.pickNoun ?? "page")}`;
+  const act: Hint[] = ctx.picksToActions ? [[`↵ / ${ctx.actionsKey}`, what]] : [["↵", `Open ${ctx.picked}`], [ctx.actionsKey, what]];
+  return [...act, ["⇧↑↓", "Pick more"], ["esc", "Clear selection"]];
+}
+
+/**
  * Picks the results view's hints: scroll and esc on the /keys sheet (esc
  * goes back, clears or closes); only what esc does when no row is
- * selected; open, actions, pick more and clear while
- * pages are picked; only ↵ and esc on an action row, with what ↵ does on
+ * selected; the picked rows' hints while rows are picked (see
+ * pickedHints); only ↵ and esc on an action row, with what ↵ does on
  * it (such as opening the bookmark form, or running a custom source's
  * action); expand or fold, and the actions, on a history stack or tab
  * group; open on a list such as Favorites; open and the actions on a
@@ -199,7 +214,7 @@ function folderHints(ctx: HintContext): Hint[] {
  */
 function resultsHints(ctx: HintContext): Hint[] {
   if (ctx.sheet) return [["↑↓", "Scroll"], ["esc", ctx.keysBack ? "Back" : ctx.typed ? "Clear" : "Close"]];
-  if (ctx.picked > 0) return [["↵", `Open ${ctx.picked}`], [ctx.actionsKey, `Actions for ${quantity(ctx.picked, "page")}`], ["⇧↑↓", "Pick more"], ["esc", "Clear selection"]];
+  if (ctx.picked > 0) return pickedHints(ctx);
   const leave = [...moveHint(ctx), ...leaveHints(ctx)];
   if (ctx.row === "none") return leave;
   if (ctx.row.startsWith("action:")) return [["↵", ctx.row.slice(7) || "Open"], ...leave];

@@ -64,5 +64,6 @@ describe("createPicks", () => {
     expect(bulk.providerId).toBe("builtin:history");
     expect(bulk.title).toBe("2 pages");
     expect(bulk.bulk).toEqual([p1, p2]);
+    expect(picks.bulk("tab").title).toBe("2 tabs");
   });
 });

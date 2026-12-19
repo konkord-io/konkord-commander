@@ -7,7 +7,7 @@ export interface Picks {
   toggle(item: ResultItem, on?: boolean): void;
   range(rows: ResultItem[]): void;
   clear(): void;
-  bulk(): ResultItem;
+  bulk(noun?: string): ResultItem;
   pages(): ResultItem[];
 }
 
@@ -77,11 +77,12 @@ export function createPicks(): Picks {
     /**
      * Wraps the picked pages into one result for the ⌘K menu, so the
      * actions view, confirmations and messages work for several pages like
-     * for one. Only call it with pages picked.
+     * for one, titled with how many there are of noun ("3 pages", or "3
+     * tabs" in /tabs). Only call it with pages picked.
      */
-    bulk() {
+    bulk(noun = "page") {
       const pages = [...picked.values()];
-      const title = quantity(pages.length, "page");
+      const title = quantity(pages.length, noun);
       return { id: "bulk", providerId: pages[0].providerId, title, subtitle: "", titleMatches: [], subtitleMatches: [], detailMatches: [], bulk: pages };
     },
 

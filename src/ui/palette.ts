@@ -544,6 +544,8 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   const stacks = createStackState();
   const picks = createPicks();
   let multiSelect = false;
+  let pickNoun: string | undefined;
+  let pickAnchor: string | null = null;
   let pageLimit = PAGE_SIZE;
   let more = false;
   let loadingMore = false;
@@ -632,10 +634,22 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   }
 
   /**
-   * Picks every row from the selected one to index, for ⇧click.
+   * Remembers the selected row as where a ⇧click range starts: the row
+   * last ⌘clicked or reached with the keys, not one the mouse only passed
+   * over on its way to the ⇧click.
+   */
+  function anchorHere(): void {
+    pickAnchor = items[selected]?.id ?? null;
+  }
+
+  /**
+   * Picks every row from the anchor (see anchorHere, or else the selected
+   * row) to index, for ⇧click.
    */
   function pickRange(index: number): void {
-    const [from, to] = selected <= index ? [selected, index] : [index, selected];
+    const anchor = pickAnchor === null ? -1 : items.findIndex((i) => i.id === pickAnchor);
+    const start = anchor >= 0 ? anchor : selected;
+    const [from, to] = start <= index ? [start, index] : [index, start];
     const rows = items.slice(from, to + 1).filter(pickable);
     if (rows.length === 0) return;
     picks.range(rows);
@@ -649,6 +663,16 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     if (picks.size === 0) return;
     picks.clear();
     syncPicks();
+  }
+
+  /**
+   * Tells whether ↵ (or a click) on a row shows the ⌘K actions for the
+   * picked rows instead of opening them: in a source whose ↵ does
+   * something of its own (enterLabel), such as /tabs switching to one tab,
+   * which cannot be done to several.
+   */
+  function picksToActions(): boolean {
+    return multiSelect && !!enterLabel;
   }
 
   /**
@@ -949,6 +973,8 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
       sheet: isKeysProvider(providerId),
       keysBack: sheet.canReturn,
       picked: picks.size,
+      pickNoun,
+      picksToActions: picksToActions(),
       row: hintsForRow,
       folderKeys: row?.folder ? row.folderKeys : undefined,
       enterLabel,
@@ -1162,6 +1188,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     message = response.message;
     card = response.card;
     multiSelect = !!response.multiSelect;
+    pickNoun = response.pickNoun;
     more = !!response.more;
     crumbs = response.folder ?? [];
     sourceTop = response.topLabel;
@@ -1796,11 +1823,13 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   /**
    * Acts on a row: opens a result or the form an action row stands for,
    * enters a folder or list, picks a "/" command, or chooses an action or
-   * confirms.
+   * confirms. With rows picked in a source whose ↵ does something of its
+   * own, such as /tabs, it shows the actions for the picked rows instead.
    */
   function activate(index: number, e: KeyboardEvent | MouseEvent): void {
     if (isSheet()) return;
-    if (view.kind === "results" && items[index]?.stack) toggleStack(index);
+    if (view.kind === "results" && picks.size > 0 && picksToActions()) void showActions(picks.bulk(pickNoun));
+    else if (view.kind === "results" && items[index]?.stack) toggleStack(index);
     else if (view.kind === "results" && opensFolderRow(items[index], e)) void openItem(index, modeFromEvent(e, settings.openMode));
     else if (view.kind === "results" && items[index]?.folder) enterFolder(items[index].id);
     else if (view.kind === "results" && items[index]?.actionId) void startRowAction(items[index], modeFromEvent(e, settings.openMode));
@@ -1916,7 +1945,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
         cycleRowLayout();
         break;
       case "actions":
-        if (view.kind === "results" && picks.size > 0) void showActions(picks.bulk());
+        if (view.kind === "results" && picks.size > 0) void showActions(picks.bulk(pickNoun));
         else if (view.kind === "results" && items[selected] && !onActionRow() && !items[selected].list) void showActions(items[selected]);
         else if (view.kind === "actions") showResults(view.item.id);
         break;
@@ -1924,15 +1953,18 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
         pick(selected, true);
         select(selected + intent.direction);
         pick(selected, true);
+        anchorHere();
         break;
       case "move":
         if (view.kind === "actions" && view.asking) break;
         if (intent.direction > 0 && view.kind === "results" && selected >= items.length - NEAR_END_ROWS) loadMore();
         select(selected + intent.direction);
+        anchorHere();
         break;
       case "page":
         if (view.kind === "actions" && view.asking) break;
         pageStep(intent.direction);
+        anchorHere();
         break;
       case "reorder":
         void moveInOrder(intent.direction);
@@ -1992,6 +2024,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     if (multiSelect && view.kind === "results" && isPrimaryMod(e, false) && !e.shiftKey) {
       pick(index);
       select(index);
+      anchorHere();
     } else if (multiSelect && view.kind === "results" && e.shiftKey && !e.metaKey && !e.ctrlKey) {
       pickRange(index);
       select(index);

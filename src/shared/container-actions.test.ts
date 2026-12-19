@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { dangerQuestion, folderActions, groupActions, openAllQuestion, stackActions, stackRuleIndex } from "./container-actions";
+import { dangerQuestion, folderActions, groupActions, openAllQuestion, PICKED_TABS_ACTION, pickedTabsActions, stackActions, stackRuleIndex } from "./container-actions";
+import type { ActionDef } from "./types";
 import type { BookmarkFormSpec } from "./types";
 
 const form: BookmarkFormSpec = { title: "New bookmark", name: "", url: "", folderId: "7", folders: [{ id: "7", path: "Bookmarks bar / Work" }] };
@@ -49,6 +50,42 @@ describe("groupActions", () => {
 
   it("says tab, not tabs, for a group of one", () => {
     expect(groupActions("", 1).at(-1)?.label).toBe("Close group (1 tab)");
+  });
+});
+
+describe("pickedTabsActions", () => {
+  const star: ActionDef = { id: "bulk:favorite", label: "Add 3 to favorites", kind: "run", icon: "star" };
+  const tabs = ["https://acme.test/a", "https://acme.test/b", "https://octocat.test/"];
+
+  it("lists the approved actions in order, with the favorites actions before Close", () => {
+    const actions = pickedTabsActions({ urls: tabs, elsewhere: 2 }, [star]);
+    expect(actions.map((a) => a.label)).toEqual([
+      "Move 2 tabs to this window",
+      "Move 3 tabs to a new window",
+      "Group 3 tabs…",
+      "Copy 3 URLs",
+      "Add 3 to favorites",
+      "Close 3 tabs",
+    ]);
+    expect(actions[1]).toMatchObject({ id: PICKED_TABS_ACTION.newWindow, kind: "open" });
+    expect(actions[2]).toMatchObject({ kind: "prompt", initialValue: "", placeholder: "Group name" });
+    expect(actions[3]).toMatchObject({ kind: "copy", text: tabs.join("\n") });
+  });
+
+  it("asks before Close without claiming it can't be undone", () => {
+    const close = pickedTabsActions({ urls: tabs, elsewhere: 0 }, []).at(-1);
+    expect(close).toMatchObject({ id: PICKED_TABS_ACTION.close, danger: true, removesItem: true, ask: "Close 3 tabs?" });
+  });
+
+  it("leaves out Move to this window when every tab is in this window", () => {
+    const actions = pickedTabsActions({ urls: tabs, elsewhere: 0 }, []);
+    expect(actions.some((a) => a.id === PICKED_TABS_ACTION.moveHere)).toBe(false);
+    expect(actions[0].label).toBe("Move 3 tabs to a new window");
+  });
+
+  it("says tab and URL for one", () => {
+    const labels = pickedTabsActions({ urls: [tabs[0]], elsewhere: 1 }, []).map((a) => a.label);
+    expect(labels).toEqual(["Move 1 tab to this window", "Move 1 tab to a new window", "Group 1 tab…", "Copy 1 URL", "Close 1 tab"]);
   });
 });
 

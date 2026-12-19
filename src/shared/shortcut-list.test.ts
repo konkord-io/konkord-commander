@@ -35,6 +35,13 @@ describe("shortcutGroups", () => {
     expect(history?.note).toMatch(/No shortcut set/);
   });
 
+  it("says picking works in /history and /tabs, where ↵ also shows the actions", () => {
+    const rows = shortcutGroups({ ...base, mac: true, symbol: ">" }).flatMap((g) => g.rows);
+    expect(rows.find((r) => r.label === "Pick more pages")?.note).toBe("In >history and >tabs");
+    expect(rows.find((r) => r.label === "Actions for the picked pages")?.note).toBe("In >history and >tabs; in >tabs ↵ too");
+    expect(rows.find((r) => r.label === "Clear the picked pages")?.note).toBe("In >history and >tabs");
+  });
+
   it("adds a row for each of your commands that has a shortcut", () => {
     const commands = shortcutGroups({ ...base, mac: true }).find((g) => g.view === "commands");
     expect(commands?.rows.find((r) => r.label === "Jump to /gha")?.keys).toEqual(["⌘1"]);

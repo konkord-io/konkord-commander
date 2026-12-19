@@ -20,6 +20,14 @@ export const GROUP_ACTION = {
   close: "groupClose",
 } as const;
 
+export const PICKED_TABS_ACTION = {
+  moveHere: "tabsMoveHere",
+  newWindow: "tabsNewWindow",
+  group: "tabsGroup",
+  copy: "tabsCopy",
+  close: "tabsClose",
+} as const;
+
 export const FOLDER_ACTION = {
   openAll: "folderOpenAll",
   openAllWindow: "folderOpenAllWindow",
@@ -100,6 +108,32 @@ export function groupActions(name: string, tabs: number): ActionDef[] {
     { id: GROUP_ACTION.rename, label: "Rename group…", kind: "prompt", initialValue: name, placeholder: "Group name", icon: "edit" },
     { id: GROUP_ACTION.ungroup, label: "Ungroup", kind: "run", busyLabel: "Ungrouping…", removesItem: true, icon: "ungroup" },
     { id: GROUP_ACTION.close, label: close, kind: "run", busyLabel: "Closing…", danger: true, removesItem: true, icon: "close", ask: dangerQuestion(close, false) },
+  ];
+}
+
+/**
+ * Lists the ⌘K actions for several tabs picked in /tabs, in the approved
+ * order: Move them to this window (only those in other windows, and only
+ * when there are any), Move them to a new window, Group them… (the
+ * palette's text prompt, asking for the group's name), Copy their URLs
+ * (one per line), the favorites actions the caller built (see
+ * favoriteBulkActions), and Close them, which asks first without saying
+ * it can't be undone, since Chrome reopens closed tabs.
+ */
+export function pickedTabsActions(picked: { urls: string[]; elsewhere: number }, favorites: ActionDef[]): ActionDef[] {
+  const tabs = quantity(picked.urls.length, "tab");
+  const close = `Close ${tabs}`;
+  const moveHere: ActionDef[] =
+    picked.elsewhere > 0
+      ? [{ id: PICKED_TABS_ACTION.moveHere, label: `Move ${quantity(picked.elsewhere, "tab")} to this window`, kind: "run", busyLabel: "Moving…", icon: "move" }]
+      : [];
+  return [
+    ...moveHere,
+    { id: PICKED_TABS_ACTION.newWindow, label: `Move ${tabs} to a new window`, kind: "open", icon: "window" },
+    { id: PICKED_TABS_ACTION.group, label: `Group ${tabs}…`, kind: "prompt", initialValue: "", placeholder: "Group name", icon: "group" },
+    { id: PICKED_TABS_ACTION.copy, label: `Copy ${quantity(picked.urls.length, "URL")}`, kind: "copy", text: picked.urls.join("\n"), icon: "copy" },
+    ...favorites,
+    { id: PICKED_TABS_ACTION.close, label: close, kind: "run", busyLabel: "Closing…", danger: true, removesItem: true, icon: "close", ask: dangerQuestion(close, false) },
   ];
 }
 

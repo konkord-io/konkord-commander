@@ -8,6 +8,7 @@ import { getActiveNormalTab, getTab } from "../open";
 import { bookmarkPageAction, runBookmarkPageAction } from "./bookmarks";
 import { copyUrlAction, stackHeader, unknownAction, urlRow } from "./rows";
 import { groupIdOf, runTabGroupAction, tabGroupActions } from "./tab-groups";
+import { pickedTabActions, runPickedTabAction } from "./tab-picks";
 
 const TABS_PROVIDER_ID = BUILTIN_ID.tabs;
 const TABS_PREFIX: BuiltinType = "tabs";
@@ -284,5 +285,19 @@ export const tabsProvider: Provider = {
       return "Moved to this window";
     }
     throw unknownAction(actionId);
+  },
+
+  /**
+   * Lists the ⌘K actions for several picked tabs (see pickedTabActions).
+   */
+  async bulkActions(items, ctx): Promise<ActionDef[]> {
+    return pickedTabActions(items, await currentWindowId(ctx));
+  },
+
+  /**
+   * Runs a ⌘K action on several picked tabs (see runPickedTabAction).
+   */
+  async runBulkAction(items, actionId, value, ctx) {
+    return runPickedTabAction(items, actionId, value, await currentWindowId(ctx));
   },
 };

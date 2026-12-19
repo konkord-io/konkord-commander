@@ -65,6 +65,15 @@ describe("hintsFor", () => {
     expect(hintsFor(ctx({ picked: 2, row: "picked:2" }))).toEqual([["↵", "Open 2"], ["⌘K", "Actions for 2 pages"], ["⇧↑↓", "Pick more"], ["esc", "Clear selection"]]);
   });
 
+  it("lets ↵ show the actions for picked tabs, named with the source's noun", () => {
+    expect(hintsFor(ctx({ picked: 3, row: "picked:3", pickNoun: "tab", picksToActions: true, enterLabel: "Switch to tab" }))).toEqual([
+      ["↵ / ⌘K", "Actions for 3 tabs"],
+      ["⇧↑↓", "Pick more"],
+      ["esc", "Clear selection"],
+    ]);
+    expect(hintsFor(ctx({ picked: 1, row: "picked:1", pickNoun: "tab", picksToActions: true }))[0]).toEqual(["↵ / ⌘K", "Actions for 1 tab"]);
+  });
+
   it("names what ↵ does on action rows and stacks", () => {
     expect(hintsFor(ctx({ row: "action:" }))).toEqual([["↵", "Open"], ["esc", "Close"]]);
     expect(hintsFor(ctx({ row: "action:Open form" }))).toEqual([["↵", "Open form"], ["esc", "Close"]]);
