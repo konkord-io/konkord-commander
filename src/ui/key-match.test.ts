@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { keyMatches } from "./key-match";
+import { keyMatches, layoutKeyLabel } from "./key-match";
 
 const US = new Map([["KeyK", "k"], ["Slash", "/"], ["Period", "."], ["Minus", "-"]]);
 const NORWEGIAN = new Map([["KeyK", "k"], ["Slash", "-"], ["Period", "."], ["Digit7", "7"]]);
@@ -33,5 +33,20 @@ describe("keyMatches", () => {
   it("takes the layout's key for a symbol it has, wherever it is", () => {
     expect(keyMatches({ key: "/", code: "BracketLeft" }, SLASH, DVORAK)).toBe(true);
     expect(keyMatches({ key: ".", code: "Slash" }, { char: ".", code: "Period" }, RUSSIAN)).toBe(true);
+  });
+});
+
+describe("layoutKeyLabel", () => {
+  it("shows Shift+7 and Shift+, where the layout types / and ; that way", () => {
+    expect(layoutKeyLabel("⌘/", NORWEGIAN)).toBe("⇧⌘7");
+    expect(layoutKeyLabel("Ctrl+/", NORWEGIAN)).toBe("Ctrl+Shift+7");
+    expect(layoutKeyLabel("⌘;", new Map([...NORWEGIAN, ["Comma", ","]]))).toBe("⇧⌘,");
+  });
+
+  it("keeps the label where the layout has the key, or is unknown", () => {
+    expect(layoutKeyLabel("⌘/", US)).toBe("⌘/");
+    expect(layoutKeyLabel("⌘/", null)).toBe("⌘/");
+    expect(layoutKeyLabel("⌘K", NORWEGIAN)).toBe("⌘K");
+    expect(layoutKeyLabel("⌘/", RUSSIAN)).toBe("⌘/");
   });
 });

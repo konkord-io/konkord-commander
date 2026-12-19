@@ -4,7 +4,7 @@ title: Settings
 
 # Settings
 
-Open the settings with `⌘;` (`Ctrl+;`) or **⚙ Settings** in the palette footer, with `/settings` to jump straight to a tab, or by right-clicking the toolbar icon and choosing **Options**. They sync with your Chrome profile and apply immediately, even to an open palette.
+Open the settings from the gear menu at the bottom right of the palette (or `⌘;`, `Ctrl+;`), then **Settings**, with `/settings` to jump straight to a tab, or by right-clicking the toolbar icon and choosing **Options**. They sync with your Chrome profile and apply immediately, even to an open palette.
 
 ## Appearance
 

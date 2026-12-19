@@ -26,17 +26,17 @@ To act on several pages at once, pick them with `⇧↑` / `⇧↓`, `⌘`-click
 
 ### /settings
 
-Lists the settings tabs (Appearance, Commands, History, Export/Import); `↵` opens the settings page on the chosen one. Type to narrow the list, such as `/settings hist`. `⌘;` (`Ctrl+;`) opens the settings from anywhere in the palette.
+Lists the settings tabs (Appearance, Commands, History, Export/Import); `↵` opens the settings page on the chosen one. Type to narrow the list, such as `/settings hist`. **Settings** in the gear menu (`⌘;`, `Ctrl+;`) opens them from anywhere in the palette.
 
 ### /keys
 
 Lists every keyboard shortcut, grouped by where it works: stacks and tab groups, results, everywhere, the command list, actions and forms. Type to find one by what it does or by its keys. Shortcuts Chrome holds, such as the one that opens the palette, are shown as Chrome has them, and each of your commands with its own shortcut is listed too.
 
-`⌘/` (`Ctrl+/`; `⌘⇧7` or `Ctrl+Shift+7` on keyboards where / is Shift+7, such as Norwegian or German), or **Shortcuts** at the bottom of the palette, opens `/keys` from anywhere, with the shortcuts for what you were doing first. `esc` takes you back.
+`⌘/` (`Ctrl+/`; `⌘⇧7` or `Ctrl+Shift+7` on keyboards where / is Shift+7, such as Norwegian or German), or **Keyboard shortcuts** in the gear menu, opens `/keys` from anywhere, with the shortcuts for what you were doing first. `esc` takes you back.
 
 ### /about
 
-Shows the logo, version and license, with rows that open the GitHub repository and the MIT License.
+Shows the logo, version and license, with rows that open the manual, the changelog, a new feedback issue on GitHub, the GitHub repository and the MIT License.
 
 The `/tabs` and `/history` shortcuts open the palette with the command already filled in. Pressing the other one while the palette is open switches to it, and pressing the same one again closes it. Change them at `chrome://extensions/shortcuts`.
 

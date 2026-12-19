@@ -14,7 +14,10 @@ import { SAVE_KEY, type PickOption, type PickRequest } from "./form-field";
 import { createExcludeForm, type ExcludeFormHandle } from "./exclude-form";
 import { createStackForm, type StackFormHandle } from "./stack-form";
 import { watchScrollEdges } from "./scroll-edges";
-import { keyMatches, loadKeyboardLayout } from "./key-match";
+import { keyMatches, layoutKeyLabel, loadKeyboardLayout } from "./key-match";
+import { createViewMenu, type MenuLink } from "./view-menu";
+
+const ABOUT_PROVIDER_ID = "builtin:about";
 import { commandHeadLength, commandText, isCommandQuery, isEmptyQuery, splitCommand } from "../shared/query";
 
 export interface PaletteHost {
@@ -246,7 +249,7 @@ function renderRow(item: ResultItem, index: number, expanded = false): HTMLLIEle
     li.append(tag);
   } else if (item.keys) {
     const caps = el("div", "bp-keys");
-    for (const key of item.keys) caps.append(el("kbd", "bp-shortcut", key));
+    for (const key of item.keys) caps.append(el("kbd", "bp-shortcut", layoutKeyLabel(key)));
     li.append(caps);
   } else if (item.detail) {
     const detail = el("div", "bp-detail");
@@ -552,34 +555,43 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   const footer = el("div", "bp-footer");
   const hintsBox = el("div", "bp-hints");
   footer.append(hintsBox);
-  const keysButton = el("button", "bp-settings");
-  keysButton.append(el("span", "", "Shortcuts"), el("kbd", "bp-kbd", `${MOD_LABEL}/`));
-  keysButton.type = "button";
-  keysButton.title = `Show the keyboard shortcuts (${MOD_LABEL}/)`;
-  keysButton.addEventListener("mousedown", (e) => e.preventDefault());
-  keysButton.addEventListener("click", () => {
-    if (live) showKeys();
-  });
-  keysButton.classList.add("bp-keys-button");
-  footer.append(keysButton);
-  const settingsLabel = el("span", "", "⚙ Settings");
   let settingsTab: SettingsTab | undefined;
-  if (host.openSettings) {
-    const button = el("button", "bp-settings");
-    button.append(settingsLabel, el("kbd", "bp-kbd", `${MOD_LABEL};`));
-    button.type = "button";
-    button.title = `Open Konkord Commander settings (${MOD_LABEL};)`;
-    button.addEventListener("mousedown", (e) => e.preventDefault());
-    button.addEventListener("click", () => {
-      host.openSettings?.(settingsTab);
-      if (live) close();
-    });
-    footer.append(button);
-  }
+  const menu = createViewMenu({
+    modLabel: MOD_LABEL,
+    version: chrome.runtime.getManifest().version,
+    icon: actionIcon,
+    width: () => settings.width,
+    setWidth: (width) => {
+      applySettings({ ...settings, width });
+      void saveSettings({ width });
+    },
+    switchRows: () => cycleRowLayout(),
+    showKeys: () => {
+      if (live) showKeys();
+    },
+    showAbout: () => {
+      if (live) showCommand(BUILTIN_PREFIXES[2]);
+    },
+    openLink: (link) => {
+      if (live) void openLink(link);
+    },
+    openSettings: host.openSettings
+      ? () => {
+          host.openSettings?.(settingsTab);
+          if (live) close();
+        }
+      : null,
+    settingsLabel: () => (settingsTab === "history" ? "History settings" : "Settings"),
+  });
+  footer.append(menu.button);
 
   const formHost = el("div", "bp-form-host");
   formHost.hidden = true;
-  panel.append(bar, formHost, list, status, footer);
+  panel.append(bar, formHost, list, status, footer, menu.element);
+  panel.addEventListener("mousedown", (e) => {
+    const target = e.target as Node;
+    if (!menu.element.contains(target) && !menu.button.contains(target)) menu.close();
+  });
   root.append(panel);
   container.append(root);
 
@@ -781,7 +793,34 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   }
 
   /**
-   * Shows the shortcut list (⌘/ or the footer's Shortcuts button), with
+   * Switches the palette to a built-in command, such as /about, with
+   * nothing typed after it.
+   */
+  function showCommand(prefix: string): void {
+    if (view.kind === "form") clearForm();
+    input.readOnly = false;
+    input.value = `${commandText(settings.commandPrefix, prefix)} `;
+    leaveCommands();
+    input.focus({ preventScroll: true });
+  }
+
+  /**
+   * Opens one of the gear menu's links (feedback, manual or changelog) in
+   * a new tab through /about, which knows their addresses, and closes the
+   * palette.
+   */
+  async function openLink(link: MenuLink): Promise<void> {
+    if (closed) return;
+    root.hidden = true;
+    try {
+      await host.open({ id: link, providerId: ABOUT_PROVIDER_ID, title: "", subtitle: "", titleMatches: [], subtitleMatches: [], detailMatches: [] }, "newTab");
+    } finally {
+      close();
+    }
+  }
+
+  /**
+   * Shows the shortcut list (⌘/ or Keyboard shortcuts in the gear menu), with
    * the shortcuts for the current view first. esc then brings back what
    * was typed before.
    */
@@ -1364,7 +1403,6 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     formTitle.textContent = spec.title;
     scope.textContent = providerLabel;
     if (action.excludeForm) {
-      settingsLabel.textContent = "Change later in Settings → History";
       settingsTab = "history";
     }
     list.textContent = "";
@@ -1448,7 +1486,6 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     formHost.hidden = true;
     bar.classList.remove("bp-search-form");
     formTitle.textContent = "";
-    settingsLabel.textContent = "⚙ Settings";
     settingsTab = undefined;
   }
 
@@ -1651,6 +1688,21 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
 
   input.addEventListener("keydown", (e) => {
     if (e.isComposing) return;
+    if (isSettingsChord(e) && live) {
+      e.preventDefault();
+      menu.toggle();
+      return;
+    }
+    if (menu.isOpen() && isLayoutChord(e) && live) {
+      e.preventDefault();
+      cycleRowLayout();
+      menu.refresh();
+      return;
+    }
+    if (menu.handleKey(e)) {
+      e.preventDefault();
+      return;
+    }
     const ctrlOnly = e.ctrlKey && !e.metaKey && !e.altKey;
     const jump = commandForKey(e);
     if (jump) {
@@ -1661,10 +1713,6 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
       e.preventDefault();
       if (view.kind === "results" && items[selected]?.favoriteKey) void toggleFavorite(items[selected]);
       else if (view.kind === "actions" && view.item.favoriteKey) void toggleFavorite(view.item);
-    } else if (isSettingsChord(e) && live && host.openSettings) {
-      e.preventDefault();
-      host.openSettings();
-      close();
     } else if (isKeysChord(e) && live) {
       e.preventDefault();
       showKeys();

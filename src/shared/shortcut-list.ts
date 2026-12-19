@@ -80,14 +80,14 @@ export function shortcutGroups(input: ShortcutListInput): KeyGroup[] {
       { label: "Open another way", keys: [k(["mod"], "↵"), k(["shift"], "↵")] },
       { label: "Actions", keys: [k(["mod"], "K")] },
       { label: "Add to or remove from favorites", keys: [k(["mod", "shift"], "S")] },
-      { label: "Show more or less of each row", keys: [k(["mod"], ".")] },
+      { label: "Switch row style", keys: [k(["mod"], ".")] },
     ],
     everywhere: [
       chromeRow("Open or close the palette", input.chromeKeys.palette),
       chromeRow(`Open ${commandText(symbol, "tabs")}`, input.chromeKeys.tabs),
       chromeRow(`Open ${commandText(symbol, "history")}`, input.chromeKeys.history),
-      { label: "Show these shortcuts", keys: [k(["mod"], "/")], note: `${k(["mod", "shift"], "7")} where / is typed with Shift+7, such as on Norwegian or German keyboards` },
-      { label: "Open settings", keys: [k(["mod"], ";")] },
+      { label: "Show these shortcuts", keys: [k(["mod"], "/")] },
+      { label: "Row style, width and settings", keys: [k(["mod"], ";")], note: "Or the gear at the bottom right" },
       { label: "Go back, or close the palette", keys: ["esc"] },
     ],
     commands: [

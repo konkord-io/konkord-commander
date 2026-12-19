@@ -4,20 +4,27 @@ import type { Provider, ResultItem } from "../../shared/types";
 import { openUrl } from "../open";
 import { resultItem } from "./rows";
 
-const ABOUT_PROVIDER_ID = "builtin:about";
+export const ABOUT_PROVIDER_ID = "builtin:about";
 const ABOUT_PREFIX = BUILTIN_PREFIXES[2];
 export const REPO_URL = "https://github.com/konkord-io/konkord-commander";
 export const LICENSE_URL = `${REPO_URL}/blob/main/LICENSE`;
 const COPYRIGHT = "Copyright © 2026 Konkord Commander contributors";
 
+export const MANUAL_URL = "https://commander.konkord.io/docs";
+export const CHANGELOG_URL = `${REPO_URL}/releases`;
+export const FEEDBACK_URL = `${REPO_URL}/issues/new`;
+
 const LINKS: { id: string; title: string; subtitle: string; url: string }[] = [
+  { id: "manual", title: "Manual", subtitle: MANUAL_URL, url: MANUAL_URL },
+  { id: "changelog", title: "Changelog", subtitle: "What is new in each version", url: CHANGELOG_URL },
+  { id: "feedback", title: "Send feedback", subtitle: "Report a problem or suggest an idea on GitHub", url: FEEDBACK_URL },
   { id: "repo", title: "GitHub repository", subtitle: REPO_URL, url: REPO_URL },
   { id: "license", title: "MIT License", subtitle: "Free to use, change and share", url: LICENSE_URL },
 ];
 
 /**
- * Builds the two about rows, the repository and the license, each with
- * GitHub's icon.
+ * Builds the about rows: the manual, the changelog, sending feedback, the
+ * repository and the license, each with its site's icon.
  */
 function linkRows(): ResultItem[] {
   return LINKS.map((link) =>
@@ -27,8 +34,9 @@ function linkRows(): ResultItem[] {
 
 /**
  * The built-in /about command: a card with the logo, name, version and
- * license, and rows that open the GitHub repository and the license text.
- * Anything typed after /about is ignored, since there are only two rows.
+ * license, and rows that open the manual, the changelog, a new feedback
+ * issue, the GitHub repository and the license text. Anything typed after
+ * /about is ignored, since there are only a few rows.
  */
 export const aboutProvider: Provider = {
   id: ABOUT_PROVIDER_ID,
@@ -42,7 +50,7 @@ export const aboutProvider: Provider = {
   },
 
   /**
-   * Returns the repository and license rows, whatever was typed.
+   * Returns the about rows, whatever was typed.
    */
   async search() {
     return linkRows();
