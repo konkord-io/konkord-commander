@@ -86,8 +86,8 @@ export function shortcutGroups(input: ShortcutListInput): KeyGroup[] {
       chromeRow("Open or close the palette", input.chromeKeys.palette),
       chromeRow(`Open ${commandText(symbol, "tabs")}`, input.chromeKeys.tabs),
       chromeRow(`Open ${commandText(symbol, "history")}`, input.chromeKeys.history),
-      { label: "Show these shortcuts", keys: [k(["mod"], "/")] },
-      { label: "Row style, width and settings", keys: [k(["mod"], ";")], note: "Or the gear at the bottom right" },
+      { label: "Show these shortcuts", keys: [k(["mod", "shift"], "/")] },
+      { label: "Row style, width and settings", keys: [k(["mod", "shift"], ";")], note: "Or the gear at the bottom right" },
       { label: "Go back, or close the palette", keys: ["esc"] },
     ],
     commands: [

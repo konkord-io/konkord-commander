@@ -6,7 +6,7 @@ title: Keyboard shortcuts
 
 On Windows and Linux, use `Ctrl` where a Mac uses `⌘`.
 
-Keys are written as on a US keyboard. Two of them need Shift on keyboards where their character does, such as Nordic and German keyboards: `⌘;` is `⇧⌘;` there, and `⌘/` is `⇧⌘7`. In the palette, the gear menu and `/keys` show the keys for your keyboard.
+`⇧⌘;` and `⇧⌘/` mean Shift and `⌘` with the key that has `;` or `/` on it: on a US keyboard the `;` and `/` keys, on Nordic and German keyboards the `,` and `7` keys.
 
 ## Anywhere in Chrome
 
@@ -34,8 +34,8 @@ Change these at `chrome://extensions/shortcuts`. They take priority over a page'
 | `⌘K` | Actions for the selected result |
 | `⌘⇧S` | Add to or remove from favorites |
 | `⌘.` | Cycle what each row shows |
-| `⌘;` (`⇧⌘;` on Nordic and German keyboards) | Open the gear menu: send feedback, the manual, the changelog, about, row style, width, keyboard shortcuts and settings |
-| `⌘/` (`⇧⌘7` on Nordic and German keyboards) | Show every shortcut (`/keys`) |
+| `⇧⌘;` | Open the gear menu: send feedback, the manual, the changelog, about, row style, width, keyboard shortcuts and settings |
+| `⇧⌘/` | Show every shortcut (`/keys`) |
 | `/` | List your commands; `tab` or `↵` picks one |
 | Your command shortcuts, such as `⌘1` | Jump to that command |
 | `esc` | Go back one step, or close |

@@ -1,12 +1,12 @@
 import type { ActionIcon } from "../shared/action-icons";
 import { el } from "../shared/dom";
 import type { PaletteWidth } from "../shared/settings";
-import { layoutKeyLabel } from "./key-match";
 
 export type MenuLink = "feedback" | "manual" | "changelog";
 
 export interface ViewMenuHost {
   modLabel: string;
+  shiftModLabel: string;
   version: string;
   icon(name: ActionIcon): SVGSVGElement;
   width(): PaletteWidth;
@@ -63,10 +63,7 @@ const SEPARATE_AFTER: Entry[] = ["about", "keys"];
 export function createViewMenu(host: ViewMenuHost): ViewMenu {
   const button = el("button", "bp-gear");
   button.type = "button";
-  button.title = "Konkord Commander menu";
-  button.addEventListener("mouseenter", () => {
-    button.title = `Konkord Commander menu (${layoutKeyLabel(`${host.modLabel};`)})`;
-  });
+  button.title = `Konkord Commander menu (${host.shiftModLabel};)`;
   button.setAttribute("aria-haspopup", "menu");
   button.setAttribute("aria-expanded", "false");
   button.append(host.icon("gear"));
@@ -104,7 +101,7 @@ export function createViewMenu(host: ViewMenuHost): ViewMenu {
    * Gives the key cap an entry shows, if it has a shortcut of its own.
    */
   const keysOf = (entry: Entry): string | undefined =>
-    entry === "rows" ? `${host.modLabel}.` : entry === "keys" ? `${host.modLabel}/` : undefined;
+    entry === "rows" ? `${host.modLabel}.` : entry === "keys" ? `${host.shiftModLabel}/` : undefined;
 
   /**
    * Builds the width switch shown at the end of the Width entry.
@@ -133,7 +130,7 @@ export function createViewMenu(host: ViewMenuHost): ViewMenu {
       if (index === at) row.classList.add("bp-menu-active");
       row.append(host.icon(ICONS[entry]), el("span", "bp-menu-label", labelOf(entry)));
       const keys = keysOf(entry);
-      if (keys) row.append(el("kbd", "bp-kbd", layoutKeyLabel(keys)));
+      if (keys) row.append(el("kbd", "bp-kbd", keys));
       if (entry === "width") row.append(widthSwitch());
       element.append(row);
       if (SEPARATE_AFTER.includes(entry) && index < entries().length - 1) element.append(el("div", "bp-menu-sep"));

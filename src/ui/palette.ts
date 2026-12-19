@@ -14,7 +14,7 @@ import { SAVE_KEY, type PickOption, type PickRequest } from "./form-field";
 import { createExcludeForm, type ExcludeFormHandle } from "./exclude-form";
 import { createStackForm, type StackFormHandle } from "./stack-form";
 import { watchScrollEdges } from "./scroll-edges";
-import { keyMatches, layoutKeyLabel, loadKeyboardLayout } from "./key-match";
+import { keyMatches, loadKeyboardLayout } from "./key-match";
 import { createViewMenu, type MenuLink } from "./view-menu";
 
 const ABOUT_PROVIDER_ID = "builtin:about";
@@ -250,7 +250,7 @@ function renderRow(item: ResultItem, index: number, expanded = false): HTMLLIEle
     li.append(tag);
   } else if (item.keys) {
     const caps = el("div", "bp-keys");
-    for (const key of item.keys) caps.append(el("kbd", "bp-shortcut", layoutKeyLabel(key)));
+    for (const key of item.keys) caps.append(el("kbd", "bp-shortcut", key));
     li.append(caps);
   } else if (item.detail) {
     const detail = el("div", "bp-detail");
@@ -389,17 +389,18 @@ export function resultHints(base: OpenMode): [string, string][] {
 const ALT_LABEL = IS_MAC ? "⌥" : "Alt+";
 
 /**
- * Tells whether a key event is the platform's ⌘/ / Ctrl+/ chord that shows
- * the keyboard shortcuts. Besides the / key itself it takes Shift with the
- * 7 key, which is how "/" is typed on keyboards such as the Norwegian or
- * German one; with ⌘ held, Chrome often reports that as "7".
+ * Tells whether a key event is the shortcut-list chord, ⇧⌘/ (Ctrl+Shift+/
+ * elsewhere): Shift and ⌘ with the key that has "/" on it. That is the
+ * ?/ key on a US keyboard (which then reports "?") and the 7 key on Nordic
+ * and German keyboards, where Shift+7 types "/". Plain ⌘/ also works on
+ * keyboards with a / key of its own.
  */
 function isKeysChord(e: KeyboardEvent): boolean {
   const mod = IS_MAC ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey;
   if (!mod || e.altKey) return false;
-  return keyMatches(e, { char: "/", code: "Slash" }) || (e.shiftKey && (e.key === "7" || e.code === "Digit7"));
+  if (keyMatches(e, { char: "/", code: "Slash" })) return true;
+  return e.shiftKey && (e.key === "?" || e.key === "7" || e.code === "Digit7");
 }
-
 /**
  * Moves the rows of one group to the front of a list, keeping the order
  * within the groups, so /keys starts with the shortcuts for where you came
@@ -420,18 +421,18 @@ function isLayoutChord(e: KeyboardEvent): boolean {
 }
 
 /**
- * Tells whether a key event is the platform's ⌘; / Ctrl+; chord that opens
- * the settings page. With ⌘ held, Chrome on macOS often reports the
- * unshifted character, so besides ";" it takes the ; key itself (with or
- * without Shift, which gives ":" on a US keyboard) and Shift with the comma
- * key, which is how ";" is typed on keyboards such as the Norwegian one.
+ * Tells whether a key event is the gear-menu chord, ⇧⌘; (Ctrl+Shift+;
+ * elsewhere): Shift and ⌘ with the key that has ";" on it. That is the ;
+ * key on a US keyboard (which then reports ":") and the comma key on
+ * Nordic and German keyboards, where Shift+, types ";". Plain ⌘; also
+ * works on keyboards with a ; key of its own.
  */
 function isSettingsChord(e: KeyboardEvent): boolean {
   const mod = IS_MAC ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey;
   if (!mod || e.altKey) return false;
-  return keyMatches(e, { char: ";", code: "Semicolon" }) || (e.shiftKey && (e.key === "," || e.code === "Comma"));
+  if (keyMatches(e, { char: ";", code: "Semicolon" })) return true;
+  return e.shiftKey && (e.key === ":" || e.key === "," || e.code === "Comma");
 }
-
 /**
  * Scrolls the result list just enough to show an element inside it, clear
  * of the stuck group header and of the faded edges, so the selected row is
@@ -559,6 +560,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   let settingsTab: SettingsTab | undefined;
   const menu = createViewMenu({
     modLabel: MOD_LABEL,
+    shiftModLabel: IS_MAC ? "⇧⌘" : "Ctrl+Shift+",
     version: chrome.runtime.getManifest().version,
     icon: actionIcon,
     width: () => settings.width,
@@ -796,7 +798,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
 
   /**
    * Names the group of shortcuts that belongs to what the palette shows
-   * now, so /keys opened with ⌘/ lists it first.
+   * now, so /keys opened with ⇧⌘/ lists it first.
    */
   function keysView(): KeyView {
     if (view.kind === "commands") return "commands";
@@ -833,7 +835,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   }
 
   /**
-   * Shows the shortcut list (⌘/ or Keyboard shortcuts in the gear menu), with
+   * Shows the shortcut list (⇧⌘/ or Keyboard shortcuts in the gear menu), with
    * the shortcuts for the current view first. esc then brings back what
    * was typed before.
    */

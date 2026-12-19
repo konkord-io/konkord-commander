@@ -55,22 +55,3 @@ export function keyMatches(e: { key: string; code: string }, want: ChordKey, map
   }
   return !isAscii(e.key) && e.code === want.code;
 }
-
-/**
- * Rewrites a shortcut label such as "⌘/" or "Ctrl+;" for the current
- * keyboard layout: where the layout has no key for "/" or ";" but types
- * it with Shift (Shift+7 for "/", Shift+, for ";", as Nordic and German
- * layouts do, which the shortcuts accept), it adds Shift: "⇧⌘7" for "/"
- * names the digit key, and "⇧⌘;" keeps the ";" printed on the comma key.
- * Labels on other layouts, and before the layout is known, stay as they
- * are.
- */
-export function layoutKeyLabel(label: string, map: LayoutMap = layout): string {
-  const m = /^(.*?)([;/])$/.exec(label);
-  if (!m || !map) return label;
-  const [, mods, char] = m;
-  if ([...map.values()].includes(char)) return label;
-  const [code, base, shown] = char === "/" ? ["Digit7", "7", "7"] : ["Comma", ",", ";"];
-  if (map.get(code) !== base) return label;
-  return mods.includes("+") || mods === "" ? `${mods}Shift+${shown}` : `⇧${mods}${shown}`;
-}
