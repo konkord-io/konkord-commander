@@ -19,6 +19,7 @@ export type KeyIntent =
   | { kind: "actions" }
   | { kind: "pick-move"; direction: 1 | -1 }
   | { kind: "move"; direction: 1 | -1 }
+  | { kind: "reorder"; direction: 1 | -1 }
   | { kind: "page"; direction: 1 | -1 }
   | { kind: "all-stacks"; open: boolean }
   | { kind: "stack"; open: boolean }
@@ -44,6 +45,7 @@ export interface KeyContext {
   caretAtStart: boolean;
   inFolder?: boolean;
   typed?: boolean;
+  reorder?: boolean;
   mac?: boolean;
 }
 
@@ -57,7 +59,9 @@ export interface KeyContext {
  * the palette shortcuts from Settings → Keyboard (favorite, keys, rows,
  * actions) apply only in a live palette, with the /keys sheet taking its
  * scroll keys before rows and actions; then ⇧↑↓ picks in a source that
- * lets you pick several, ↑↓ and ⌃N/⌃P move, PgUp/PgDn page, ⌥→ at the
+ * lets you pick several, ⌥↑↓ moves the selected row in your order where
+ * rows can be moved (reorder, such as All favorites) with nothing typed,
+ * ↑↓ and ⌃N/⌃P move, PgUp/PgDn page, ⌥→ at the
  * caret's end enters the folder of the selected bookmark, ⌥←→ open or
  * fold every stack, ←→ at the caret's edge open or fold the selected
  * stack, → at the caret's end enters the selected bookmark folder, ← at
@@ -87,6 +91,7 @@ export function keyIntent(e: KeyboardEvent, ctx: KeyContext): KeyIntent {
   if (isKey("actions") && ctx.live) return { kind: "actions" };
   const arrow = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;
   if (arrow && e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey && ctx.multiSelect && results) return { kind: "pick-move", direction: arrow };
+  if (arrow && e.altKey && !e.shiftKey && !e.metaKey && !e.ctrlKey && results && ctx.reorder && !ctx.typed) return { kind: "reorder", direction: arrow };
   if (e.key === "ArrowDown" || (ctrlOnly && keyMatches(e, { char: "n", code: "KeyN" }))) return { kind: "move", direction: 1 };
   if ((e.key === "PageDown" || e.key === "PageUp") && !e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey) return { kind: "page", direction: e.key === "PageDown" ? 1 : -1 };
   if (e.key === "ArrowUp" || (ctrlOnly && keyMatches(e, { char: "p", code: "KeyP" }))) return { kind: "move", direction: -1 };

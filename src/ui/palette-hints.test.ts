@@ -22,7 +22,10 @@ describe("rowKind", () => {
 
   it("names picks first, then action rows and stacks", () => {
     expect(rowKind(row({ actionId: "a" }), 3, () => false)).toBe("picked:3");
-    expect(rowKind(row({ actionId: "a" }), 0, () => false)).toBe("action");
+    expect(rowKind(row({ actionId: "a" }), 0, () => false)).toBe("action:");
+    expect(rowKind(row({ actionId: "a", enterLabel: "Open form" }), 0, () => false)).toBe("action:Open form");
+    expect(rowKind(row({ folder: true, list: true }), 0, () => false)).toBe("list");
+    expect(rowKind(row({ noOpen: true }), 0, () => false)).toBe("no-open");
     expect(rowKind(stack, 0, () => false)).toBe("stack");
     expect(rowKind(stack, 0, () => true)).toBe("stack-open");
     expect(rowKind(row(), 0, () => true)).toBe("");
@@ -54,7 +57,7 @@ describe("hintsFor", () => {
   });
 
   it("shows scroll and back or close on the /keys sheet", () => {
-    expect(hintsFor(ctx({ sheet: true, picked: 2, row: "action" }))).toEqual([["↑↓", "Scroll"], ["esc", "Close"]]);
+    expect(hintsFor(ctx({ sheet: true, picked: 2, row: "action:" }))).toEqual([["↑↓", "Scroll"], ["esc", "Close"]]);
     expect(hintsFor(ctx({ sheet: true, keysBack: true }))[1]).toEqual(["esc", "Back"]);
   });
 
@@ -63,7 +66,9 @@ describe("hintsFor", () => {
   });
 
   it("names what ↵ does on action rows and stacks", () => {
-    expect(hintsFor(ctx({ row: "action" }))).toEqual([["↵", "Open"], ["esc", "Close"]]);
+    expect(hintsFor(ctx({ row: "action:" }))).toEqual([["↵", "Open"], ["esc", "Close"]]);
+    expect(hintsFor(ctx({ row: "action:Open form" }))).toEqual([["↵", "Open form"], ["esc", "Close"]]);
+    expect(hintsFor(ctx({ row: "action:Run" }))).toEqual([["↵", "Run"], ["esc", "Close"]]);
     expect(hintsFor(ctx({ row: "stack" }))).toEqual([["↵", "Expand stack"], [`${ALT_LABEL}→`, "Open all"], ["esc", "Close"]]);
     expect(hintsFor(ctx({ row: "stack-open" }))).toEqual([["↵", "Fold stack"], [`${ALT_LABEL}←`, "Fold all"], ["esc", "Close"]]);
   });
@@ -85,11 +90,22 @@ describe("hintsFor", () => {
   it("says esc clears what was typed in every kind of row, and closes with nothing typed", () => {
     expect(hintsFor(ctx({ typed: true })).at(-1)).toEqual(["esc", "Clear"]);
     expect(hintsFor(ctx({ typed: true, row: "stack" })).at(-1)).toEqual(["esc", "Clear"]);
-    expect(hintsFor(ctx({ typed: true, row: "action" })).at(-1)).toEqual(["esc", "Clear"]);
+    expect(hintsFor(ctx({ typed: true, row: "action:" })).at(-1)).toEqual(["esc", "Clear"]);
     expect(hintsFor(ctx({ typed: true, enterLabel: "Switch to tab" })).at(-1)).toEqual(["esc", "Clear"]);
     expect(hintsFor(ctx({ enterLabel: "Switch to tab" })).at(-1)).toEqual(["esc", "Close"]);
     expect(hintsFor(ctx({ sheet: true, typed: true })).at(-1)).toEqual(["esc", "Clear"]);
     expect(hintsFor(ctx({ sheet: true, typed: true, keysBack: true })).at(-1)).toEqual(["esc", "Back"]);
+  });
+
+  it("opens a list such as Favorites, and offers ⌥↑ ⌥↓ inside All favorites only with nothing typed", () => {
+    expect(hintsFor(ctx({ row: "list" }))).toEqual([["↵ / →", "Open"], ["esc", "Close"]]);
+    const inside = hintsFor(ctx({ reorder: true, folderUp: "all bookmarks", folderTop: "all bookmarks" }));
+    expect(inside.slice(-2)).toEqual([[`${ALT_LABEL}↑ ${ALT_LABEL}↓`, "Move"], ["⌫ / esc", "Up to all bookmarks"]]);
+    expect(hintsFor(ctx({ reorder: true, typed: true })).some(([, label]) => label === "Move")).toBe(false);
+  });
+
+  it("shows no open keys on a row with nothing to open", () => {
+    expect(hintsFor(ctx({ row: "no-open" }))).toEqual([["⌘K", "Actions"], ["esc", "Close"]]);
   });
 
   it("leaves ⌘K out on rows without actions", () => {

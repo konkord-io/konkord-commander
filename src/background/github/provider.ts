@@ -14,7 +14,6 @@ import { copyUrlAction, resultItem, unknownAction } from "../providers/rows";
 import { ownerPages, ownerUrl, repoUrl, type OwnerPage } from "./pages";
 import { clearRepoCache, getCachedOwnerType, getCachedRepos, getOwnerType, getRepos } from "./repos";
 
-const RECENT_LIMIT = 10;
 const NAME_WEIGHT = 1;
 const DESCRIPTION_WEIGHT = 0.35;
 const ARCHIVED_PENALTY = 12;
@@ -22,7 +21,6 @@ const OPEN_PATHS: Record<string, string> = { issues: "/issues", pulls: "/pulls",
 const OWNER_ID_PREFIX = "owner:";
 const PAGE_ACTION_PREFIX = "page:";
 const OWNERS_GROUP = "Orgs and users";
-const RECENT_GROUP = "Recently opened";
 
 interface RankedRepo {
   repo: RepoSummary;
@@ -100,8 +98,8 @@ function toItem(providerId: string, repo: RepoSummary, positions?: number[][]): 
 }
 
 /**
- * Builds the row for one org or user of a command, shown above the recent
- * repos when nothing is typed. ↵ opens its main page; ⌘K lists its other
+ * Builds the row for one org or user of a command, shown below the
+ * favorite and recent repos when nothing is typed. ↵ opens its main page; ⌘K lists its other
  * pages.
  */
 function ownerItem(providerId: string, owner: string, type: OwnerType | null): ResultItem {
@@ -203,36 +201,43 @@ export function createGithubProvider(cmd: CommandConfig): Provider {
     prefix: cmd.prefix,
     placeholder: `Search ${cmd.label} repos`,
     emptyText: "Type to search. Repos you open from here will be listed here.",
+    listNoun: "repo",
+    resultsGroup: "Repos",
 
     /**
      * Fuzzy-searches the command's repos, up to limit matches with more
      * set when there are others, so the palette loads them as you scroll.
-     * With nothing typed, lists the command's orgs and users first, then
-     * the repos recently opened through Konkord Commander, each under its
-     * own header. That list uses only local data, and warms the repo cache
-     * in the background.
+     * With nothing typed, lists the command's orgs and users under their
+     * own header (the Favorites and Recents groups are added above them for
+     * every source alike). That list uses only local data, and warms the
+     * repo cache in the background.
      */
     async search(query, limit) {
       const terms = splitTerms(query);
       if (terms.length === 0) {
-        const [recent, cached, types] = await Promise.all([
-          loadRecent(REPO_RECENTS),
-          Promise.all(owners.map((o) => getCachedRepos(cmd.id, o))),
-          Promise.all(owners.map((o) => getCachedOwnerType(cmd.id, o))),
-        ]);
+        const types = await Promise.all(owners.map((o) => getCachedOwnerType(cmd.id, o)));
         void repos().catch(() => {});
-        const known = cached.flatMap((list) => list ?? []);
-        const ownerRows = owners.map((o, i) => ownerItem(cmd.id, o, types[i]));
-        const recentRows = pickRecentRepos(owners, known, recent, limit)
-          .filter(shown)
-          .slice(0, Math.min(limit, RECENT_LIMIT))
-          .map((r) => ({ ...toItem(cmd.id, r), group: RECENT_GROUP }));
-        return [...ownerRows, ...recentRows];
+        return owners.map((o, i) => ownerItem(cmd.id, o, types[i]));
       }
       const all = (await repos()).filter(shown);
       const ranked = rankRepos(all, terms, limit + 1);
       const items = ranked.slice(0, limit).map((r) => toItem(cmd.id, r.repo, r.positions));
       return ranked.length > limit ? { items, more: true } : items;
+    },
+
+    /**
+     * Lists the repos of this command's orgs and users opened through
+     * Konkord Commander, newest first, for the Recents group and All
+     * recents, from local data only (see pickRecentRepos). Archived repos
+     * are left out unless the command includes them.
+     */
+    async recents(limit) {
+      const [recent, cached] = await Promise.all([loadRecent(REPO_RECENTS), Promise.all(owners.map((o) => getCachedRepos(cmd.id, o)))]);
+      const known = cached.flatMap((list) => list ?? []);
+      return pickRecentRepos(owners, known, recent, Number.MAX_SAFE_INTEGER)
+        .filter(shown)
+        .slice(0, limit)
+        .map((r) => toItem(cmd.id, r));
     },
 
     /**

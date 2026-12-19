@@ -19,6 +19,7 @@ const ACTION_ID = "src:";
 const DISCOVERY_MAX_AGE_MS = 5 * 60 * 1000;
 const TIMEOUT_MS = 10_000;
 const ACTION_ICONS_BY_TYPE: Record<SourceAction["type"], ActionIcon> = { open: "open", copy: "copy", call: "run" };
+const ENTER_LABELS_BY_TYPE: Record<SourceAction["type"], string> = { open: "Open", copy: "Copy", call: "Run" };
 
 const discoveries = new Map<string, { at: number; url: string; token: string; discovery: SourceDiscovery }>();
 
@@ -85,7 +86,8 @@ export function toActionDef(action: SourceAction): ActionDef {
 
 /**
  * Builds the row for one of the source's general actions, shown in the
- * Actions group; ↵ runs it.
+ * Actions group; ↵ runs it, and the footer says what that does: open,
+ * copy or run.
  */
 function actionRow(providerId: string, action: SourceAction, positions?: number[][]): ResultItem {
   return resultItem(
@@ -97,6 +99,7 @@ function actionRow(providerId: string, action: SourceAction, positions?: number[
       group: ACTIONS_GROUP,
       actionId: ACTION_ID + action.id,
       lineIcon: action.danger ? "trash" : ACTION_ICONS_BY_TYPE[action.type],
+      enterLabel: ENTER_LABELS_BY_TYPE[action.type],
     },
     positions,
   );
@@ -105,8 +108,10 @@ function actionRow(providerId: string, action: SourceAction, positions?: number[
 /**
  * Builds the row for one search result, with the icon of the page it
  * opens (or of the source when it opens nothing), starrable as a favorite
- * when it has a URL, and marked as having no ⌘K actions when the source
- * gave it none and it cannot be a favorite.
+ * when it has a URL, marked as having nothing to open when it has neither
+ * a URL nor an Open action (so the footer shows no open keys), and as
+ * having no ⌘K actions when the source gave it none and it cannot be a
+ * favorite.
  */
 function itemRow(providerId: string, item: SourceItem, sourceUrl: string, group: string | undefined): ResultItem {
   return resultItem({
@@ -119,6 +124,7 @@ function itemRow(providerId: string, item: SourceItem, sourceUrl: string, group:
     iconUrl: faviconUrl(item.url ?? sourceUrl),
     favoriteKey: item.url && canBeFavorite(item.url) ? urlFavoriteKey(item.url) : undefined,
     ...(item.actions.length === 0 && !(item.url && canBeFavorite(item.url)) ? { noActions: true } : {}),
+    ...(!item.url && !item.actions.some((a) => a.type === "open" && a.url) ? { noOpen: true } : {}),
   });
 }
 

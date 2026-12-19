@@ -7,7 +7,7 @@ import { commandSymbol } from "./live-settings";
 import { clearRepoCache } from "./github/repos";
 import { CHROME_COMMANDS } from "../shared/chrome-commands";
 import { startDevReload } from "./dev-reload";
-import { actionsWithFavorite, bulkActionsFor, FAVORITE_ACTION_ID, markNoActions, runBulkActionFor, searchWithFavorites, toggleFavorite } from "./favorites";
+import { actionsWithFavorite, bulkActionsFor, FAVORITE_ACTION_ID, markNoActions, moveFavorite, MOVE_FAVORITE_ACTION_ID, runBulkActionFor, searchWithFavorites, toggleFavorite } from "./favorites";
 import { watchBookmarks } from "./providers/bookmarks";
 import { warmHistory, watchHistory } from "./providers/history";
 import { getProvider, listCommands, queryForCommand, resolveQuery } from "./providers/index";
@@ -138,8 +138,9 @@ async function lockLocalStorage(): Promise<void> {
  * Handles one message from the overlay or the fallback window: runs a search
  * through the provider the query routes to (inside the bookmark folder the
  * palette entered, if any), opens a chosen result, lists or
- * runs a result's ⌘K actions (with favorites first and marking favorites
- * handled here for every provider, also for several picked results at once), lists the configured "/" commands, or opens
+ * runs a result's ⌘K actions (with favorites first, and marking favorites
+ * and moving one in your order handled here for every provider, also for
+ * several picked results at once), lists the configured "/" commands, or opens
  * the options page (content scripts cannot do that themselves).
  */
 async function handleMessage(
@@ -173,6 +174,10 @@ async function handleMessage(
   if (msg.type === "runAction" && msg.actionId === FAVORITE_ACTION_ID) {
     return { ok: true, message: await toggleFavorite(msg.item) };
   }
+  if (msg.type === "runAction" && msg.actionId === MOVE_FAVORITE_ACTION_ID) {
+    await moveFavorite(msg.item, msg.value);
+    return { ok: true };
+  }
   if (msg.type === "runAction") {
     const provider = await getProvider(msg.item.providerId);
     if (!provider?.runAction) throw new Error("This result has no actions");
@@ -192,7 +197,7 @@ async function handleMessage(
       };
     }
     const limit = Math.min(Math.max(Math.floor(msg.limit ?? RESULT_LIMIT), 1), MAX_RESULT_LIMIT);
-    const { items, message, more, folder, placeholder } = await searchWithFavorites(provider, rest, limit, ctx, msg.folderId);
+    const { items, message, more, folder, placeholder, reorderable } = await searchWithFavorites(provider, rest, limit, ctx, msg.folderId);
     return {
       seq: msg.seq,
       providerId: provider.id,
@@ -204,6 +209,7 @@ async function handleMessage(
       ...(provider.runBulkAction ? { multiSelect: true } : {}),
       ...(more ? { more: true } : {}),
       ...(folder?.length ? { folder } : {}),
+      ...(reorderable ? { reorderable: true } : {}),
       items: markNoActions(provider, items),
       ...(message ? { message } : {}),
     };

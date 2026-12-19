@@ -9,6 +9,12 @@ export const CHROME_COMMANDS = {
   history: "open-history",
 } as const;
 
+export const CHROME_KEY_ROWS: readonly { label: string; command: string }[] = [
+  { label: "Open or close the palette", command: CHROME_COMMANDS.palette },
+  { label: "Open /tabs", command: CHROME_COMMANDS.tabs },
+  { label: "Open /history", command: CHROME_COMMANDS.history },
+];
+
 export const SHORTCUTS_PAGE = "chrome://extensions/shortcuts";
 
 /**

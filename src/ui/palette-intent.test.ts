@@ -124,6 +124,13 @@ describe("keyIntent", () => {
     expect(keyIntent(key("ArrowRight", "", { altKey: true }), ctx({ item: IN_FOLDER, view: "actions" })).kind).toBe("none");
   });
 
+  it("moves the selected row with ⌥↑ and ⌥↓ only where rows can be moved, with nothing typed", () => {
+    expect(keyIntent(key("ArrowUp", "", { altKey: true }), ctx({ reorder: true }))).toEqual({ kind: "reorder", direction: -1 });
+    expect(keyIntent(key("ArrowDown", "", { altKey: true }), ctx({ reorder: true }))).toEqual({ kind: "reorder", direction: 1 });
+    expect(keyIntent(key("ArrowDown", "", { altKey: true }), ctx({ reorder: true, typed: true }))).toEqual({ kind: "move", direction: 1 });
+    expect(keyIntent(key("ArrowDown", "", { altKey: true }), ctx())).toEqual({ kind: "move", direction: 1 });
+  });
+
   it("goes up a folder with ⌫ or ← only inside a folder with nothing typed", () => {
     expect(keyIntent(key("Backspace"), ctx({ inFolder: true }))).toEqual({ kind: "folder-up" });
     expect(keyIntent(key("ArrowLeft"), ctx({ inFolder: true, caretAtStart: true }))).toEqual({ kind: "folder-up" });

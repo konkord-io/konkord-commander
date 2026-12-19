@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { normalizeUrl, pickRecent } from "./bookmarks";
+import { favoritePages, normalizeUrl, pickRecent } from "./bookmarks";
+import { normalizeFavorites, repoFavoriteKey, urlFavoriteKey } from "../../shared/favorites";
 import { inScope, type BookmarkEntry } from "./bookmark-tree";
 import { pushRecent } from "./recent";
 
@@ -76,5 +77,24 @@ describe("pushRecent", () => {
       { id: "c", openedAt: 3 },
     ]);
     expect(pushRecent(list, "z", 9, 2).map((r) => r.id)).toEqual(["z", "a"]);
+  });
+});
+
+describe("favoritePages", () => {
+  const favorites = normalizeFavorites([
+    { key: urlFavoriteKey("https://c.test/"), title: "C", at: 1, order: 1 },
+    { key: urlFavoriteKey("https://mail.octocat.test/"), title: "Mail", at: 2, order: 2 },
+    { key: repoFavoriteKey("acme/porter"), title: "acme/porter", at: 3, order: 3 },
+    { key: urlFavoriteKey("https://a.test/"), title: "A", at: 4, order: 0 },
+  ]);
+
+  it("lists every starred page in your order, bookmarked or not, and leaves repos out", () => {
+    const out = favoritePages(favorites, entries, true).map((p) => ("entry" in p ? p.entry.id : p.url));
+    expect(out).toEqual(["a", "c", "https://mail.octocat.test/"]);
+  });
+
+  it("lists only bookmarks in a folder command", () => {
+    const out = favoritePages(favorites, entries, false).map((p) => ("entry" in p ? p.entry.id : p.url));
+    expect(out).toEqual(["a", "c"]);
   });
 });

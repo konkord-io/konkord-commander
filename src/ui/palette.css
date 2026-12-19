@@ -280,6 +280,16 @@
   color: var(--bp-accent-text);
 }
 
+.bp-row.bp-moved {
+  animation: bp-moved 0.35s ease-out;
+}
+
+@keyframes bp-moved {
+  from {
+    background: color-mix(in oklch, var(--bp-accent) 35%, transparent);
+  }
+}
+
 .bp-group {
   position: sticky;
   top: -8px;

@@ -301,6 +301,21 @@ body {
   border-top: 0.5px solid var(--opt-divider);
 }
 
+.opt-row.is-flashed {
+  animation: opt-flash 1.6s ease-out;
+}
+
+@keyframes opt-flash {
+  0%,
+  30% {
+    box-shadow: inset 0 0 0 2px var(--opt-accent);
+    background: var(--opt-soft);
+  }
+  100% {
+    box-shadow: none;
+  }
+}
+
 label.opt-row {
   cursor: pointer;
 }

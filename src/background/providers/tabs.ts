@@ -211,6 +211,8 @@ export const tabsProvider: Provider = {
   placeholder: "Search open tabs",
   emptyText: "No open tabs.",
   enterLabel: "Switch to tab",
+  listNoun: "tab",
+  resultsGroup: "Tabs",
   search,
   favorites,
 

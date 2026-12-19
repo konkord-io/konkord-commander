@@ -1,7 +1,7 @@
 import { rankByFields, splitTerms, TITLE_WEIGHT, URL_WEIGHT } from "../../shared/fuzzy";
 import type { ActionDef, Provider, ResultItem, SearchResult } from "../../shared/types";
 import { faviconUrl } from "../../shared/favicon";
-import { canBeFavorite, urlFavoriteKey, urlOfFavoriteKey } from "../../shared/favorites";
+import { canBeFavorite, loadFavorites, urlFavoriteKey, urlOfFavoriteKey, type Favorite } from "../../shared/favorites";
 import { editBookmarkForm, newBookmarkForm, parseFormValue, rememberFolder } from "../bookmark-form";
 import { getTab, openUrl } from "../open";
 import { loadRecent, recordOpen, type RecentOpen } from "./recent";
@@ -30,15 +30,15 @@ interface BookmarksProviderOptions {
 
 const DEFAULT_PROVIDER_ID = "bookmarks";
 const PATH_WEIGHT = 0.45;
-const RECENT_LIMIT = 10;
 const ACTIONS_GROUP = "Actions";
-const RECENT_GROUP = "Recents";
 const FOLDERS_GROUP = "Folders";
 const BOOKMARKS_GROUP = "Bookmarks";
 const ADD_CURRENT_ID = "action:add-current";
 const NEW_ID = "action:new";
 const EDIT_PREFIX = "action:edit:";
 const GO_TO_FOLDER_ID = "goToFolder";
+const FAVORITE_PAGE_PREFIX = "fav:";
+const FORM_ENTER_LABEL = "Open form";
 
 let cache: Promise<BookmarkIndex> | null = null;
 
@@ -199,6 +199,57 @@ export function pickRecent(entries: BookmarkEntry[], recent: RecentOpen[], limit
   return out;
 }
 
+export type FavoritePage = { entry: BookmarkEntry } | { url: string; title: string };
+
+/**
+ * Lists the favorite pages a bookmark search shows, in the favorites'
+ * order, one per page even when it is bookmarked twice: a favorite that is
+ * bookmarked in scope as that bookmark, and, when allPages is set (the
+ * bookmark search without a command), every other starred page as the
+ * page itself, so a starred tab or history page shows too after it is
+ * closed. Repos and other kinds of favorites are left out.
+ */
+export function favoritePages(favorites: Favorite[], entries: BookmarkEntry[], allPages: boolean): FavoritePage[] {
+  const byUrl = new Map<string, BookmarkEntry>();
+  for (const e of entries) if (!byUrl.has(e.url)) byUrl.set(e.url, e);
+  const out: FavoritePage[] = [];
+  for (const f of favorites) {
+    const url = urlOfFavoriteKey(f.key);
+    if (!url) continue;
+    const entry = byUrl.get(url);
+    if (entry) out.push({ entry });
+    else if (allPages && canBeFavorite(url)) out.push({ url, title: f.title });
+  }
+  return out;
+}
+
+/**
+ * Builds the row for a starred page that is not bookmarked, in the
+ * bookmark search: its title, its URL and its icon. ↵ opens the page; ⌘K
+ * offers to bookmark it and to copy its URL.
+ */
+function favoritePageRow(providerId: string, page: { url: string; title: string }, positions?: number[][]): ResultItem {
+  return resultItem(
+    {
+      id: `${FAVORITE_PAGE_PREFIX}${page.url}`,
+      providerId,
+      title: page.title || toDisplayUrl(page.url),
+      subtitle: page.url,
+      iconUrl: faviconUrl(page.url),
+      favoriteKey: urlFavoriteKey(page.url),
+    },
+    positions,
+  );
+}
+
+/**
+ * Gives the URL a starred-page row stands for, or undefined for a
+ * bookmark row.
+ */
+function favoritePageUrl(item: ResultItem): string | undefined {
+  return item.id.startsWith(FAVORITE_PAGE_PREFIX) ? item.id.slice(FAVORITE_PAGE_PREFIX.length) : undefined;
+}
+
 /**
  * Tells whether a page can sensibly be bookmarked from the palette: it has
  * a URL and is not the New Tab page, a blank page or an extension page.
@@ -211,7 +262,8 @@ export function isBookmarkable(url: string | undefined): url is string {
  * Builds the Actions group shown before anything is typed: "Add current
  * site as bookmark" for the page the palette was opened on, or "Edit
  * bookmark for this page" when it is already bookmarked, then "Create new
- * bookmark". ↵ on these opens the bookmark form instead of a page.
+ * bookmark". ↵ on these opens the bookmark form instead of a page, which
+ * the footer says.
  */
 async function actionRows(providerId: string, tabId: number | undefined): Promise<ResultItem[]> {
   const rows: ResultItem[] = [];
@@ -228,6 +280,7 @@ async function actionRows(providerId: string, tabId: number | undefined): Promis
         lineIcon: existing ? "edit" : "bookmarkAdd",
         group: ACTIONS_GROUP,
         actionId: existing ? "edit" : "add",
+        enterLabel: FORM_ENTER_LABEL,
       }),
     );
   }
@@ -240,6 +293,7 @@ async function actionRows(providerId: string, tabId: number | undefined): Promis
       lineIcon: "bookmarkAdd",
       group: ACTIONS_GROUP,
       actionId: "add",
+      enterLabel: FORM_ENTER_LABEL,
     }),
   );
   return rows;
@@ -341,10 +395,9 @@ export function createBookmarksProvider(options: BookmarksProviderOptions): Prov
   /**
    * Lists what a place shows before anything is typed: its folders, then
    * its bookmarks (then, at the top of all bookmarks, Other bookmarks), as
-   * many as the limit allows. The top level first has
-   * the Actions group (add or edit the current page, create a bookmark)
-   * and, under Recents, the ten bookmarks most recently opened through
-   * Konkord Commander (none when nothing was opened from here yet).
+   * many as the limit allows. The top level first has the Actions group
+   * (add or edit the current page, create a bookmark); the Favorites and
+   * Recents groups are added above the listing for every source alike.
    */
   const browse = async (place: Place, limit: number, tabId: number | undefined): Promise<SearchResult> => {
     const here = place.path.at(-1);
@@ -358,9 +411,20 @@ export function createBookmarksProvider(options: BookmarksProviderOptions): Prov
     const more = rows.length > limit ? { more: true } : {};
     if (here) return { items: rows.slice(0, limit), ...more, ...(rows.length ? {} : { message: `${here.title} is empty` }) };
     const actions = await actionRows(options.id, tabId);
-    const entries = place.index.entries.filter((e) => inScope(e, scope));
-    const recent = pickRecent(entries, await loadRecent(), Math.min(limit, RECENT_LIMIT)).map((e) => toItem(options.id, place, e, { group: RECENT_GROUP }));
-    return { items: [...actions, ...recent, ...rows.slice(0, limit)], ...more };
+    return { items: [...actions, ...rows.slice(0, limit)], ...more };
+  };
+
+  /**
+   * Finds the starred pages that are not bookmarked whose title or URL
+   * matches what was typed, best first, for the top of the bookmark
+   * search without a command.
+   */
+  const matchingFavoritePages = async (place: Place, terms: string[], limit: number): Promise<ResultItem[]> => {
+    const pages = favoritePages(await loadFavorites(), place.index.entries, true).filter((p): p is { url: string; title: string } => !("entry" in p));
+    return rankByFields(pages, terms, (p) => [
+      { text: p.title || toDisplayUrl(p.url), weight: TITLE_WEIGHT },
+      { text: p.url, weight: URL_WEIGHT },
+    ], { limit }).map((r) => favoritePageRow(options.id, r.item, r.positions));
   };
 
   /**
@@ -368,11 +432,13 @@ export function createBookmarksProvider(options: BookmarksProviderOptions): Prov
    * come first under Folders; bookmarks follow, fuzzy-matched on title,
    * URL and where they lie as seen from the place (every word must match
    * one of them; title hits weigh most), under Bookmarks when there are
-   * folder rows above them. Up to limit folders and limit bookmarks are
+   * folder rows above them. At the top of the bookmark search without a
+   * command, starred pages that are not bookmarked match too. Up to limit
+   * folders and limit bookmarks are
    * returned, with more set when either was cut, so the palette loads the
    * rest as you scroll.
    */
-  const find = (place: Place, terms: string[], limit: number): SearchResult => {
+  const find = async (place: Place, terms: string[], limit: number): Promise<SearchResult> => {
     const pool = searchPool(place.index, place.roots, place.path);
     const details = new Map(pool.bookmarks.map((e) => [e.id, placeDetail(place.index, place.roots, place.path, e.folderIds).text]));
     const ranked = rankByFields(
@@ -389,8 +455,10 @@ export function createBookmarksProvider(options: BookmarksProviderOptions): Prov
     const more = ranked.length > limit || allFolders.length > limit;
     const folders = allFolders.slice(0, limit);
     const group = folders.length ? BOOKMARKS_GROUP : undefined;
+    const pages = scope.length === 0 && place.path.length === 0 ? await matchingFavoritePages(place, terms, limit) : [];
     const items = [
       ...folders.map((r) => folderRow(options.id, place, r.item, FOLDERS_GROUP, r.positions)),
+      ...pages.map((r) => ({ ...r, ...(group ? { group } : {}) })),
       ...ranked.slice(0, limit).map((r) => toItem(options.id, place, r.item, { positions: r.positions, group })),
     ];
     const here = place.path.at(-1);
@@ -403,6 +471,7 @@ export function createBookmarksProvider(options: BookmarksProviderOptions): Prov
     label: options.label,
     prefix: options.prefix,
     placeholder: scope.length ? `Search ${options.label}` : "Search bookmarks",
+    resultsGroup: BOOKMARKS_GROUP,
 
     /**
      * Searches or browses at a place: the top level, or the folder the
@@ -415,7 +484,7 @@ export function createBookmarksProvider(options: BookmarksProviderOptions): Prov
       const place = await placeOf(folderId);
       const here = place.path.at(-1);
       const terms = splitTerms(query);
-      const found = terms.length === 0 ? await browse(place, limit, ctx.tabId) : find(place, terms, limit);
+      const found = terms.length === 0 ? await browse(place, limit, ctx.tabId) : await find(place, terms, limit);
       return {
         ...found,
         folder: place.path.map((f) => ({ id: f.id, title: f.title })),
@@ -424,30 +493,43 @@ export function createBookmarksProvider(options: BookmarksProviderOptions): Prov
     },
 
     /**
-     * Lists this command's bookmarks of favorite pages for the Favorites
-     * group, one row per page even when it is bookmarked twice.
+     * Lists the favorites for the Favorites group and All favorites, in
+     * the favorites' order (see favoritePages): without a command every
+     * starred page, bookmarked or not; in a folder command only its
+     * bookmarks of starred pages.
      */
     async favorites(favs, limit) {
-      const urls = new Set(favs.map((f) => urlOfFavoriteKey(f.key)).filter(Boolean));
-      if (urls.size === 0) return [];
       const place = await placeOf();
-      const seen = new Set<string>();
-      const rows: ResultItem[] = [];
-      for (const entry of place.index.entries) {
-        if (!inScope(entry, scope) || !urls.has(entry.url) || seen.has(entry.url)) continue;
-        seen.add(entry.url);
-        rows.push(toItem(options.id, place, entry));
-        if (rows.length >= limit) break;
-      }
-      return rows;
+      const entries = place.index.entries.filter((e) => inScope(e, scope));
+      return favoritePages(favs, entries, scope.length === 0)
+        .slice(0, limit)
+        .map((p) => ("entry" in p ? toItem(options.id, place, p.entry) : favoritePageRow(options.id, p)));
+    },
+
+    /**
+     * Lists the bookmarks of this search opened through Konkord Commander,
+     * newest first, for the Recents group and All recents. Only bookmarks
+     * opened from here count (see pickRecent).
+     */
+    async recents(limit) {
+      const place = await placeOf();
+      const entries = place.index.entries.filter((e) => inScope(e, scope));
+      return pickRecent(entries, await loadRecent(), limit).map((e) => toItem(options.id, place, e));
     },
 
     /**
      * Opens a bookmark by looking its URL up by id in the cache instead of
      * trusting a URL sent from the page, records it as recently opened, then
-     * hands off to the shared opener.
+     * hands off to the shared opener. A starred page that is not bookmarked
+     * opens only when it still is a favorite.
      */
     async open(item, mode, ctx) {
+      const page = favoritePageUrl(item);
+      if (page !== undefined) {
+        const starred = (await loadFavorites()).some((f) => f.key === urlFavoriteKey(page));
+        if (starred && canBeFavorite(page)) await openUrl(page, mode, ctx);
+        return;
+      }
       const entry = (await getEntries()).find((e) => e.id === item.id);
       if (!entry) return;
       await recordOpen(entry.id);
@@ -460,8 +542,9 @@ export function createBookmarksProvider(options: BookmarksProviderOptions): Prov
      * "Create new bookmark", the edit form for "Edit bookmark for this
      * page", and for a bookmark Go to folder (when it lies somewhere else
      * than the place shown, which the palette then enters), Edit, Copy URL
-     * and Delete. New bookmarks start in this command's folder, if it has
-     * one.
+     * and Delete, and for a starred page that is not bookmarked Copy URL
+     * and Bookmark page. New bookmarks start in this command's folder, if
+     * it has one.
      */
     async actions(item, ctx) {
       if (item.id === ADD_CURRENT_ID) {
@@ -475,6 +558,8 @@ export function createBookmarksProvider(options: BookmarksProviderOptions): Prov
       if (item.id.startsWith(EDIT_PREFIX)) {
         return [{ id: "edit", label: "Edit bookmark", kind: "form", form: await editBookmarkForm(item.id.slice(EDIT_PREFIX.length)), icon: "edit" }];
       }
+      const page = favoritePageUrl(item);
+      if (page !== undefined) return [copyUrlAction(page), await bookmarkPageAction("Bookmark page", item.title, page)];
       const entry = (await getEntries()).find((e) => e.id === item.id);
       if (!entry) return [];
       const goTo: ActionDef[] = item.folderId ? [{ id: GO_TO_FOLDER_ID, label: "Go to folder", kind: "folder", folderId: item.folderId, icon: "folder" }] : [];
@@ -489,11 +574,18 @@ export function createBookmarksProvider(options: BookmarksProviderOptions): Prov
     /**
      * Applies a form or ⌘K action through Chrome's bookmarks API: adds a
      * bookmark, saves an edited one (moving it when its folder changed),
-     * or deletes one, and returns the confirmation to show. Remembers the
+     * or deletes one (or bookmarks a starred page that is not bookmarked
+     * yet), and returns the confirmation to show. Remembers the
      * folder a bookmark was added or moved to, and drops the cache so the
      * next search shows the change.
      */
     async runAction(item, actionId, value) {
+      const page = favoritePageUrl(item);
+      if (page !== undefined) {
+        const done = await runBookmarkPageAction(actionId, value, page);
+        if (done) return done;
+        throw unknownAction(actionId);
+      }
       if (actionId === "add") return addBookmarkFromForm(value);
       if (actionId === "edit") return saveBookmarkFromForm(bookmarkIdOf(item), value);
       if (actionId === "delete") {

@@ -94,6 +94,14 @@ describe("arrangeSourceRows", () => {
     ]);
   });
 
+  it("says what ↵ does on an action row, and marks a result with nothing to open", () => {
+    const rows = arrangeSourceRows("p", discovery, items, "", SOURCE);
+    expect(rows.map((r) => r.enterLabel)).toEqual(["Open", "Run", undefined]);
+    expect(rows[2].noOpen).toBe(true);
+    const linked = parseSearch({ items: [{ id: "y", title: "api", url: "https://ops.acme.test/api" }] }, SOURCE, 50).items;
+    expect(arrangeSourceRows("p", discovery, linked, "", SOURCE)[2].noOpen).toBeUndefined();
+  });
+
   it("keeps only matching general actions while typing", () => {
     const rows = arrangeSourceRows("p", discovery, items, "incid", SOURCE);
     expect(rows.map((r) => r.title)).toEqual(["Declare incident", "billing"]);

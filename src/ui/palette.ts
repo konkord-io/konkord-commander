@@ -23,6 +23,7 @@ import { keyIntent, type KeyIntent } from "./palette-intent";
 import { escStep, hintsFor, rowKind as rowKindOf, type ViewKind } from "./palette-hints";
 
 const ABOUT_PROVIDER_ID = "builtin:about";
+const MOVE_FAVORITE_ACTION = "moveFavorite";
 import { commandHeadLength, commandText, isCommandQuery, isEmptyQuery, splitCommand } from "../shared/query";
 
 export interface PaletteHost {
@@ -171,11 +172,12 @@ function baseRow(index: number, className = "bp-row"): HTMLLIElement {
 
 /**
  * Builds one result row: favicon (or the action's line icon for rows in
- * the Actions group, never the site's favicon, or a folder for a history
- * stack and a bookmark folder), highlighted title, the details line under
- * it (URL or description) and the info on the right (folder, window,
- * time, flags). A bookmark folder ends with a › to show it can be entered.
- * The Show details and Show info settings hide the details and the info.
+ * the Actions group, never the site's favicon, a folder for a history
+ * stack and a folder, or the line icon of a list such as Favorites),
+ * highlighted title, the details line under it (URL or description) and
+ * the info on the right (folder, window, time, flags). A folder or list
+ * ends with a › to show it can be entered. The Show details and Show info
+ * settings hide the details and the info.
  */
 function renderRow(item: ResultItem, index: number, expanded = false): HTMLLIElement {
   const li = baseRow(index, "bp-row");
@@ -183,7 +185,7 @@ function renderRow(item: ResultItem, index: number, expanded = false): HTMLLIEle
   let icon: HTMLElement;
   if (item.stack) {
     icon = folderIcon(expanded, item.stack.color);
-  } else if (item.folder) {
+  } else if (item.folder && !item.lineIcon) {
     icon = folderIcon(false);
   } else if (item.lineIcon) {
     const svg = actionIcon(item.lineIcon);
@@ -538,6 +540,8 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   let crumbs: FolderCrumb[] = [];
   let reselectListed = false;
   let lockedHead = "";
+  let reorderable = false;
+  let movedId: string | null = null;
 
   /**
    * Gives the whole query of the results view: the command shown in
@@ -684,8 +688,9 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   }
 
   /**
-   * Tells whether the results show the inside of a bookmark folder, below
-   * the top level of the bookmark search or of a folder command.
+   * Tells whether the results show the inside of a folder, below the top
+   * level of the source: a bookmark folder, or a list such as Favorites,
+   * which is entered the same way in every source that has it.
    */
   function inFolder(): boolean {
     return !!folder && crumbs.length > 0;
@@ -693,8 +698,8 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
 
   /**
    * Names the level above the folder you are in, for the ⌫ hint: the
-   * folder above it, or the top level ("all bookmarks", or the folder
-   * command's name).
+   * folder above it, or the top level ("all bookmarks", or the command's
+   * name).
    */
   function upLabel(): string {
     const parent = crumbs.at(-2);
@@ -703,15 +708,15 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   }
 
   /**
-   * Names the top level a folder command or the bookmark search goes back
-   * to from inside its folders: the command's name, or "all bookmarks".
+   * Names the top level a command or the bookmark search goes back to from
+   * inside its folders and lists: the command's name, or "all bookmarks".
    */
   function topLabel(): string {
     return commandOf(query()) ? providerLabel : "all bookmarks";
   }
 
   /**
-   * Shows the path of the bookmark folder you are in as chips in the
+   * Shows the path of the folder or list you are in as chips in the
    * search field, while the results show. After a command, such as /w, the
    * chips go after it ("/w [Acme Platform] › …"): the command moves out of
    * the field into lockedHead and is drawn in front of the chips, and it
@@ -739,7 +744,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   }
 
   /**
-   * Searches again inside a bookmark folder (or at the top level, with
+   * Searches again inside a folder or list (or at the top level, with
    * none), clearing what was typed after the command, and selects the row
    * with the given id once the results are back, preferring the row in
    * the folder's own listing when listed is set.
@@ -756,8 +761,9 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   }
 
   /**
-   * Enters a bookmark folder: ↵ or → on a folder row, or ⌥→ and "Go to
-   * folder" on a bookmark, which then is selected in its folder.
+   * Enters a folder or list: ↵ or → on a folder row (a bookmark folder,
+   * or a row such as Favorites or All recents), or ⌥→ and "Go to folder"
+   * on a bookmark, which then is selected in its folder.
    */
   function enterFolder(id: string, bookmarkId?: string): void {
     browseFolder(id, bookmarkId, !!bookmarkId);
@@ -889,6 +895,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
       enterLabel,
       noActions: !!row?.noActions,
       typed: !isEmptyQuery(query(), settings.commandPrefix),
+      reorder: reorderable,
       openMode: settings.openMode,
       actionsKey: keyLabel("actions"),
       formHints: kind === "form" && view.kind === "form" && "hints" in view.form ? view.form.hints() : undefined,
@@ -994,6 +1001,8 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     reselectId = null;
     reselectListed = false;
     select(keep >= 0 ? keep : 0);
+    if (movedId && items[selected]?.id === movedId) list.querySelector(".bp-row[aria-selected=true]")?.classList.add("bp-moved");
+    movedId = null;
   }
 
   /**
@@ -1072,6 +1081,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     multiSelect = !!response.multiSelect;
     more = !!response.more;
     crumbs = response.folder ?? [];
+    reorderable = !!response.reorderable;
     if (crumbs.length === 0) folder = undefined;
     if (!multiSelect) picks.clear();
     enterLabel = response.enterLabel;
@@ -1512,6 +1522,32 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   }
 
   /**
+   * Moves the selected row one place up or down in your order (⌥↑ and
+   * ⌥↓ inside All favorites), to where the row next to it is, then lists
+   * again with the moved row still selected and briefly marked. Does
+   * nothing at the ends of the list or while busy.
+   */
+  async function moveInOrder(direction: 1 | -1): Promise<void> {
+    const item = items[selected];
+    const other = items[selected + direction];
+    if (busy || !host.runAction || !reorderable || !item?.favoriteKey || !other?.favoriteKey || item.favoriteKey === other.favoriteKey) return;
+    busy = true;
+    try {
+      await host.runAction(item, MOVE_FAVORITE_ACTION, other.favoriteKey);
+      if (closed) return;
+      reselectId = item.id;
+      reselectListed = true;
+      keepScroll = true;
+      movedId = item.id;
+      await runSearch();
+    } catch (err) {
+      setStatus((err as Error).message, true);
+    } finally {
+      busy = false;
+    }
+  }
+
+  /**
    * Opens what an action row in the results stands for, such as "Create
    * new bookmark": asks the provider for the row's actions and starts the
    * one the row names (a form, a confirmation, or an open, copy or run
@@ -1619,7 +1655,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
 
   /**
    * Acts on a row: opens a result or the form an action row stands for,
-   * enters a bookmark folder, picks a "/" command, or chooses an action or
+   * enters a folder or list, picks a "/" command, or chooses an action or
    * confirms.
    */
   function activate(index: number, e: KeyboardEvent | MouseEvent): void {
@@ -1683,6 +1719,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
       caretAtStart: caretAt(false),
       inFolder: view.kind === "results" && inFolder(),
       typed: !isEmptyQuery(query(), settings.commandPrefix),
+      reorder: view.kind === "results" && reorderable,
     });
     if (intent.kind === "composing") return;
     if (intent.kind === "toggle-menu") {
@@ -1744,6 +1781,9 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
         break;
       case "page":
         pageStep(intent.direction);
+        break;
+      case "reorder":
+        void moveInOrder(intent.direction);
         break;
       case "all-stacks":
         setAllStacks(intent.open);

@@ -14,7 +14,7 @@ const token = { token: "ghp_x", login: "octocat", method: "token" as const };
  * Builds a backup with the sample commands and one favorite.
  */
 function sample(extra: Partial<Backup> = {}): Backup {
-  return { settings: { ...DEFAULT_SETTINGS, width: "wide" }, commands, favorites: [{ key: "url:https://acme.test/", title: "Acme", at: 1 }], ...extra };
+  return { settings: { ...DEFAULT_SETTINGS, width: "wide" }, commands, favorites: [{ key: "url:https://acme.test/", title: "Acme", at: 1, order: 1 }], ...extra };
 }
 
 describe("settings file", () => {
@@ -26,6 +26,22 @@ describe("settings file", () => {
     expect(plain.tokens).toBeUndefined();
     expect(backupToJson(sample())).not.toContain("githubTokens");
     expect(parseBackup(backupToJson(sample({ tokens: { c1: { acme: token } } }))).tokens).toEqual({ c1: { acme: token } });
+  });
+
+  it("keeps the favorites' own order, and gives favorites from an older file their oldest-first order", () => {
+    const favorites = [
+      { key: "url:https://a.acme.test/", title: "A", at: 1, order: 9 },
+      { key: "url:https://b.acme.test/", title: "B", at: 2, order: 3 },
+    ];
+    expect(parseBackup(backupToJson(sample({ favorites }))).favorites.map((f) => [f.title, f.order])).toEqual([
+      ["B", 3],
+      ["A", 9],
+    ]);
+    const old = JSON.stringify({ format: "konkord-commander-settings", version: 1, favorites: [{ key: "url:https://b.acme.test/", title: "B", at: 2 }, { key: "url:https://a.acme.test/", title: "A", at: 1 }] });
+    expect(parseBackup(old).favorites.map((f) => [f.title, f.order])).toEqual([
+      ["A", 1],
+      ["B", 2],
+    ]);
   });
 
   it("refuses files that are not settings files or come from a newer version", () => {

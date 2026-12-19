@@ -21,6 +21,8 @@ describe("shortcutGroups", () => {
     expect(keysOf(shortcutGroups({ ...base, mac: false }), "Open every stack")).toEqual(["Alt+→"]);
     expect(keysOf(shortcutGroups({ ...base, mac: true }), "Go to the selected bookmark's folder")).toEqual(["⌥→"]);
     expect(keysOf(shortcutGroups({ ...base, mac: false }), "Go to the selected bookmark's folder")).toEqual(["Alt+→"]);
+    expect(keysOf(shortcutGroups({ ...base, mac: true }), "Move the selected favorite up or down")).toEqual(["⌥↑", "⌥↓"]);
+    expect(keysOf(shortcutGroups({ ...base, mac: false }), "Move the selected favorite up or down")).toEqual(["Alt+↑", "Alt+↓"]);
     expect(keysOf(shortcutGroups({ ...base, mac: true }), "Add to or remove from favorites")).toEqual(["⇧⌘S"]);
     expect(keysOf(shortcutGroups({ ...base, mac: false }), "Add to or remove from favorites")).toEqual(["Ctrl+Shift+S"]);
   });

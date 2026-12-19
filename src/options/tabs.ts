@@ -1,15 +1,65 @@
+import { findSetting, withSymbol } from "../shared/settings-index";
 import { SETTINGS_TABS, tabNote, type SettingsTab } from "../shared/settings-tabs";
 
 const TABS = SETTINGS_TABS.map((t) => t.id);
 type Tab = SettingsTab;
 
+const FLASH = "is-flashed";
+const REVEAL_TRIES = 20;
+const REVEAL_RETRY_MS = 50;
+
 /**
- * Reads the tab named in the address (options.html#commands), falling back
- * to Appearance.
+ * Reads the tab named in the address (options.html#commands, or
+ * options.html#appearance/appearance.glow to point at one setting),
+ * falling back to Appearance.
  */
 function tabFromHash(): Tab {
-  const name = location.hash.slice(1);
+  const name = location.hash.slice(1).split("/")[0];
   return TABS.includes(name as Tab) ? (name as Tab) : "appearance";
+}
+
+/**
+ * Reads the setting named in the address after the page, if any.
+ */
+function settingFromHash(): string | undefined {
+  return location.hash.slice(1).split("/")[1] || undefined;
+}
+
+/**
+ * Finds the row of a setting from the settings index on its page, by its
+ * label as the page shows it (written with the chosen command symbol).
+ */
+function settingRow(id: string): HTMLElement | null {
+  const entry = findSetting(id);
+  const panel = entry && document.getElementById(`panel-${entry.tab}`);
+  if (!entry || !panel) return null;
+  const symbol = document.querySelector(".cmd-sym")?.textContent || "/";
+  const label = withSymbol(entry.label, symbol);
+  const rows = [...panel.querySelectorAll<HTMLElement>(".opt-row")];
+  return rows.find((row) => row.querySelector(".opt-label")?.textContent?.trim() === label) ?? null;
+}
+
+/**
+ * Shows the setting the address points at, as /settings in the palette
+ * asks for: unfolds the section it sits in when that is folded, scrolls
+ * it into the middle of the page and marks it for a moment. Rows drawn
+ * after the page loads, such as the Keyboard shortcuts, are waited for a
+ * little. The address then keeps just the page, so pointing at the same
+ * setting again works.
+ */
+function revealSetting(id: string, tries = REVEAL_TRIES): void {
+  const row = settingRow(id);
+  if (!row) {
+    if (tries > 0) window.setTimeout(() => revealSetting(id, tries - 1), REVEAL_RETRY_MS);
+    return;
+  }
+  const fold = row.closest("details");
+  if (fold) fold.open = true;
+  row.scrollIntoView({ block: "center", behavior: "smooth" });
+  row.classList.remove(FLASH);
+  void row.offsetWidth;
+  row.classList.add(FLASH);
+  row.addEventListener("animationend", () => row.classList.remove(FLASH), { once: true });
 }
 
 /**
@@ -26,7 +76,9 @@ function showTab(tab: Tab, focus = false): void {
     if (panel) panel.hidden = !active;
     if (active && focus) button?.focus();
   }
+  const setting = settingFromHash();
   if (location.hash.slice(1) !== tab) history.replaceState(null, "", `#${tab}`);
+  if (setting) revealSetting(setting);
 }
 
 /**

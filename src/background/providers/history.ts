@@ -149,14 +149,13 @@ function timeOfDay(time: number): string {
 }
 
 /**
- * Converts a history entry into a palette row, keyed by its URL. History
- * rows are never favorites: /history has no Favorites group and no way to
- * mark one.
+ * Converts a history entry into a palette row, keyed by its URL. A page
+ * can be starred here like anywhere else; /history has no Favorites group,
+ * and a starred page keeps its place in the list.
  */
 function toItem(entry: chrome.history.HistoryItem, detail: string, group: string | undefined, positions?: number[][]): ResultItem {
   const url = entry.url ?? "";
-  const row = urlRow({ id: url, providerId: HISTORY_PROVIDER_ID, title: entry.title ?? "", url, detail, group }, positions);
-  return { ...row, favoriteKey: undefined };
+  return urlRow({ id: url, providerId: HISTORY_PROVIDER_ID, title: entry.title ?? "", url, detail, group }, positions);
 }
 
 interface Entry {
@@ -345,6 +344,7 @@ export const historyProvider: Provider = {
   label: "History",
   prefix: HISTORY_PREFIX,
   placeholder: "Search history",
+  favoritesInPlace: true,
   emptyText: "No pages visited in the last 30 days.",
   search,
 

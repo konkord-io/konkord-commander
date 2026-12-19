@@ -28,6 +28,14 @@ export const PALETTE_KEY_LABELS: Record<PaletteKeyId, string> = {
   favorite: "Add to favorites",
 };
 
+export const PALETTE_KEY_NOTES: Record<PaletteKeyId, string> = {
+  menu: "Feedback, manual, changelog, row style, width and settings",
+  keys: "The list of every shortcut",
+  rows: "Title only, with description, with info",
+  actions: "For the selected result or the picked pages",
+  favorite: "Or remove from them",
+};
+
 const CHORD_RE = /^Mod\+(?:(Alt)\+)?(?:(Shift)\+)?([A-Z0-9])$/;
 
 const TAKEN: Record<string, string> = {

@@ -11,12 +11,24 @@ const ACCENTS = ["konkord", "blue", "purple", "pink", "orange", "green", "graphi
 const DENSITIES = ["comfortable", "compact"] as const;
 const WIDTHS = ["small", "normal", "wide"] as const;
 const HEADER_ALIGNS = ["left", "center"] as const;
+export const SHOWN_COUNTS = ["off", "3", "5", "10", "all"] as const;
 
 export type Theme = (typeof THEMES)[number];
 export type Accent = (typeof ACCENTS)[number];
 export type Density = (typeof DENSITIES)[number];
 export type HeaderAlign = (typeof HEADER_ALIGNS)[number];
 export type PaletteWidth = (typeof WIDTHS)[number];
+export type ShownCount = (typeof SHOWN_COUNTS)[number];
+
+/**
+ * Turns a Favorites or Recents setting into how many rows show before you
+ * type: none for Off, every one for All, otherwise the number chosen.
+ */
+export function shownLimit(count: ShownCount): number {
+  if (count === "off") return 0;
+  if (count === "all") return Infinity;
+  return Number(count);
+}
 
 export const PALETTE_WIDTH_PX: Record<PaletteWidth, number> = { small: 560, normal: 680, wide: 860 };
 
@@ -39,6 +51,8 @@ export interface Settings {
   historyStackMode: HistoryStackMode;
   commandPrefix: CommandPrefix;
   paletteKeys: PaletteKeys;
+  favoritesShown: ShownCount;
+  recentsShown: ShownCount;
 }
 
 export const APPEARANCE_KEYS = ["theme", "accent", "density", "headerAlign", "width", "blurPage", "dimPage", "glow", "transparency"] as const;
@@ -94,6 +108,8 @@ export const DEFAULT_SETTINGS: Settings = {
   historyStackMode: "always",
   commandPrefix: DEFAULT_COMMAND_PREFIX,
   paletteKeys: DEFAULT_PALETTE_KEYS,
+  favoritesShown: "5",
+  recentsShown: "5",
 };
 
 /**
@@ -176,6 +192,8 @@ export function normalizeSettings(raw: unknown): Settings {
     historyStackMode: oneOf(r.historyStackMode, HISTORY_STACK_MODES, DEFAULT_SETTINGS.historyStackMode),
     commandPrefix: oneOf(r.commandPrefix, COMMAND_PREFIXES, DEFAULT_SETTINGS.commandPrefix),
     paletteKeys: normalizePaletteKeys(r.paletteKeys),
+    favoritesShown: oneOf(r.favoritesShown, SHOWN_COUNTS, DEFAULT_SETTINGS.favoritesShown),
+    recentsShown: oneOf(r.recentsShown, SHOWN_COUNTS, DEFAULT_SETTINGS.recentsShown),
   };
 }
 

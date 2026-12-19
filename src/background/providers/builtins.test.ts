@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { dayLabel } from "./history";
 import { labelWindows } from "./tabs";
+import { matchSettings, settingsProvider } from "./settings";
 
 /**
  * Builds a minimal tab with an id, window and last-used time.
@@ -32,5 +33,25 @@ describe("dayLabel", () => {
     const expected = new Date(2026, 11, 1, 12).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
     expect(dayLabel(new Date(2026, 11, 1, 12).getTime(), now)).toBe(expected);
     expect(new Date(2026, 11, 1).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })).toBe("Tuesday 1 December");
+  });
+});
+
+describe("/settings", () => {
+  it("finds single settings by name first, and by where they live or their note", () => {
+    expect(matchSettings(["glow"], "/")[0].entry.label).toBe("Glow");
+    expect(matchSettings(["solid"], "/").map((m) => m.entry.label)).toContain("Transparency");
+    expect(matchSettings(["favorites"], "/")[0].entry.label).toBe("Favorites");
+  });
+
+  it("lists settings under Settings and matching pages under Pages", async () => {
+    const rows = (await settingsProvider.search("glow", 50, {})) as { title: string; subtitle: string; group?: string }[];
+    expect(rows[0]).toMatchObject({ title: "Glow", subtitle: "Appearance › More appearance", group: "Settings" });
+    const pages = (await settingsProvider.search("palette", 50, {})) as { title: string; group?: string }[];
+    expect(pages.filter((r) => r.group === "Pages").map((r) => r.title)).toEqual(["Palette"]);
+  });
+
+  it("lists the pages with nothing typed", async () => {
+    const rows = (await settingsProvider.search("", 50, {})) as { title: string }[];
+    expect(rows.map((r) => r.title)).toEqual(["Appearance", "Palette", "Commands", "Keyboard", "Export/Import", "History"]);
   });
 });

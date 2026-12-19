@@ -1,39 +1,29 @@
 import { quantity } from "../shared/text";
-import { loadFavorites, setFavorite, setFavorites, type Favorite } from "../shared/favorites";
+import { loadFavorites, setFavorite, setFavorites, swapFavoriteOrder, type Favorite } from "../shared/favorites";
+import { shownLimit } from "../shared/settings";
 import type { ActionDef, OpenContext, Provider, ResultItem, SearchResult } from "../shared/types";
+import { liveSettings } from "./live-settings";
+import {
+  arrangeBeforeTyping,
+  arrangeWhileTyping,
+  FOLDERS_GROUP,
+  LIST_KINDS,
+  LIST_TITLES,
+  listContents,
+  listOfFolder,
+  listRow,
+  markFavorites,
+  matchListName,
+  type ListKind,
+} from "./lists";
 
-export const FAVORITES_GROUP = "Favorites";
 export const FAVORITE_ACTION_ID = "favorite";
+export const MOVE_FAVORITE_ACTION_ID = "moveFavorite";
 
 /**
- * Puts favorites first in a provider's results and marks them with a star.
- * With nothing typed, the favorites the provider can show (favRows) come
- * under a Favorites header after any Actions rows, and are left out of the
- * groups below, except a folder's own listing, which always shows all it
- * holds. While typing, matching favorites move above the other matches
- * (but below matching folders), under a Favorites header when the results
- * have headers.
- */
-export function arrangeFavorites(items: ResultItem[], favRows: ResultItem[], keys: Set<string>, emptyQuery: boolean): ResultItem[] {
-  const marked = items.map((i) => (i.favoriteKey && keys.has(i.favoriteKey) ? { ...i, favorite: true } : i));
-  if (emptyQuery) {
-    if (favRows.length === 0) return marked;
-    const favIds = new Set(favRows.map((r) => r.id));
-    const actions = marked.filter((i) => i.actionId);
-    const rest = marked.filter((i) => !i.actionId && (i.listed || !favIds.has(i.id)));
-    const favs = favRows.map((r) => ({ ...r, favorite: true, group: FAVORITES_GROUP }));
-    return [...actions, ...favs, ...rest];
-  }
-  const favs = marked.filter((i) => i.favorite);
-  if (favs.length === 0) return marked;
-  const grouped = marked.some((i) => i.group);
-  const folders = marked.filter((i) => i.folder);
-  return [...folders, ...favs.map((i) => (grouped ? { ...i, group: FAVORITES_GROUP } : i)), ...marked.filter((i) => !i.favorite && !i.folder)];
-}
-
-/**
- * Orders a provider's favorite rows the way the favorites were marked,
- * oldest first, so the Favorites group stays put as you add to it.
+ * Orders a provider's favorite rows in your own order of the favorites,
+ * so the Favorites group and All favorites list them the way you arranged
+ * them.
  */
 function inMarkedOrder(rows: ResultItem[], favorites: Favorite[]): ResultItem[] {
   const order = new Map(favorites.map((f, i) => [f.key, i]));
@@ -42,24 +32,78 @@ function inMarkedOrder(rows: ResultItem[], favorites: Favorite[]): ResultItem[] 
 }
 
 /**
- * Runs a search (inside the bookmark folder given, if any) and arranges
- * its results around the favorites (see arrangeFavorites), passing on the
- * provider's message for an empty list, whether it has more results to
- * load (also when the Favorites group was cut at the limit), and the
- * folder it searched with its placeholder. Inside a folder, nothing typed
- * lists just that folder, so the Favorites group is left out.
+ * Collects every row of one of a provider's lists, in order: its
+ * favorites in your order, or its recents newest first. Undefined when
+ * the provider has no such list.
+ */
+async function listRows(provider: Provider, kind: ListKind, favorites: Favorite[], ctx: OpenContext): Promise<ResultItem[] | undefined> {
+  if (kind === "favorites") {
+    if (!provider.favorites) return undefined;
+    return favorites.length ? inMarkedOrder(await provider.favorites(favorites, Number.MAX_SAFE_INTEGER, ctx), favorites) : [];
+  }
+  return provider.recents ? provider.recents(Number.MAX_SAFE_INTEGER, ctx) : undefined;
+}
+
+/**
+ * Builds the Favorites and Recents rows for what was typed at a source's
+ * top level, for each list the source has whose name matches, saying how
+ * many rows it holds.
+ */
+async function matchingLists(provider: Provider, query: string, favorites: Favorite[], ctx: OpenContext): Promise<ResultItem[]> {
+  const rows: ResultItem[] = [];
+  for (const kind of LIST_KINDS) {
+    const positions = matchListName(LIST_TITLES[kind], query);
+    if (!positions) continue;
+    const all = await listRows(provider, kind, favorites, ctx);
+    if (all) rows.push(listRow(provider.id, kind, LIST_TITLES[kind], quantity(all.length, provider.listNoun ?? "page"), FOLDERS_GROUP, positions));
+  }
+  return rows;
+}
+
+/**
+ * Runs a search (inside the folder or list given, if any) and arranges its
+ * results around the favorites and recents, the same way for every
+ * source. Inside the Favorites or Recents list it shows that list (see
+ * listContents). Before you type at the top level, it adds the Favorites
+ * and Recents groups as many rows long as Settings → Palette says, with
+ * their All rows or, when set to Off, their rows in the Lists group (see
+ * arrangeBeforeTyping). While typing at the top level, the Favorites and
+ * Recents rows show when their name matches, and matching favorites come
+ * first (see arrangeWhileTyping). Inside a folder, nothing typed lists
+ * just that folder. Passes on the provider's message for an empty list,
+ * whether it has more results to load, and the folder it searched with
+ * its placeholder.
  */
 export async function searchWithFavorites(provider: Provider, query: string, limit: number, ctx: OpenContext, folderId?: string): Promise<SearchResult> {
   const emptyQuery = query.trim() === "";
-  const [found, favorites] = await Promise.all([provider.search(query, limit, ctx, folderId), loadFavorites()]);
+  const list = listOfFolder(folderId);
+  if (list) {
+    const favorites = await loadFavorites();
+    const rows = await listRows(provider, list, favorites, ctx);
+    if (rows) return listContents(list, rows, query, limit, new Set(favorites.map((f) => f.key)));
+  }
+  const [found, favorites] = await Promise.all([provider.search(query, limit, ctx, list ? undefined : folderId), loadFavorites()]);
   const result: SearchResult = Array.isArray(found) ? { items: found } : found;
-  if (favorites.length === 0) return result;
   const keys = new Set(favorites.map((f) => f.key));
   const atTop = !result.folder?.length;
-  const allFavRows = emptyQuery && atTop && provider.favorites ? inMarkedOrder(await provider.favorites(favorites, limit + 1, ctx), favorites) : [];
-  const favRows = allFavRows.slice(0, limit);
-  const more = result.more || allFavRows.length > limit;
-  return { ...result, ...(more ? { more } : {}), items: arrangeFavorites(result.items, favRows, keys, emptyQuery) };
+  if (!atTop) return { ...result, items: emptyQuery ? markFavorites(result.items, keys) : arrangeWhileTyping({ items: result.items, keys, inPlace: provider.favoritesInPlace }) };
+  if (!emptyQuery) {
+    const lists = provider.favoritesInPlace ? [] : await matchingLists(provider, query, favorites, ctx);
+    return { ...result, items: arrangeWhileTyping({ items: result.items, keys, lists, inPlace: provider.favoritesInPlace, resultsGroup: provider.resultsGroup }) };
+  }
+  const settings = liveSettings();
+  const [favRows, recentRows] = await Promise.all([listRows(provider, "favorites", favorites, ctx), listRows(provider, "recents", favorites, ctx)]);
+  const items = arrangeBeforeTyping({
+    providerId: provider.id,
+    items: result.items,
+    favorites: favRows,
+    recents: recentRows,
+    keys,
+    favoritesShown: shownLimit(settings.favoritesShown),
+    recentsShown: shownLimit(settings.recentsShown),
+    noun: provider.listNoun,
+  });
+  return { ...result, items };
 }
 
 /**
@@ -100,6 +144,16 @@ export async function toggleFavorite(item: ResultItem): Promise<string> {
   const on = (await loadFavorites()).some((f) => f.key === item.favoriteKey);
   await setFavorite(item.favoriteKey, item.title, !on);
   return on ? "Removed from favorites" : "Added to favorites";
+}
+
+/**
+ * Moves a favorite one place in your order, to where the favorite next to
+ * it in All favorites is (⌥↑ or ⌥↓), and says nothing, since the list
+ * shows the move.
+ */
+export async function moveFavorite(item: ResultItem, otherKey: string | undefined): Promise<void> {
+  if (!item.favoriteKey || !otherKey) throw new Error("Only favorites can be moved");
+  await swapFavoriteOrder(item.favoriteKey, otherKey);
 }
 
 const BULK_ADD_ID = "bulk:favorite";

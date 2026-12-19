@@ -1,12 +1,13 @@
 import { isModifierKey } from "../shared/shortcut";
 import { byId } from "./dom";
-import { CHROME_COMMANDS, chromeShortcuts, SHORTCUTS_PAGE } from "../shared/chrome-commands";
+import { CHROME_KEY_ROWS, chromeShortcuts, SHORTCUTS_PAGE } from "../shared/chrome-commands";
 import { loadCommands } from "../shared/commands";
 import { el } from "../shared/dom";
 import {
   DEFAULT_PALETTE_KEYS,
   PALETTE_KEY_IDS,
   PALETTE_KEY_LABELS,
+  PALETTE_KEY_NOTES,
   chordText,
   formatChord,
   paletteKeyProblem,
@@ -15,15 +16,8 @@ import {
 } from "../shared/palette-keys";
 import { IS_MAC, isPrimaryMod } from "../shared/platform";
 import { commandText } from "../shared/query";
+import { withSymbol } from "../shared/settings-index";
 import { saveSettings, type Settings } from "../shared/settings";
-
-const NOTES: Record<PaletteKeyId, string> = {
-  menu: "Feedback, manual, changelog, row style, width and settings",
-  keys: "The list of every shortcut",
-  rows: "Title only, with description, with info",
-  actions: "For the selected result or the picked pages",
-  favorite: "Or remove from them",
-};
 
 /**
  * Turns a key press into a palette shortcut ("Mod+Shift+B"), or returns
@@ -45,15 +39,10 @@ function chordFromEvent(e: KeyboardEvent): string | null {
  */
 async function renderChromeKeys(symbol: string): Promise<void> {
   const shortcuts = await chromeShortcuts();
-  const rows: [string, string][] = [
-    ["Open or close the palette", CHROME_COMMANDS.palette],
-    [`Open ${commandText(symbol, "tabs")}`, CHROME_COMMANDS.tabs],
-    [`Open ${commandText(symbol, "history")}`, CHROME_COMMANDS.history],
-  ];
   byId("chrome-keys").replaceChildren(
-    ...rows.map(([label, name]) => {
+    ...CHROME_KEY_ROWS.map(({ label, command }) => {
       const row = el("div", "opt-row");
-      row.append(el("span", "opt-label", label), el("span", "opt-kbd", shortcuts.get(name) || "Not set"));
+      row.append(el("span", "opt-label", withSymbol(label, symbol)), el("span", "opt-kbd", shortcuts.get(command) || "Not set"));
       return row;
     }),
   );
@@ -79,7 +68,7 @@ export async function initKeyboard(settings: Settings): Promise<{ applySettings(
   function paletteRow(id: PaletteKeyId): HTMLElement[] {
     const row = el("div", "opt-row");
     const text = el("div", "opt-text");
-    text.append(el("span", "opt-label", PALETTE_KEY_LABELS[id]), el("span", "opt-note", NOTES[id]));
+    text.append(el("span", "opt-label", PALETTE_KEY_LABELS[id]), el("span", "opt-note", PALETTE_KEY_NOTES[id]));
     row.append(text);
     if (keys[id] !== DEFAULT_PALETTE_KEYS[id] && recording !== id) {
       const reset = el("button", "opt-link", "Reset");

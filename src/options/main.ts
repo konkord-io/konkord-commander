@@ -7,9 +7,9 @@ import "./tab-history.css";
 import "./tab-keyboard.css";
 import "./tab-backup.css";
 import { createPalette, type PaletteHandle } from "../ui/palette";
-import { resultHints } from "../ui/palette-hints";
+import { ALT_LABEL, resultHints } from "../ui/palette-hints";
 import { faviconUrl } from "../shared/favicon";
-import { APPEARANCE_KEYS, DEFAULT_SETTINGS, appearanceDefaults, loadSettings, saveSettings, watchSettings, type Settings } from "../shared/settings";
+import { APPEARANCE_KEYS, DEFAULT_SETTINGS, appearanceDefaults, loadSettings, saveSettings, watchSettings, type Settings, type ShownCount } from "../shared/settings";
 import { formatChord } from "../shared/palette-keys";
 import { IS_MAC } from "../shared/platform";
 import type { ResultItem, SearchResponse } from "../shared/types";
@@ -59,10 +59,24 @@ function applyPageTheme(settings: Settings): void {
 }
 
 /**
+ * Words the note under the Palette page's Favorites or Recents control for
+ * the count chosen: what Off, All or a number shows before you type, and
+ * where the rest are.
+ */
+function shownNote(list: "favorites" | "recents", count: ShownCount): string {
+  const name = list === "favorites" ? "Favorites" : "Recents";
+  if (count === "off") return `Not listed; a “${name}” row opens them all.`;
+  if (count === "all") return `Every one of your ${list} is listed.`;
+  return `The first ${count}${list === "favorites" ? " in your order" : ", newest first"}; the rest are behind “All ${list}”.`;
+}
+
+/**
  * Checks the radio buttons and switches that match the given settings,
  * shows Reset to defaults only when an Appearance setting differs from its
- * default, writes the current row style key in the Show info note, and
- * writes the page heads' notes with the chosen command symbol.
+ * default, writes the current row style key in the Show info note, the
+ * notes under Favorites and Recents for the counts chosen and the favorite
+ * key in the Palette page's tip, and writes the page heads' notes with the
+ * chosen command symbol.
  */
 function syncControls(settings: Settings): void {
   for (const group of document.querySelectorAll<HTMLElement>("[role=radiogroup][data-setting]")) {
@@ -81,6 +95,14 @@ function syncControls(settings: Settings): void {
   if (reset) reset.hidden = APPEARANCE_KEYS.every((key) => settings[key] === DEFAULT_SETTINGS[key]);
   const rowsKey = document.getElementById("rows-key");
   if (rowsKey) rowsKey.textContent = formatChord(settings.paletteKeys.rows, IS_MAC);
+  for (const node of document.querySelectorAll<HTMLElement>("[data-shown-note]")) {
+    const key = node.dataset.shownNote === "recentsShown" ? "recentsShown" : "favoritesShown";
+    node.textContent = shownNote(key === "recentsShown" ? "recents" : "favorites", settings[key]);
+  }
+  const favoriteKey = document.getElementById("favorite-key");
+  if (favoriteKey) favoriteKey.textContent = formatChord(settings.paletteKeys.favorite, IS_MAC);
+  const moveKeys = document.getElementById("favorite-move-keys");
+  if (moveKeys) moveKeys.textContent = `${ALT_LABEL}↑ and ${ALT_LABEL}↓`;
   const note = document.getElementById("open-mode-note");
   if (note) {
     const [, primary, shift] = resultHints(settings.openMode);

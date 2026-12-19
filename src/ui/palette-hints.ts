@@ -67,17 +67,20 @@ export function resultHints(base: OpenMode, actionsKey = `${MOD_LABEL}K`): Hint[
 
 /**
  * Names the kind of the selected result for the footer hints: "picked:N"
- * while N pages are picked, an action row, a folded or an open history
- * stack, a bookmark folder, a bookmark whose folder ⌥→ goes to ("goto"),
- * or "" for an ordinary result. Pass the selected result and the
- * picked count only while the results view shows; the palette redraws the
- * hints when this changes.
+ * while N pages are picked, an action row (with what ↵ does on it), a
+ * folded or an open history stack, a list such as Favorites, a folder, a
+ * row whose folder ⌥→ goes to ("goto"), a row with nothing to open, or ""
+ * for an ordinary result. Pass the selected result and the picked count
+ * only while the results view shows; the palette redraws the hints when
+ * this changes.
  */
 export function rowKind(item: ResultItem | undefined, picked: number, isOpen: (item: ResultItem) => boolean): string {
   if (picked > 0) return `picked:${picked}`;
-  if (item?.actionId) return "action";
+  if (item?.actionId) return `action:${item.enterLabel ?? ""}`;
   if (item?.stack) return isOpen(item) ? "stack-open" : "stack";
+  if (item?.list) return "list";
   if (item?.folder) return "folder";
+  if (item?.noOpen) return "no-open";
   if (item?.folderId) return "goto";
   return "";
 }
@@ -98,6 +101,7 @@ export interface HintContext {
   folderUp?: string;
   folderTop?: string;
   typed?: boolean;
+  reorder?: boolean;
 }
 
 export type EscStep = "picks" | "back" | "text" | "folder" | "close";
@@ -150,24 +154,36 @@ function actionsHint(ctx: HintContext): Hint[] {
 }
 
 /**
+ * Gives the hint for moving the selected row in your order (⌥↑ ⌥↓) while
+ * All favorites shows with nothing typed, or nothing elsewhere.
+ */
+function moveHint(ctx: HintContext): Hint[] {
+  return ctx.reorder && !ctx.typed ? [[`${ALT_LABEL}↑ ${ALT_LABEL}↓`, "Move"]] : [];
+}
+
+/**
  * Picks the results view's hints: scroll and esc on the /keys sheet (esc
  * goes back, clears or closes); open, actions, pick more and clear while
- * pages are picked; only ↵ and esc on an action row (it opens a form and
- * has no actions); expand or fold on a history stack; open on a bookmark
- * folder; the source's own ↵ action (such as /tabs switching to a tab, or
+ * pages are picked; only ↵ and esc on an action row, with what ↵ does on
+ * it (such as opening the bookmark form, or running a custom source's
+ * action); expand or fold on a history stack; open on a list such as
+ * Favorites and on a folder; only the actions on a row with nothing to
+ * open; the source's own ↵ action (such as /tabs switching to a tab, or
  * /settings opening the settings) when it has one; otherwise the
- * open-mode keys, with ⌥→ for a bookmark whose folder it goes to. The ⌘K
- * hint shows only on rows that have actions, and the last hints always
- * say what esc does next (leaveHints).
+ * open-mode keys, with ⌥→ for a row whose folder it goes to. The ⌘K hint
+ * shows only on rows that have actions, ⌥↑ ⌥↓ only where rows can be
+ * moved, and the last hints always say what esc does next (leaveHints).
  */
 function resultsHints(ctx: HintContext): Hint[] {
   if (ctx.sheet) return [["↑↓", "Scroll"], ["esc", ctx.keysBack ? "Back" : ctx.typed ? "Clear" : "Close"]];
   if (ctx.picked > 0) return [["↵", `Open ${ctx.picked}`], [ctx.actionsKey, `Actions for ${quantity(ctx.picked, "page")}`], ["⇧↑↓", "Pick more"], ["esc", "Clear selection"]];
-  const leave = leaveHints(ctx);
-  if (ctx.row === "action") return [["↵", "Open"], ...leave];
+  const leave = [...moveHint(ctx), ...leaveHints(ctx)];
+  if (ctx.row.startsWith("action:")) return [["↵", ctx.row.slice(7) || "Open"], ...leave];
   if (ctx.row === "stack") return [["↵", "Expand stack"], [`${ALT_LABEL}→`, "Open all"], ...leave];
   if (ctx.row === "stack-open") return [["↵", "Fold stack"], [`${ALT_LABEL}←`, "Fold all"], ...leave];
+  if (ctx.row === "list") return [["↵ / →", "Open"], ...leave];
   if (ctx.row === "folder") return [["↵ / →", "Open folder"], ...leave];
+  if (ctx.row === "no-open") return [...actionsHint(ctx), ...leave];
   if (ctx.enterLabel) return [["↵", ctx.enterLabel], ...actionsHint(ctx), ...leave];
   const open = resultHints(ctx.openMode, ctx.actionsKey).slice(0, 3);
   const goTo: Hint[] = ctx.row === "goto" ? [[`${ALT_LABEL}→`, "Go to its folder"]] : [];
