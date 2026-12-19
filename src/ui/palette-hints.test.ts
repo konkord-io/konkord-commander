@@ -31,7 +31,7 @@ describe("rowKind", () => {
     expect(rowKind(row(), 0, () => true)).toBe("");
     expect(rowKind(row({ folder: true }), 0, () => false)).toBe("folder");
     expect(rowKind(row({ folderId: "f" }), 0, () => false)).toBe("goto");
-    expect(rowKind(undefined, 0, () => true)).toBe("");
+    expect(rowKind(undefined, 0, () => true)).toBe("none");
   });
 });
 
@@ -83,6 +83,24 @@ describe("hintsFor", () => {
     const goto = hintsFor(ctx({ row: "goto" }));
     expect(goto.slice(-2)).toEqual([[`${ALT_LABEL}→`, "Go to its folder"], ["esc", "Close"]]);
     expect(goto.slice(0, 4)).toEqual(resultHints("current", "⌘K").slice(0, 4));
+  });
+
+  it("names a GitHub org row's own keys: show repos, open on GitHub, more pages", () => {
+    const folderKeys = { enterLabel: "Show repos", openLabel: "Open on GitHub", actionsLabel: "More pages" };
+    expect(rowKind(row({ folder: true, folderKeys }), 0, () => false)).toBe("folder:Show repos|Open on GitHub|More pages");
+    expect(hintsFor(ctx({ row: "folder:Show repos|Open on GitHub|More pages", folderKeys }))).toEqual([
+      ["↵ / →", "Show repos"],
+      [expect.stringMatching(/↵$/), "Open on GitHub"],
+      ["⌘K", "More pages"],
+      ["esc", "Close"],
+    ]);
+    expect(hintsFor(ctx({ folderUp: "all repos", folderTop: "all repos" })).at(-1)).toEqual(["⌫ / esc", "Up to all repos"]);
+  });
+
+  it("only says what esc does when no row is selected, such as while an org loads", () => {
+    expect(rowKind(undefined, 0, () => false)).toBe("none");
+    expect(hintsFor(ctx({ row: "none", folderUp: "all repos", folderTop: "all repos" }))).toEqual([["⌫ / esc", "Up to all repos"]]);
+    expect(hintsFor(ctx({ row: "none", typed: true }))).toEqual([["esc", "Clear"]]);
   });
 
   it("says what esc does next inside a bookmark folder: clear, or go up to the top", () => {

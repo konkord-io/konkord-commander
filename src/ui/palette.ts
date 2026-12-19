@@ -173,7 +173,8 @@ function baseRow(index: number, className = "bp-row"): HTMLLIElement {
 /**
  * Builds one result row: favicon (or the action's line icon for rows in
  * the Actions group, never the site's favicon, a folder for a history
- * stack and a folder, or the line icon of a list such as Favorites),
+ * stack and a folder, or the line icon of a list such as Favorites; a
+ * folder row with its own icon, such as a GitHub org, keeps that icon),
  * highlighted title, the details line under it (URL or description) and
  * the info on the right (folder, window, time, flags). A folder or list
  * ends with a › to show it can be entered. The Show details and Show info
@@ -185,7 +186,7 @@ function renderRow(item: ResultItem, index: number, expanded = false): HTMLLIEle
   let icon: HTMLElement;
   if (item.stack) {
     icon = folderIcon(expanded, item.stack.color);
-  } else if (item.folder && !item.lineIcon) {
+  } else if (item.folder && !item.lineIcon && !item.iconUrl) {
     icon = folderIcon(false);
   } else if (item.lineIcon) {
     const svg = actionIcon(item.lineIcon);
@@ -566,6 +567,8 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   let flashStatus: string | null = null;
   let folder: { id: string; command: string } | undefined;
   let crumbs: FolderCrumb[] = [];
+  let sourceTop: string | undefined;
+  let entering: { id: string; title: string; text: string; placeholder?: string } | undefined;
   let reselectListed = false;
   let lockedHead = "";
   let reorderable = false;
@@ -737,9 +740,12 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
 
   /**
    * Names the top level a command or the bookmark search goes back to from
-   * inside its folders and lists: the command's name, or "all bookmarks".
+   * inside its folders and lists: the source's own name for it (such as
+   * "all repos" in a GitHub command), the command's name, or "all
+   * bookmarks".
    */
   function topLabel(): string {
+    if (sourceTop) return sourceTop;
     return commandOf(query()) ? providerLabel : "all bookmarks";
   }
 
@@ -775,10 +781,13 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
    * Searches again inside a folder or list (or at the top level, with
    * none), clearing what was typed after the command, and selects the row
    * with the given id once the results are back, preferring the row in
-   * the folder's own listing when listed is set.
+   * the folder's own listing when listed is set. row is the folder row
+   * entered, whose loading text (such as "Loading acme's repos…") shows
+   * with its chip while its contents take a moment to arrive.
    */
-  function browseFolder(id: string | undefined, reselect?: string, listed = false): void {
+  function browseFolder(id: string | undefined, reselect?: string, listed = false, row?: ResultItem): void {
     folder = id ? { id, command: commandOf(query()) } : undefined;
+    entering = id && row?.folderKeys?.loadingText ? { id, title: row.title, text: row.folderKeys.loadingText, placeholder: row.folderKeys.placeholder } : undefined;
     setInput(commandHead(query()));
     renderCrumbs();
     pageLimit = PAGE_SIZE;
@@ -794,7 +803,26 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
    * on a bookmark, which then is selected in its folder.
    */
   function enterFolder(id: string, bookmarkId?: string): void {
-    browseFolder(id, bookmarkId, !!bookmarkId);
+    const row = bookmarkId ? undefined : items.find((i) => i.id === id && i.folder);
+    browseFolder(id, bookmarkId, !!bookmarkId, row);
+  }
+
+  /**
+   * Shows that a folder entered is still loading, such as a GitHub org
+   * whose repos are not downloaded yet: its chip goes in the search
+   * field at once, with the placeholder it will have inside, and its
+   * loading text takes the place of the rows, so ⌫ and esc can already
+   * step back out.
+   */
+  function showEntering(at: { id: string; title: string; text: string; placeholder?: string }): void {
+    if (crumbs.at(-1)?.id !== at.id) crumbs = [...crumbs, { id: at.id, title: at.title }];
+    if (at.placeholder) placeholder = at.placeholder;
+    syncFocusHint();
+    items = [];
+    list.textContent = "";
+    list.hidden = true;
+    setHints("results");
+    setStatus(at.text);
   }
 
   /**
@@ -921,6 +949,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
       keysBack: sheet.canReturn,
       picked: picks.size,
       row: hintsForRow,
+      folderKeys: row?.folder ? row.folderKeys : undefined,
       enterLabel,
       noActions: !!row?.noActions,
       typed: !isEmptyQuery(query(), settings.commandPrefix),
@@ -1110,6 +1139,8 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     multiSelect = !!response.multiSelect;
     more = !!response.more;
     crumbs = response.folder ?? [];
+    sourceTop = response.topLabel;
+    entering = undefined;
     reorderable = !!response.reorderable;
     if (crumbs.length === 0) folder = undefined;
     if (!multiSelect) picks.clear();
@@ -1137,7 +1168,9 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
    * entered unless the command changed since, and renders the reply if no
    * newer search has started in the meantime. Shows "Loading…" when the
    * answer takes a moment, such as the first download of a GitHub org's
-   * repos, and shows errors in place of the results.
+   * repos, and shows errors in place of the results. A folder entered
+   * that takes a moment shows its own loading text instead (see
+   * showEntering).
    */
   async function runSearch(text = query()): Promise<void> {
     const mine = ++seq;
@@ -1146,6 +1179,10 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     clearTimeout(loadingTimer);
     loadingTimer = setTimeout(() => {
       if (mine !== seq || view.kind !== "results" || loadingMore) return;
+      if (entering) {
+        showEntering(entering);
+        return;
+      }
       setStatus("Loading…");
       loadingTimer = setTimeout(() => {
         if (mine === seq && view.kind === "results") setStatus(SLOW_LOADING_TEXT);
@@ -1356,7 +1393,8 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
 
   /**
    * Opens the ⌘K actions menu for the selected result, asking its provider
-   * what can be done to it.
+   * what can be done to it, under the row's own menu title when it has one
+   * (such as "Pages for “acme”" on a GitHub org).
    */
   async function showActions(item: ResultItem, known?: ActionDef[]): Promise<void> {
     if (!host.actions) return;
@@ -1379,7 +1417,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     view = { kind: "actions", item, actions, shown: actions };
     input.readOnly = false;
     setInput("");
-    input.placeholder = `Actions for “${item.title}”`;
+    input.placeholder = item.folderKeys?.actionsTitle ?? `Actions for “${item.title}”`;
     scope.textContent = "Actions";
     setHints("actions");
     renderActions();
@@ -1688,7 +1726,8 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
    * Takes the results view's next esc step (see escStep): clears the
    * picked rows, returns from the /keys sheet to what was showing before,
    * clears what was typed (keeping the command and the folder), goes
-   * straight to the top level from inside folders, or closes the palette.
+   * straight to the top level from inside folders, with the folder you
+   * were in there selected, or closes the palette.
    */
   function stepOut(): void {
     const step = escStep({
@@ -1708,7 +1747,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
       setInput(commandHead(query()));
       onQueryInput();
     } else if (step === "folder") {
-      browseFolder(undefined);
+      browseFolder(undefined, crumbs[0]?.id);
     } else if (live) {
       close();
     }
@@ -1737,6 +1776,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   function activate(index: number, e: KeyboardEvent | MouseEvent): void {
     if (isSheet()) return;
     if (view.kind === "results" && items[index]?.stack) toggleStack(index);
+    else if (view.kind === "results" && opensFolderRow(items[index], e)) void openItem(index, modeFromEvent(e, settings.openMode));
     else if (view.kind === "results" && items[index]?.folder) enterFolder(items[index].id);
     else if (view.kind === "results" && items[index]?.actionId) void startRowAction(items[index], modeFromEvent(e, settings.openMode));
     else if (view.kind === "results") void openItem(index, modeFromEvent(e, settings.openMode));
@@ -1747,13 +1787,22 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   }
 
   /**
+   * Tells whether ⌘↵ (or ⌘click) opens a folder row itself instead of
+   * entering it, for folder rows that can be opened, such as a GitHub org
+   * (opened on GitHub).
+   */
+  function opensFolderRow(item: ResultItem | undefined, e: KeyboardEvent | MouseEvent): boolean {
+    return !!item?.folder && !!item.folderKeys?.openLabel && isPrimaryMod(e, false);
+  }
+
+  /**
    * Hides the palette at once, waits for the host to open the result, then
    * tears down, so the fallback window is not closed mid-request. With
    * pages picked, it sends them all, so they open together.
    */
   async function openItem(index: number, mode: OpenMode): Promise<void> {
     const item = items[index];
-    if (!item || item.actionId || item.stack || item.folder || closed || !live) return;
+    if (!item || item.actionId || item.stack || (item.folder && !item.folderKeys?.openLabel) || closed || !live) return;
     const target = picks.size > 0 && view.kind === "results" ? { ...item, bulk: picks.pages() } : item;
     await handOff(() => host.open(target, mode));
   }

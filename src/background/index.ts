@@ -209,6 +209,7 @@ async function handleMessage(
       ...(provider.runBulkAction ? { multiSelect: true } : {}),
       ...(more ? { more: true } : {}),
       ...(folder?.length ? { folder } : {}),
+      ...(provider.topLabel ? { topLabel: provider.topLabel } : {}),
       ...(reorderable ? { reorderable: true } : {}),
       items: markNoActions(provider, items),
       ...(message ? { message } : {}),

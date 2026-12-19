@@ -83,6 +83,7 @@ export function shortcutGroups(input: ShortcutListInput): KeyGroup[] {
       { label: "Open", keys: ["↵"], note: "Where it opens follows Settings → Appearance → Open with ↵" },
       { label: "Open another way", keys: [k(["mod"], "↵"), k(["shift"], "↵")] },
       { label: "Open the selected folder, or a list such as Favorites", keys: ["↵", "→"], note: "→ with the cursor at the end of the search text" },
+      { label: "Open the selected GitHub org or user on GitHub", keys: [k(["mod"], "↵")], note: "↵ and → show its repos" },
       { label: "Go to the selected bookmark's folder", keys: [k(["alt"], "→")], note: "With the cursor at the end of the search text" },
       { label: "Go up one folder or list", keys: ["⌫", "←"], note: "With nothing typed" },
       { label: "Actions for the selected folder", keys: [own("actions")], note: "Open all, new bookmark here, rename, delete" },

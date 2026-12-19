@@ -3,12 +3,13 @@ import { loadCommandTokens, type GithubCredential, type OwnerTokens } from "../.
 import { refreshMs, type CommandConfig } from "../../shared/commands";
 import { rankByFields, splitTerms } from "../../shared/fuzzy";
 import { commandText } from "../../shared/query";
-import { actionsKeyLabel, commandSymbol } from "../live-settings";
+import { commandSymbol } from "../live-settings";
 import type { OwnerType, RepoSummary } from "../../shared/github-api";
-import type { ActionDef, Provider, ResultItem } from "../../shared/types";
+import type { ActionDef, Provider, ResultItem, SearchResult } from "../../shared/types";
 import { faviconUrl } from "../../shared/favicon";
 import { repoFavoriteKey } from "../../shared/favorites";
 import { openUrl } from "../open";
+import { matchListName } from "../lists";
 import { loadRecent, recordOpen, REPO_RECENTS, type RecentOpen } from "../providers/recent";
 import { copyUrlAction, resultItem, unknownAction } from "../providers/rows";
 import { ownerPages, ownerUrl, repoUrl, type OwnerPage } from "./pages";
@@ -20,7 +21,9 @@ const ARCHIVED_PENALTY = 12;
 const OPEN_PATHS: Record<string, string> = { issues: "/issues", pulls: "/pulls", actions: "/actions" };
 const OWNER_ID_PREFIX = "owner:";
 const PAGE_ACTION_PREFIX = "page:";
+const OPEN_OWNER_ACTION = "openOwner";
 const OWNERS_GROUP = "Orgs and users";
+const REPOS_GROUP = "Repos";
 
 interface RankedRepo {
   repo: RepoSummary;
@@ -29,14 +32,16 @@ interface RankedRepo {
 
 /**
  * Fuzzy-ranks repos by "owner/name" first and description second, pushing
- * archived repos down and breaking ties by the most recent push.
+ * archived repos down and breaking ties by the most recent push. With
+ * short set, as inside an org, the name is matched without "owner/", so
+ * the match positions fit the title shown there.
  */
-export function rankRepos(repos: RepoSummary[], terms: string[], limit: number): RankedRepo[] {
+export function rankRepos(repos: RepoSummary[], terms: string[], limit: number, short = false): RankedRepo[] {
   return rankByFields(
     repos,
     terms,
     (repo) => [
-      { text: repo.fullName, weight: NAME_WEIGHT },
+      { text: short ? repoName(repo) : repo.fullName, weight: NAME_WEIGHT },
       { text: repo.description ?? "", weight: DESCRIPTION_WEIGHT },
     ],
     {
@@ -45,6 +50,21 @@ export function rankRepos(repos: RepoSummary[], terms: string[], limit: number):
       tieBreak: (a, b) => (b.pushedAt ?? "").localeCompare(a.pushedAt ?? ""),
     },
   ).map(({ item, positions }) => ({ repo: item, positions }));
+}
+
+/**
+ * Gives a repo's name without its owner: "web" for "acme/web".
+ */
+function repoName(repo: RepoSummary): string {
+  return repo.fullName.slice(repo.fullName.indexOf("/") + 1);
+}
+
+/**
+ * Orders an org or user's repos the way the inside of its row lists them,
+ * most recently pushed first, with repos never pushed to last.
+ */
+export function byLastPush(repos: RepoSummary[]): RepoSummary[] {
+  return [...repos].sort((a, b) => (b.pushedAt ?? "").localeCompare(a.pushedAt ?? ""));
 }
 
 /**
@@ -80,14 +100,15 @@ function flags(repo: RepoSummary): string {
 }
 
 /**
- * Converts a repo and its match positions into a palette row.
+ * Converts a repo and its match positions into a palette row, titled
+ * "owner/name", or just the name inside its org (short).
  */
-function toItem(providerId: string, repo: RepoSummary, positions?: number[][]): ResultItem {
+function toItem(providerId: string, repo: RepoSummary, positions?: number[][], short = false): ResultItem {
   return resultItem(
     {
       id: repo.fullName,
       providerId,
-      title: repo.fullName,
+      title: short ? repoName(repo) : repo.fullName,
       subtitle: repo.description || (repo.partial ? "Recently opened" : "No description"),
       detail: flags(repo),
       iconUrl: faviconUrl(repoUrl(repo.fullName)),
@@ -98,27 +119,66 @@ function toItem(providerId: string, repo: RepoSummary, positions?: number[][]): 
 }
 
 /**
- * Builds the row for one org or user of a command, shown below the
- * favorite and recent repos when nothing is typed. ↵ opens its main page; ⌘K lists its other
- * pages.
+ * Says what an org or user row is under its name: "Organization · 8
+ * repos" or "User · 2 repos" when its repo list is cached (count), just
+ * "Organization" or "User" when it is not, and "GitHub" while even that
+ * is not known yet.
  */
-function ownerItem(providerId: string, owner: string, type: OwnerType | null): ResultItem {
-  return resultItem({
-    id: `${OWNER_ID_PREFIX}${owner}`,
-    providerId,
-    title: owner,
-    subtitle: type === "Organization" ? "Organization" : type === "User" ? "User" : "GitHub",
-    detail: `${actionsKeyLabel()} for more pages`,
-    iconUrl: faviconUrl(ownerUrl(owner)),
-    group: OWNERS_GROUP,
-  });
+export function ownerSubtitle(type: OwnerType | null, count: number | null): string {
+  const kind = type ?? "GitHub";
+  return count === null ? kind : `${kind} · ${quantity(count, "repo")}`;
+}
+
+/**
+ * Words the search field's placeholder inside an org or user.
+ */
+function ownerPlaceholder(owner: string): string {
+  return `Search ${owner} repos`;
+}
+
+/**
+ * Builds the row for one org or user of a command, entered like a folder:
+ * ↵ or → shows its repos, ⌘↵ opens it on GitHub and ⌘K lists its pages.
+ * Shown under Orgs and users below the favorite and recent repos when
+ * nothing is typed, and above the repos when its name matches what was
+ * typed (titleMatches).
+ */
+export function ownerItem(providerId: string, owner: string, type: OwnerType | null, count: number | null, titleMatches: number[] = []): ResultItem {
+  return resultItem(
+    {
+      id: `${OWNER_ID_PREFIX}${owner}`,
+      providerId,
+      title: owner,
+      subtitle: ownerSubtitle(type, count),
+      iconUrl: faviconUrl(ownerUrl(owner)),
+      group: OWNERS_GROUP,
+      folder: true,
+      folderKeys: {
+        enterLabel: "Show repos",
+        openLabel: "Open on GitHub",
+        actionsLabel: "More pages",
+        actionsTitle: `Pages for “${owner}”`,
+        loadingText: `Loading ${owner}'s repos…`,
+        placeholder: ownerPlaceholder(owner),
+      },
+    },
+    [titleMatches],
+  );
 }
 
 /**
  * Returns the owner name of an owner row, or null for a repo row.
  */
 function ownerOf(item: ResultItem): string | null {
-  return item.id.startsWith(OWNER_ID_PREFIX) ? item.id.slice(OWNER_ID_PREFIX.length) : null;
+  return ownerOfId(item.id);
+}
+
+/**
+ * Returns the owner name an owner row's id (or the folder id of an
+ * entered org) stands for, or null for any other id.
+ */
+function ownerOfId(id: string | undefined): string | null {
+  return id?.startsWith(OWNER_ID_PREFIX) ? id.slice(OWNER_ID_PREFIX.length) : null;
 }
 
 /**
@@ -195,6 +255,49 @@ export function createGithubProvider(cmd: CommandConfig): Provider {
     return ok;
   }
 
+  /**
+   * Builds the rows for the command's orgs and users from local data
+   * only: each with its repo count when its list is cached. With a query,
+   * every row is built, and those whose name matches it carry the match
+   * positions; the others carry none.
+   */
+  async function ownerRows(query = ""): Promise<ResultItem[]> {
+    return Promise.all(
+      owners.map(async (o) => {
+        const [type, cached] = await Promise.all([getCachedOwnerType(cmd.id, o), getCachedRepos(cmd.id, o)]);
+        const matches = query ? matchListName(o, query) ?? [] : [];
+        return ownerItem(cmd.id, o, type, cached ? cached.filter(shown).length : null, matches);
+      }),
+    );
+  }
+
+  /**
+   * Lists the repos of the org or user the palette entered: with nothing
+   * typed, most recently pushed first under "acme · most recently
+   * pushed"; while typing, the best matches under "In acme", titled
+   * without "owner/". Up to limit rows, with more set when there are
+   * others. Comes back with the owner as the chip in the search field and
+   * its own placeholder. Waits for the repo list to download when it is
+   * not cached yet.
+   */
+  async function ownerSearch(entered: string, query: string, limit: number): Promise<SearchResult> {
+    const owner = owners.find((o) => o.toLowerCase() === entered.toLowerCase());
+    if (!owner) throw new Error(`${commandText(commandSymbol(), cmd.prefix)} no longer lists “${entered}”.`);
+    const base = { folder: [{ id: `${OWNER_ID_PREFIX}${owner}`, title: owner }], placeholder: ownerPlaceholder(owner) };
+    const list = (await ownerRepos(owner, await loadCommandTokens(cmd.id))).filter(shown);
+    const terms = splitTerms(query);
+    if (terms.length === 0) {
+      const sorted = byLastPush(list);
+      const group = `${owner} · most recently pushed`;
+      const items = sorted.slice(0, limit).map((r) => ({ ...toItem(cmd.id, r, undefined, true), group }));
+      return { ...base, items, ...(sorted.length > limit ? { more: true } : {}), ...(items.length ? {} : { message: `No repos in ${owner}` }) };
+    }
+    const ranked = rankRepos(list, terms, limit + 1, true);
+    const group = `In ${owner}`;
+    const items = ranked.slice(0, limit).map((r) => ({ ...toItem(cmd.id, r.repo, r.positions, true), group }));
+    return { ...base, items, ...(ranked.length > limit ? { more: true } : {}), ...(items.length ? {} : { message: `Nothing in ${owner} matches` }) };
+  }
+
   return {
     id: cmd.id,
     label: cmd.label,
@@ -202,7 +305,8 @@ export function createGithubProvider(cmd: CommandConfig): Provider {
     placeholder: `Search ${cmd.label} repos`,
     emptyText: "Type to search. Repos you open from here will be listed here.",
     listNoun: "repo",
-    resultsGroup: "Repos",
+    resultsGroup: REPOS_GROUP,
+    topLabel: "all repos",
 
     /**
      * Fuzzy-searches the command's repos, up to limit matches with more
@@ -210,18 +314,25 @@ export function createGithubProvider(cmd: CommandConfig): Provider {
      * With nothing typed, lists the command's orgs and users under their
      * own header (the Favorites and Recents groups are added above them for
      * every source alike). That list uses only local data, and warms the
-     * repo cache in the background.
+     * repo cache in the background. While typing, the orgs and users whose
+     * name matches come first under Orgs and users, with the repos under
+     * Repos below them. Inside an org or user the palette entered
+     * (folderId), lists only its repos (see ownerSearch).
      */
-    async search(query, limit) {
+    async search(query, limit, _ctx, folderId) {
+      const entered = ownerOfId(folderId);
+      if (entered) return ownerSearch(entered, query, limit);
       const terms = splitTerms(query);
       if (terms.length === 0) {
-        const types = await Promise.all(owners.map((o) => getCachedOwnerType(cmd.id, o)));
+        const rows = await ownerRows();
         void repos().catch(() => {});
-        return owners.map((o, i) => ownerItem(cmd.id, o, types[i]));
+        return rows;
       }
+      const owned = (await ownerRows(query)).filter((r) => r.titleMatches.length > 0);
       const all = (await repos()).filter(shown);
       const ranked = rankRepos(all, terms, limit + 1);
-      const items = ranked.slice(0, limit).map((r) => toItem(cmd.id, r.repo, r.positions));
+      const group = owned.length ? REPOS_GROUP : undefined;
+      const items = [...owned, ...ranked.slice(0, limit).map((r) => ({ ...toItem(cmd.id, r.repo, r.positions), ...(group ? { group } : {}) }))];
       return ranked.length > limit ? { items, more: true } : items;
     },
 
@@ -253,14 +364,15 @@ export function createGithubProvider(cmd: CommandConfig): Provider {
         .filter((f) => f.key.startsWith("repo:") && wanted.has(f.key.slice(5).split("/")[0]))
         .slice(0, limit)
         .map((f) => {
-          const repo = byKey.get(f.key) ?? { fullName: f.title || f.key.slice(5), description: null, private: false, archived: false, fork: false, pushedAt: null, partial: true };
+          const repo = byKey.get(f.key) ?? { fullName: f.title.includes("/") ? f.title : f.key.slice(5), description: null, private: false, archived: false, fork: false, pushedAt: null, partial: true };
           return toItem(cmd.id, repo);
         });
     },
 
     /**
-     * Opens an org or user's main page, or a repo's page on GitHub and
-     * remembers the repo as recently opened.
+     * Opens an org or user's main page (⌘↵ on its row), which is not
+     * remembered as recent, or a repo's page on GitHub and remembers the
+     * repo as recently opened.
      */
     async open(item, mode, ctx) {
       const owner = ownerOf(item);
@@ -273,15 +385,17 @@ export function createGithubProvider(cmd: CommandConfig): Provider {
     },
 
     /**
-     * Lists the ⌘K actions: an owner's pages and the repo list refresh for
-     * an org or user row, or the repo actions for a repo row.
+     * Lists the ⌘K actions: for an org or user row, Open on GitHub (which
+     * ⌘↵ does on the row itself), its pages, Copy URL and the repo list
+     * refresh; for a repo row, the repo actions.
      */
     async actions(item): Promise<ActionDef[]> {
       const owner = ownerOf(item);
       if (owner) {
         const pages = await pagesFor(owner);
         return [
-          ...pages.map((p): ActionDef => ({ id: `${PAGE_ACTION_PREFIX}${p.id}`, label: `Open ${p.label}`, kind: "open", icon: "open" })),
+          { id: OPEN_OWNER_ACTION, label: "Open on GitHub", kind: "open", icon: "open", shortcut: "↵" },
+          ...pages.map((p): ActionDef => ({ id: `${PAGE_ACTION_PREFIX}${p.id}`, label: p.label, kind: "open", icon: "open" })),
           copyUrlAction(ownerUrl(owner)),
           refreshAction,
         ];
@@ -299,7 +413,8 @@ export function createGithubProvider(cmd: CommandConfig): Provider {
     },
 
     /**
-     * Opens one of the repo's tabs (issues, pull requests, Actions), in the
+     * Opens an org or user's main page or one of its other pages, or one
+     * of the repo's tabs (issues, pull requests, Actions), in the
      * tab, new tab or new window the modifier keys asked for, or refreshes
      * the command's repo lists by dropping its cache and downloading them
      * again for every org.
@@ -311,6 +426,10 @@ export function createGithubProvider(cmd: CommandConfig): Provider {
         return `Repo list updated: ${quantity(count, "repo")}`;
       }
       const owner = ownerOf(item);
+      if (owner && actionId === OPEN_OWNER_ACTION) {
+        await openUrl(ownerUrl(owner), mode ?? "current", ctx);
+        return;
+      }
       if (owner && actionId.startsWith(PAGE_ACTION_PREFIX)) {
         const page = (await pagesFor(owner)).find((p) => `${PAGE_ACTION_PREFIX}${p.id}` === actionId);
         if (!page) throw unknownAction(actionId);

@@ -35,6 +35,16 @@ export interface ResultItem {
   list?: boolean;
   enterLabel?: string;
   noOpen?: boolean;
+  folderKeys?: FolderKeys;
+}
+
+export interface FolderKeys {
+  enterLabel?: string;
+  openLabel?: string;
+  actionsLabel?: string;
+  actionsTitle?: string;
+  loadingText?: string;
+  placeholder?: string;
 }
 
 export interface FolderCrumb {
@@ -132,6 +142,7 @@ export interface Provider {
   recents?(limit: number, ctx: OpenContext): Promise<ResultItem[]>;
   listNoun?: string;
   resultsGroup?: string;
+  topLabel?: string;
   favoritesInPlace?: boolean;
   bulkActions?(items: ResultItem[], ctx: OpenContext): Promise<ActionDef[]>;
   runBulkAction?(items: ResultItem[], actionId: string, ctx: OpenContext): Promise<string | void>;
@@ -149,6 +160,7 @@ export interface SearchResponse {
   multiSelect?: boolean;
   more?: boolean;
   folder?: FolderCrumb[];
+  topLabel?: string;
   reorderable?: boolean;
   items: ResultItem[];
 }

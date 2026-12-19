@@ -1,7 +1,7 @@
 import { quantity } from "../shared/text";
 import { IS_MAC, MOD_LABEL, SAVE_KEY } from "../shared/platform";
 import { OPEN_MODE_LABELS, resolveOpenMode } from "../shared/settings";
-import type { OpenMode, ResultItem } from "../shared/types";
+import type { FolderKeys, OpenMode, ResultItem } from "../shared/types";
 
 export type ViewKind = "results" | "commands" | "actions" | "prompt" | "confirm" | "form" | "pick";
 
@@ -69,16 +69,20 @@ export function resultHints(base: OpenMode, actionsKey = `${MOD_LABEL}K`): Hint[
  * Names the kind of the selected result for the footer hints: "picked:N"
  * while N pages are picked, an action row (with what ↵ does on it), a
  * folded or an open history stack, a list such as Favorites, a folder, a
- * row whose folder ⌥→ goes to ("goto"), a row with nothing to open, or ""
- * for an ordinary result. Pass the selected result and the picked count
- * only while the results view shows; the palette redraws the hints when
- * this changes.
+ * folder row with its own keys (such as a GitHub org, "folder:" and its
+ * key labels), a row whose folder ⌥→ goes to ("goto"), a row with nothing
+ * to open, "none" when no row is selected (such as while a folder
+ * entered is loading), or "" for an ordinary result. Pass the selected
+ * result and the picked count only while the results view shows; the
+ * palette redraws the hints when this changes.
  */
 export function rowKind(item: ResultItem | undefined, picked: number, isOpen: (item: ResultItem) => boolean): string {
   if (picked > 0) return `picked:${picked}`;
+  if (!item) return "none";
   if (item?.actionId) return `action:${item.enterLabel ?? ""}`;
   if (item?.stack) return isOpen(item) ? "stack-open" : "stack";
   if (item?.list) return "list";
+  if (item?.folder && item.folderKeys) return `folder:${[item.folderKeys.enterLabel, item.folderKeys.openLabel, item.folderKeys.actionsLabel].join("|")}`;
   if (item?.folder) return "folder";
   if (item?.noOpen) return "no-open";
   if (item?.folderId) return "goto";
@@ -100,6 +104,7 @@ export interface HintContext {
   stackForm: boolean;
   folderUp?: string;
   folderTop?: string;
+  folderKeys?: FolderKeys;
   typed?: boolean;
   reorder?: boolean;
 }
@@ -162,13 +167,30 @@ function moveHint(ctx: HintContext): Hint[] {
 }
 
 /**
+ * Gives the hints of a folder row: ↵ / → with what entering it does
+ * ("Open folder", or the row's own label such as "Show repos"), then ⌘↵
+ * and ⌘K with the row's own labels when it can be opened itself and has
+ * actions, such as a GitHub org ("Open on GitHub", "More pages"), or the
+ * plain ⌘K Actions hint on a folder with actions, such as a bookmark folder.
+ */
+function folderHints(ctx: HintContext): Hint[] {
+  const keys = ctx.folderKeys;
+  const hints: Hint[] = [["↵ / →", keys?.enterLabel ?? "Open folder"]];
+  if (keys?.openLabel) hints.push([`${MOD_LABEL}↵`, keys.openLabel]);
+  if (keys?.actionsLabel) hints.push([ctx.actionsKey, keys.actionsLabel]);
+  else hints.push(...actionsHint(ctx));
+  return hints;
+}
+
+/**
  * Picks the results view's hints: scroll and esc on the /keys sheet (esc
- * goes back, clears or closes); open, actions, pick more and clear while
+ * goes back, clears or closes); only what esc does when no row is
+ * selected; open, actions, pick more and clear while
  * pages are picked; only ↵ and esc on an action row, with what ↵ does on
  * it (such as opening the bookmark form, or running a custom source's
  * action); expand or fold, and the actions, on a history stack or tab
  * group; open on a list such as Favorites; open and the actions on a
- * bookmark folder; only the actions on a row with nothing to
+ * folder (see folderHints); only the actions on a row with nothing to
  * open; the source's own ↵ action (such as /tabs switching to a tab, or
  * /settings opening the settings) when it has one; otherwise the
  * open-mode keys, with ⌥→ for a row whose folder it goes to. The ⌘K hint
@@ -179,11 +201,12 @@ function resultsHints(ctx: HintContext): Hint[] {
   if (ctx.sheet) return [["↑↓", "Scroll"], ["esc", ctx.keysBack ? "Back" : ctx.typed ? "Clear" : "Close"]];
   if (ctx.picked > 0) return [["↵", `Open ${ctx.picked}`], [ctx.actionsKey, `Actions for ${quantity(ctx.picked, "page")}`], ["⇧↑↓", "Pick more"], ["esc", "Clear selection"]];
   const leave = [...moveHint(ctx), ...leaveHints(ctx)];
+  if (ctx.row === "none") return leave;
   if (ctx.row.startsWith("action:")) return [["↵", ctx.row.slice(7) || "Open"], ...leave];
   if (ctx.row === "stack") return [["↵", "Expand stack"], [`${ALT_LABEL}→`, "Open all"], ...actionsHint(ctx), ...leave];
   if (ctx.row === "stack-open") return [["↵", "Fold stack"], [`${ALT_LABEL}←`, "Fold all"], ...actionsHint(ctx), ...leave];
   if (ctx.row === "list") return [["↵ / →", "Open"], ...leave];
-  if (ctx.row === "folder") return [["↵ / →", "Open folder"], ...actionsHint(ctx), ...leave];
+  if (ctx.row === "folder" || ctx.row.startsWith("folder:")) return [...folderHints(ctx), ...leave];
   if (ctx.row === "no-open") return [...actionsHint(ctx), ...leave];
   if (ctx.enterLabel) return [["↵", ctx.enterLabel], ...actionsHint(ctx), ...leave];
   const open = resultHints(ctx.openMode, ctx.actionsKey).slice(0, 3);

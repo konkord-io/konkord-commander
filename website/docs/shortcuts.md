@@ -29,9 +29,10 @@ Change these at `chrome://extensions/shortcuts`. They take priority over a page'
 | `⌘↵` (`Ctrl+↵`) | Save a form (bookmark, stack, hide pages); `↵` in a form moves to the next field |
 | `PgUp` / `PgDn` (`fn↑` / `fn↓` on a Mac) | Move a page up or down the list; in a long list, more rows load as you reach the end |
 | `⇧↑` / `⇧↓`, `⌘`-click, `⇧`-click in `/history` | Pick several pages; `⌘K` then acts on all of them |
-| `↵` / `→` on a folder, or on a list such as **All favorites** | Enter it; `→` with the cursor at the end of the search text |
+| `↵` / `→` on a folder, a GitHub org or user, or a list such as **All favorites** | Enter it; `→` with the cursor at the end of the search text |
+| `⌘↵` on a GitHub org or user | Open it on GitHub; `↵` / `→` shows its repos instead |
 | `⌥→` on a bookmark | Go to the folder it is in, with the bookmark selected |
-| `⌫` / `←` inside a folder or list | Go up one level, when nothing is typed (`←` with the cursor at the start) |
+| `⌫` / `←` inside a folder, org or list | Go up one level, when nothing is typed (`←` with the cursor at the start) |
 | `⌥↑` / `⌥↓` in **All favorites** | Move the selected favorite up or down in your order, when nothing is typed |
 | `↵` / `→` on a history stack | Open the stack in place; `↵` on its row or `←` inside it folds it again |
 | `⌥→` / `⌥←` in `/tabs` and `/history` | Open or fold every stack in the list |

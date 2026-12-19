@@ -30,7 +30,7 @@ A folder row has a folder icon, says how many bookmarks and folders it holds, an
 
 Typing inside a folder searches that folder and everything below it, with folders whose name matches first. The path on the right of each row starts below the folder you are in.
 
-`⌫` with nothing typed, or `←` with the cursor at the start, goes up one level, with the folder you left selected. `esc` clears what you typed; with nothing typed, it leaves the folders and goes straight back to the top.
+`⌫` with nothing typed, or `←` with the cursor at the start, goes up one level, with the folder you left selected. `esc` clears what you typed; with nothing typed, it leaves the folders and goes straight back to the top, with the folder you were in selected there.
 
 The **Favorites** and **Recents** lists (the **All favorites** and **All recents** rows, or the rows under **Lists**) are entered the same way: the list's name becomes the chip, the placeholder says **Search in Favorites**, typing searches only that list, and `⌫`, `←` and `esc` take you back. In **All favorites**, with nothing typed, `⌥↑` and `⌥↓` (`Alt+↑` and `Alt+↓`) move the selected favorite up or down in your order; the footer shows **⌥↑ ⌥↓ Move** there.
 

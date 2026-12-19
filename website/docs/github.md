@@ -10,10 +10,26 @@ A GitHub command searches the repositories of one or more orgs and users, such a
 
 `↵` opens the repo page. `⌘K` opens its issues, pull requests or Actions, or copies its SSH or HTTPS clone URL, repo URL or `owner/name`.
 
-Before you type, a command lists your favorite repos under **Favorites**, the repos you recently opened through it under **Recents**, then its orgs and users under **Orgs and users**. How many favorites and recents show is set in [Settings → Palette](settings.md#palette), with **All favorites** and **All recents** for the rest. `↵` on an org or user opens its main page. `⌘K` opens its other pages:
+Before you type, a command lists your favorite repos under **Favorites**, the repos you recently opened through it under **Recents**, then its orgs and users under **Orgs and users**. How many favorites and recents show is set in [Settings → Palette](settings.md#palette), with **All favorites** and **All recents** for the rest.
 
-- **Orgs:** Repositories, Projects, Packages, Teams, People, Security, Insights, Settings.
-- **Users:** Repositories, Projects, Packages, Stars, plus your account Settings when the token is yours.
+Typing searches every repo of the command's orgs and users, and more load as you scroll. Your favorite repos rank first. Orgs and users whose name matches come first, under **Orgs and users**, with the repos below them under **Repos**.
+
+## Orgs and users
+
+An org or user row ends with `›` and says what it is and, once its repo list is cached, how many repos it has: **Organization · 80 repos** or **User · 2 repos**.
+
+- `↵`, or `→` with the cursor at the end of the search text, shows its repos, entered like a [folder](using-the-palette.md#folders). The org becomes a chip in the search field (`/gha` **acme** `›`) and its repos are listed most recently pushed first. More load as you scroll.
+- Typing inside an org searches only its repos, shown without the `owner/` part.
+- When its repos aren't downloaded yet, it shows **Loading acme's repos…** until they arrive.
+- `⌫` with nothing typed, `←` with the cursor at the start, or `esc` go back up to all repos, with the org still selected. With text typed, `esc` clears it first.
+- `⌘↵` (`Ctrl+↵`) opens the org or user on GitHub.
+- `⌘K` lists its pages: **Open on GitHub** first, then:
+  - **Orgs:** Repositories, Projects, Packages, Teams, People, Security, Insights, Settings.
+  - **Users:** Repositories, Projects, Packages, Stars, plus your account Settings when the token is yours.
+
+  **Copy URL** and **Refresh repo list** come last.
+
+Showing an org's repos doesn't add anything to **Recents**. Only repos you open are listed there.
 
 ## Repo lists
 
