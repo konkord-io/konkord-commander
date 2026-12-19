@@ -30,6 +30,7 @@ export interface ResultItem {
   folder?: boolean;
   folderId?: string;
   listed?: boolean;
+  noActions?: boolean;
 }
 
 export interface FolderCrumb {

@@ -90,44 +90,88 @@ export interface HintContext {
   picked: number;
   row: string;
   enterLabel?: string;
+  noActions?: boolean;
   openMode: OpenMode;
   actionsKey: string;
   formHints?: Hint[];
   stackForm: boolean;
   folderUp?: string;
+  folderTop?: string;
   typed?: boolean;
 }
 
-/**
- * Names the last results hint: inside a bookmark folder (folderUp names
- * the level above), esc clears what was typed, or with nothing typed ⌫
- * goes up; anywhere else esc closes.
- */
-function leaveHint(ctx: HintContext): Hint {
-  if (ctx.folderUp === undefined) return ["esc", "Close"];
-  return ctx.typed ? ["esc", "Clear"] : ["⌫", `Up to ${ctx.folderUp}`];
+export type EscStep = "picks" | "back" | "text" | "folder" | "close";
+
+export interface EscContext {
+  picked: number;
+  sheetBack: boolean;
+  typed: boolean;
+  inFolder: boolean;
 }
 
 /**
- * Picks the results view's hints: scroll and esc on the /keys sheet; open,
- * actions, pick more and clear while pages are picked; only ↵ and esc on
- * an action row (it opens a form and has no actions); expand or fold on a
- * history stack; open on a bookmark folder; the source's own ↵ action
- * (such as /tabs switching to a tab) when it has one; otherwise the
- * open-mode keys, with ⌥→ for a bookmark whose folder it goes to. Inside
- * a bookmark folder the last hint says how to clear or go up (leaveHint).
+ * Tells what esc does next in the results view, in the one order every
+ * source follows: clear the picked rows, go back from the /keys sheet to
+ * what it was opened from, clear what was typed after the command, leave
+ * the entered folders for the top level, and last close the palette.
+ */
+export function escStep(ctx: EscContext): EscStep {
+  if (ctx.picked > 0) return "picks";
+  if (ctx.sheetBack) return "back";
+  if (ctx.typed) return "text";
+  if (ctx.inFolder) return "folder";
+  return "close";
+}
+
+/**
+ * Builds the results view's last hints from escStep, so the footer always
+ * names what esc does next: "Clear" with text typed, "Up to …" (the top
+ * level, folderTop) inside a folder, and "Close" otherwise. Inside a
+ * folder with nothing typed, ⌫ goes up one level: one level down it goes
+ * to the same place as esc, so the two share a hint; deeper down ⌫ gets
+ * its own hint naming the folder above (folderUp).
+ */
+function leaveHints(ctx: HintContext): Hint[] {
+  const inFolder = ctx.folderUp !== undefined;
+  const step = escStep({ picked: 0, sheetBack: false, typed: !!ctx.typed, inFolder });
+  if (step === "text") return [["esc", "Clear"]];
+  if (step !== "folder") return [["esc", "Close"]];
+  const top = ctx.folderTop ?? ctx.folderUp ?? "";
+  if (ctx.folderUp === top) return [["⌫ / esc", `Up to ${top}`]];
+  return [["⌫", `Up to ${ctx.folderUp}`], ["esc", `Up to ${top}`]];
+}
+
+/**
+ * Gives the actions hint for the selected row, or nothing when the row
+ * has no ⌘K actions (noActions), such as a /settings or /about row.
+ */
+function actionsHint(ctx: HintContext): Hint[] {
+  return ctx.noActions ? [] : [[ctx.actionsKey, "Actions"]];
+}
+
+/**
+ * Picks the results view's hints: scroll and esc on the /keys sheet (esc
+ * goes back, clears or closes); open, actions, pick more and clear while
+ * pages are picked; only ↵ and esc on an action row (it opens a form and
+ * has no actions); expand or fold on a history stack; open on a bookmark
+ * folder; the source's own ↵ action (such as /tabs switching to a tab, or
+ * /settings opening the settings) when it has one; otherwise the
+ * open-mode keys, with ⌥→ for a bookmark whose folder it goes to. The ⌘K
+ * hint shows only on rows that have actions, and the last hints always
+ * say what esc does next (leaveHints).
  */
 function resultsHints(ctx: HintContext): Hint[] {
-  if (ctx.sheet) return [["↑↓", "Scroll"], ["esc", ctx.keysBack ? "Back" : "Close"]];
+  if (ctx.sheet) return [["↑↓", "Scroll"], ["esc", ctx.keysBack ? "Back" : ctx.typed ? "Clear" : "Close"]];
   if (ctx.picked > 0) return [["↵", `Open ${ctx.picked}`], [ctx.actionsKey, `Actions for ${quantity(ctx.picked, "page")}`], ["⇧↑↓", "Pick more"], ["esc", "Clear selection"]];
-  if (ctx.row === "action") return [["↵", "Open"], ["esc", "Close"]];
-  if (ctx.row === "stack") return [["↵", "Expand stack"], [`${ALT_LABEL}→`, "Open all"], ["esc", "Close"]];
-  if (ctx.row === "stack-open") return [["↵", "Fold stack"], [`${ALT_LABEL}←`, "Fold all"], ["esc", "Close"]];
-  if (ctx.row === "folder") return [["↵ / →", "Open folder"], leaveHint(ctx)];
-  if (ctx.enterLabel) return [["↵", ctx.enterLabel], [ctx.actionsKey, "Actions"], ["esc", "Close"]];
-  const open = resultHints(ctx.openMode, ctx.actionsKey).slice(0, -1);
+  const leave = leaveHints(ctx);
+  if (ctx.row === "action") return [["↵", "Open"], ...leave];
+  if (ctx.row === "stack") return [["↵", "Expand stack"], [`${ALT_LABEL}→`, "Open all"], ...leave];
+  if (ctx.row === "stack-open") return [["↵", "Fold stack"], [`${ALT_LABEL}←`, "Fold all"], ...leave];
+  if (ctx.row === "folder") return [["↵ / →", "Open folder"], ...leave];
+  if (ctx.enterLabel) return [["↵", ctx.enterLabel], ...actionsHint(ctx), ...leave];
+  const open = resultHints(ctx.openMode, ctx.actionsKey).slice(0, 3);
   const goTo: Hint[] = ctx.row === "goto" ? [[`${ALT_LABEL}→`, "Go to its folder"]] : [];
-  return [...open, ...goTo, leaveHint(ctx)];
+  return [...open, ...actionsHint(ctx), ...goTo, ...leave];
 }
 
 /**

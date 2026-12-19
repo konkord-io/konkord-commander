@@ -205,10 +205,12 @@ export function createGithubProvider(cmd: CommandConfig): Provider {
     emptyText: "Type to search. Repos you open from here will be listed here.",
 
     /**
-     * Fuzzy-searches the command's repos. With nothing typed, lists the
-     * command's orgs and users first, then the repos recently opened
-     * through Konkord Commander, each under its own header. That list uses
-     * only local data, and warms the repo cache in the background.
+     * Fuzzy-searches the command's repos, up to limit matches with more
+     * set when there are others, so the palette loads them as you scroll.
+     * With nothing typed, lists the command's orgs and users first, then
+     * the repos recently opened through Konkord Commander, each under its
+     * own header. That list uses only local data, and warms the repo cache
+     * in the background.
      */
     async search(query, limit) {
       const terms = splitTerms(query);
@@ -228,7 +230,9 @@ export function createGithubProvider(cmd: CommandConfig): Provider {
         return [...ownerRows, ...recentRows];
       }
       const all = (await repos()).filter(shown);
-      return rankRepos(all, terms, limit).map((r) => toItem(cmd.id, r.repo, r.positions));
+      const ranked = rankRepos(all, terms, limit + 1);
+      const items = ranked.slice(0, limit).map((r) => toItem(cmd.id, r.repo, r.positions));
+      return ranked.length > limit ? { items, more: true } : items;
     },
 
     /**

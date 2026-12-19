@@ -20,7 +20,7 @@ import { createStackState, stackBox, stackEnd } from "./palette-stacks";
 import { createPicks } from "./palette-picks";
 import { createSheet, isKeysProvider, keysView } from "./palette-sheet";
 import { keyIntent, type KeyIntent } from "./palette-intent";
-import { hintsFor, rowKind as rowKindOf, type ViewKind } from "./palette-hints";
+import { escStep, hintsFor, rowKind as rowKindOf, type ViewKind } from "./palette-hints";
 
 const ABOUT_PROVIDER_ID = "builtin:about";
 import { commandHeadLength, commandText, isCommandQuery, isEmptyQuery, splitCommand } from "../shared/query";
@@ -537,6 +537,27 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   let folder: { id: string; command: string } | undefined;
   let crumbs: FolderCrumb[] = [];
   let reselectListed = false;
+  let lockedHead = "";
+
+  /**
+   * Gives the whole query of the results view: the command shown in
+   * front of the folder chips (lockedHead, such as "/w ") followed by what
+   * the search field holds. Without folder chips after a command, it is
+   * just the search field.
+   */
+  function query(): string {
+    return lockedHead + input.value;
+  }
+
+  /**
+   * Puts a whole query, or the text of another view such as an action
+   * filter, into the search field, first giving back the command that was
+   * shown in front of the folder chips, so the field holds all of it.
+   */
+  function setInput(value: string): void {
+    lockedHead = "";
+    input.value = value;
+  }
 
   /**
    * Tells whether the selected result is an action row, such as "Create
@@ -678,17 +699,43 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   function upLabel(): string {
     const parent = crumbs.at(-2);
     if (parent) return parent.title;
-    return commandOf(input.value) ? providerLabel : "all bookmarks";
+    return topLabel();
   }
 
   /**
-   * Shows the path of the bookmark folder you are in as chips in front of
-   * the search text, while the results show.
+   * Names the top level a folder command or the bookmark search goes back
+   * to from inside its folders: the command's name, or "all bookmarks".
+   */
+  function topLabel(): string {
+    return commandOf(query()) ? providerLabel : "all bookmarks";
+  }
+
+  /**
+   * Shows the path of the bookmark folder you are in as chips in the
+   * search field, while the results show. After a command, such as /w, the
+   * chips go after it ("/w [Acme Platform] › …"): the command moves out of
+   * the field into lockedHead and is drawn in front of the chips, and it
+   * goes back into the field when the chips go away.
    */
   function renderCrumbs(): void {
+    const show = crumbs.length > 0 && view.kind === "results";
+    const head = show ? lockedHead || commandHead(input.value) : "";
+    if (head && !lockedHead) {
+      const caret = input.selectionStart ?? input.value.length;
+      lockedHead = head;
+      input.value = input.value.slice(head.length);
+      const at = Math.max(0, caret - head.length);
+      input.setSelectionRange(at, at);
+    } else if (!show && lockedHead) {
+      const caret = input.selectionStart ?? input.value.length;
+      const head = lockedHead;
+      setInput(head + input.value);
+      input.setSelectionRange(caret + head.length, caret + head.length);
+    }
     crumbsBox.textContent = "";
+    if (lockedHead) crumbsBox.append(el("span", "bp-crumb-command", lockedHead.trim()));
     for (const crumb of crumbs) crumbsBox.append(el("span", "bp-crumb", crumb.title), el("span", "bp-crumb-sep", "›"));
-    crumbsBox.hidden = crumbs.length === 0 || view.kind !== "results";
+    crumbsBox.hidden = !show;
   }
 
   /**
@@ -698,8 +745,9 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
    * the folder's own listing when listed is set.
    */
   function browseFolder(id: string | undefined, reselect?: string, listed = false): void {
-    folder = id ? { id, command: commandOf(input.value) } : undefined;
-    input.value = commandHead(input.value);
+    folder = id ? { id, command: commandOf(query()) } : undefined;
+    setInput(commandHead(query()));
+    renderCrumbs();
     pageLimit = PAGE_SIZE;
     clearPicks();
     reselectId = reselect ?? null;
@@ -732,7 +780,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   function showCommand(prefix: string): void {
     if (view.kind === "form") clearForm();
     input.readOnly = false;
-    input.value = `${commandText(settings.commandPrefix, prefix)} `;
+    setInput(`${commandText(settings.commandPrefix, prefix)} `);
     leaveCommands();
     input.focus({ preventScroll: true });
   }
@@ -796,10 +844,10 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
    * was typed before.
    */
   function showKeys(): void {
-    sheet.open(keysView(view.kind, providerId), input.value, isKeysProvider(providerId));
+    sheet.open(keysView(view.kind, providerId), query(), isKeysProvider(providerId));
     if (view.kind === "form") clearForm();
     input.readOnly = false;
-    input.value = `${commandText(settings.commandPrefix, BUILTIN_PREFIXES[4])} `;
+    setInput(`${commandText(settings.commandPrefix, BUILTIN_PREFIXES[4])} `);
     leaveCommands();
     input.focus({ preventScroll: true });
   }
@@ -811,7 +859,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
    * stacks without taking over moving the caret.
    */
   function caretAt(end: boolean): boolean {
-    const start = commandHeadLength(input.value, settings.commandPrefix);
+    const start = lockedHead ? 0 : commandHeadLength(input.value, settings.commandPrefix);
     const pos = input.selectionStart;
     if (pos === null || pos !== input.selectionEnd) return false;
     return end ? pos === input.value.length : pos <= start;
@@ -829,7 +877,8 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     hintsBox.textContent = "";
     hintsForRow = rowKind();
     renderCrumbs();
-    const nav = inFolder() ? { folderUp: upLabel(), typed: !isEmptyQuery(input.value, settings.commandPrefix) } : {};
+    const nav = inFolder() ? { folderUp: upLabel(), folderTop: topLabel() } : {};
+    const row = kind === "results" ? items[selected] : undefined;
     const keys = hintsFor({
       kind,
       confirmHint,
@@ -838,6 +887,8 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
       picked: picks.size,
       row: hintsForRow,
       enterLabel,
+      noActions: !!row?.noActions,
+      typed: !isEmptyQuery(query(), settings.commandPrefix),
       openMode: settings.openMode,
       actionsKey: keyLabel("actions"),
       formHints: kind === "form" && view.kind === "form" && "hints" in view.form ? view.form.hints() : undefined,
@@ -933,7 +984,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     trimLongDetails(list, items);
     if (picks.size > 0) syncPicks();
     list.hidden = items.length === 0;
-    const why = message ?? (emptyText && isEmptyQuery(input.value, settings.commandPrefix) ? emptyText : "No matches");
+    const why = message ?? (emptyText && isEmptyQuery(query(), settings.commandPrefix) ? emptyText : "No matches");
     setStatus(items.length === 0 ? (flashStatus ? `${flashStatus}. ${why}` : why) : (flashStatus ?? ""));
     flashStatus = null;
     if (keepScroll) list.scrollTop = top;
@@ -1049,10 +1100,10 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
    * answer takes a moment, such as the first download of a GitHub org's
    * repos, and shows errors in place of the results.
    */
-  async function runSearch(query = input.value): Promise<void> {
+  async function runSearch(text = query()): Promise<void> {
     const mine = ++seq;
     const limit = pageLimit;
-    if (folder && folder.command !== commandOf(query)) folder = undefined;
+    if (folder && folder.command !== commandOf(text)) folder = undefined;
     clearTimeout(loadingTimer);
     loadingTimer = setTimeout(() => {
       if (mine !== seq || view.kind !== "results" || loadingMore) return;
@@ -1062,11 +1113,11 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
       }, SLOW_LOADING_MS);
     }, LOADING_DELAY_MS);
     try {
-      const response = await host.search(query, mine, limit, folder?.id);
+      const response = await host.search(text, mine, limit, folder?.id);
       if (!closed && response && response.seq === seq) onResults(response);
     } catch (err) {
       if (!closed && mine === seq && view.kind === "results") {
-        const prefix = splitCommand(query, settings.commandPrefix)?.name;
+        const prefix = splitCommand(text, settings.commandPrefix)?.name;
         const cmd = commands.find((c) => c.prefix === prefix);
         if (cmd) scope.textContent = cmd.label;
         items = [];
@@ -1154,7 +1205,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
    */
   function completeCommand(cmd: CommandInfo | undefined): void {
     if (!cmd) return;
-    input.value = `${commandText(settings.commandPrefix, cmd.prefix)} `;
+    setInput(`${commandText(settings.commandPrefix, cmd.prefix)} `);
     leaveCommands();
   }
 
@@ -1177,7 +1228,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
    */
   function onQueryInput(): void {
     pageLimit = PAGE_SIZE;
-    if (isCommandQuery(input.value, settings.commandPrefix) && host.commands) showCommands();
+    if (isCommandQuery(query(), settings.commandPrefix) && host.commands) showCommands();
     else if (view.kind === "commands") leaveCommands();
     else void runSearch();
   }
@@ -1193,7 +1244,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     clearForm();
     view = { kind: "results" };
     input.readOnly = false;
-    input.value = savedQuery;
+    setInput(savedQuery);
     scope.textContent = providerLabel;
     setHints("results");
     setStatus("");
@@ -1226,7 +1277,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
    */
   async function showActions(item: ResultItem, known?: ActionDef[]): Promise<void> {
     if (!host.actions) return;
-    if (view.kind === "results") savedQuery = input.value;
+    if (view.kind === "results") savedQuery = query();
     let actions = known;
     if (!actions) {
       try {
@@ -1244,7 +1295,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     clearForm();
     view = { kind: "actions", item, actions, shown: actions };
     input.readOnly = false;
-    input.value = "";
+    setInput("");
     input.placeholder = `Actions for “${item.title}”`;
     scope.textContent = "Actions";
     setHints("actions");
@@ -1301,7 +1352,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
       list.textContent = "";
       list.hidden = true;
       input.readOnly = false;
-      input.value = action.initialValue ?? "";
+      setInput(action.initialValue ?? "");
       input.placeholder = action.placeholder ?? "";
       scope.textContent = action.label;
       setHints("prompt");
@@ -1311,7 +1362,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
       return;
     }
     view = { kind: "confirm", item, action, actions };
-    input.value = "";
+    setInput("");
     input.readOnly = true;
     input.placeholder = `${action.confirmLabel ?? action.label}?`;
     scope.textContent = action.label;
@@ -1340,7 +1391,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
         : createExcludeForm(action.excludeForm!, callbacks);
     view = { kind: "form", item, action, actions, form };
     input.readOnly = true;
-    input.value = "";
+    setInput("");
     bar.classList.add("bp-search-form");
     formTitle.textContent = spec.title;
     scope.textContent = providerLabel;
@@ -1369,7 +1420,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     formHost.hidden = true;
     bar.classList.remove("bp-search-form");
     input.readOnly = false;
-    input.value = "";
+    setInput("");
     input.placeholder = request.placeholder;
     scope.textContent = request.tag;
     input.focus({ preventScroll: true });
@@ -1410,7 +1461,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     list.textContent = "";
     list.hidden = true;
     setStatus("");
-    input.value = "";
+    setInput("");
     input.readOnly = true;
     bar.classList.add("bp-search-form");
     scope.textContent = providerLabel;
@@ -1456,7 +1507,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
    */
   async function toggleFavorite(item: ResultItem): Promise<void> {
     if (busy || !host.runAction) return;
-    if (view.kind === "results") savedQuery = input.value;
+    if (view.kind === "results") savedQuery = query();
     await runThenShowResults(() => host.runAction!(item, "favorite"), item.id, { beforeShow: () => input.focus({ preventScroll: true }) });
   }
 
@@ -1468,7 +1519,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
    */
   async function startRowAction(item: ResultItem, mode: OpenMode): Promise<void> {
     if (!host.actions || !live) return;
-    savedQuery = input.value;
+    savedQuery = query();
     try {
       const actions = await host.actions(item);
       const action = actions.find((a) => a.id === item.actionId);
@@ -1492,13 +1543,15 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   /**
    * Goes one level back: from a prompt or confirmation to the actions list,
    * from the bookmark form to the actions list or results it came from,
-   * from the actions list to the results; inside a bookmark folder it
-   * clears what was typed, or with nothing typed leaves the folder for the
-   * top level; and from the results it closes.
+   * from the actions list to the results, and from the command list to
+   * the empty search. In the results it takes the next step of escStep,
+   * the same in every source: clear the picked rows, go back from the
+   * /keys sheet, clear what was typed after the command, leave the folders
+   * for the top level, and last close the palette.
    */
   function back(): void {
-    if (view.kind === "results" && picks.size > 0) {
-      clearPicks();
+    if (view.kind === "results") {
+      stepOut();
       return;
     }
     if (view.kind === "prompt" || view.kind === "confirm") {
@@ -1514,13 +1567,36 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     } else if (view.kind === "actions") {
       showResults(view.item.id);
     } else if (view.kind === "commands") {
-      input.value = "";
+      setInput("");
       leaveCommands();
-    } else if (view.kind === "results" && inFolder()) {
-      browseFolder(isEmptyQuery(input.value, settings.commandPrefix) ? undefined : folder?.id);
-    } else if (sheet.canReturn && isKeysProvider(providerId)) {
-      input.value = sheet.leave();
+    }
+  }
+
+  /**
+   * Takes the results view's next esc step (see escStep): clears the
+   * picked rows, returns from the /keys sheet to what was showing before,
+   * clears what was typed (keeping the command and the folder), goes
+   * straight to the top level from inside folders, or closes the palette.
+   */
+  function stepOut(): void {
+    const step = escStep({
+      picked: picks.size,
+      sheetBack: sheet.canReturn && isKeysProvider(providerId),
+      typed: !isEmptyQuery(query(), settings.commandPrefix),
+      inFolder: inFolder(),
+    });
+    if (step === "picks") {
+      clearPicks();
+    } else if (step === "back") {
+      setInput(sheet.leave());
       leaveCommands();
+    } else if (step === "text" && inFolder()) {
+      browseFolder(folder?.id);
+    } else if (step === "text") {
+      setInput(commandHead(query()));
+      onQueryInput();
+    } else if (step === "folder") {
+      browseFolder(undefined);
     } else if (live) {
       close();
     }
@@ -1606,7 +1682,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
       caretAtEnd: caretAt(true),
       caretAtStart: caretAt(false),
       inFolder: view.kind === "results" && inFolder(),
-      typed: !isEmptyQuery(input.value, settings.commandPrefix),
+      typed: !isEmptyQuery(query(), settings.commandPrefix),
     });
     if (intent.kind === "composing") return;
     if (intent.kind === "toggle-menu") {
@@ -1746,7 +1822,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     input.focus();
   }
   syncFocusHint();
-  if (host.initialQuery) input.value = host.initialQuery;
+  if (host.initialQuery) setInput(host.initialQuery);
   void runSearch();
   void host
     .commands?.()
@@ -1788,11 +1864,11 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
    * the editable input and the results placeholder just like showResults
    * does, then searches. Returns false when that query is already showing.
    */
-  function setQuery(query: string): boolean {
-    if (closed || (view.kind === "results" && input.value === query)) return false;
+  function setQuery(next: string): boolean {
+    if (closed || (view.kind === "results" && query() === next)) return false;
     folder = undefined;
     input.readOnly = false;
-    input.value = query;
+    setInput(next);
     leaveCommands();
     syncFocusHint();
     if (live) input.focus();

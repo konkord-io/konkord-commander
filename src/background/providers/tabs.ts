@@ -3,7 +3,7 @@ import { BUILTIN_ID, type BuiltinType } from "../../shared/commands";
 import { urlOfFavoriteKey, type Favorite } from "../../shared/favorites";
 import { rankByFields, splitTerms, TITLE_WEIGHT, URL_WEIGHT } from "../../shared/fuzzy";
 import { foldByKey } from "../../shared/history-stacks";
-import type { ActionDef, OpenContext, Provider, ResultItem } from "../../shared/types";
+import type { ActionDef, OpenContext, Provider, ResultItem, SearchResult } from "../../shared/types";
 import { getActiveNormalTab, getTab } from "../open";
 import { bookmarkPageAction, runBookmarkPageAction } from "./bookmarks";
 import { copyUrlAction, stackHeader, unknownAction, urlRow } from "./rows";
@@ -128,11 +128,13 @@ function groupRows(rows: { tab: chrome.tabs.Tab; item: ResultItem }[], groups: M
 
 /**
  * Lists every open tab in normal windows, grouped by window (this window
- * first), in the order of the window's tab bar. Typing ranks all tabs by fuzzy match on title and URL in one list,
- * naming the window on the right. Tabs in a Chrome tab group are shown
+ * first), in the order of the window's tab bar. Typing ranks all tabs by
+ * fuzzy match on title and URL in one list, naming the window on the
+ * right, up to limit matches with more set when there are others, so the
+ * palette loads them as you scroll. Tabs in a Chrome tab group are shown
  * together under an open, foldable header for the group.
  */
-async function search(query: string, limit: number, ctx: OpenContext): Promise<ResultItem[]> {
+async function search(query: string, limit: number, ctx: OpenContext): Promise<SearchResult> {
   const [tabs, currentId, groups] = await Promise.all([chrome.tabs.query({ windowType: "normal" }), currentWindowId(ctx), loadTabGroups()]);
   const windows = labelWindows(tabs, currentId);
   const currentTab = tabs.find((t) => t.windowId === currentId && t.active)?.id;
@@ -145,11 +147,12 @@ async function search(query: string, limit: number, ctx: OpenContext): Promise<R
         const w = windowOrder.indexOf(a.windowId) - windowOrder.indexOf(b.windowId);
         return w !== 0 ? w : a.index - b.index;
       });
-    return groupRows(
+    const items = groupRows(
       order.map((t) => ({ tab: t, item: toItem(t, tabFlags(t, currentTab), windows.get(t.windowId)?.label) })),
       groups,
       false,
     );
+    return { items };
   }
   const ranked = rankByFields(
     tabs,
@@ -158,14 +161,15 @@ async function search(query: string, limit: number, ctx: OpenContext): Promise<R
       { text: t.title ?? "", weight: TITLE_WEIGHT },
       { text: t.url || t.pendingUrl || "", weight: URL_WEIGHT },
     ],
-    { limit, tieBreak: byLastUsed },
+    { limit: limit + 1, tieBreak: byLastUsed },
   );
-  const rows = ranked.map(({ item: tab, positions }) => {
+  const rows = ranked.slice(0, limit).map(({ item: tab, positions }) => {
     const where = windows.get(tab.windowId);
     const detail = [where && !where.current ? where.name : "", tabFlags(tab, currentTab)].filter(Boolean).join(" · ");
     return { tab, item: toItem(tab, detail, undefined, positions) };
   });
-  return groupRows(rows, groups, true);
+  const items = groupRows(rows, groups, true);
+  return ranked.length > limit ? { items, more: true } : { items };
 }
 
 /**

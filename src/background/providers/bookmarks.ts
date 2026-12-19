@@ -177,9 +177,10 @@ function listingHeading(place: Place): string {
 }
 
 /**
- * Builds the empty-query list: bookmarks opened through Konkord Commander, newest first,
- * then the most recently added bookmarks to fill up to the limit. Skips
- * bookmarks that no longer exist and duplicates.
+ * Builds the Recents group: bookmarks opened through Konkord Commander,
+ * newest first, up to the limit. Only bookmarks opened from here count;
+ * the group is never filled up with other bookmarks. Skips bookmarks that
+ * no longer exist or lie outside the given entries, and duplicates.
  */
 export function pickRecent(entries: BookmarkEntry[], recent: RecentOpen[], limit: number): BookmarkEntry[] {
   const byId = new Map(entries.map((e) => [e.id, e]));
@@ -195,7 +196,6 @@ export function pickRecent(entries: BookmarkEntry[], recent: RecentOpen[], limit
     out.push(entry);
   };
   for (const r of recent) take(byId.get(r.id));
-  for (const e of [...entries].sort((a, b) => b.dateAdded - a.dateAdded)) take(e);
   return out;
 }
 
@@ -344,7 +344,7 @@ export function createBookmarksProvider(options: BookmarksProviderOptions): Prov
    * many as the limit allows. The top level first has
    * the Actions group (add or edit the current page, create a bookmark)
    * and, under Recents, the ten bookmarks most recently opened through
-   * Konkord Commander, topped up with recently added ones.
+   * Konkord Commander (none when nothing was opened from here yet).
    */
   const browse = async (place: Place, limit: number, tabId: number | undefined): Promise<SearchResult> => {
     const here = place.path.at(-1);
@@ -368,7 +368,9 @@ export function createBookmarksProvider(options: BookmarksProviderOptions): Prov
    * come first under Folders; bookmarks follow, fuzzy-matched on title,
    * URL and where they lie as seen from the place (every word must match
    * one of them; title hits weigh most), under Bookmarks when there are
-   * folder rows above them.
+   * folder rows above them. Up to limit folders and limit bookmarks are
+   * returned, with more set when either was cut, so the palette loads the
+   * rest as you scroll.
    */
   const find = (place: Place, terms: string[], limit: number): SearchResult => {
     const pool = searchPool(place.index, place.roots, place.path);
@@ -381,16 +383,19 @@ export function createBookmarksProvider(options: BookmarksProviderOptions): Prov
         { text: e.url, weight: URL_WEIGHT },
         { text: details.get(e.id) ?? "", weight: PATH_WEIGHT },
       ],
-      { limit, tieBreak: (a, b) => b.dateAdded - a.dateAdded },
+      { limit: limit + 1, tieBreak: (a, b) => b.dateAdded - a.dateAdded },
     );
-    const folders = matchFolders(pool.folders, terms, (f) => placeDetail(place.index, place.roots, place.path, f.ancestors).text, PATH_WEIGHT).slice(0, limit);
+    const allFolders = matchFolders(pool.folders, terms, (f) => placeDetail(place.index, place.roots, place.path, f.ancestors).text, PATH_WEIGHT);
+    const more = ranked.length > limit || allFolders.length > limit;
+    const folders = allFolders.slice(0, limit);
     const group = folders.length ? BOOKMARKS_GROUP : undefined;
     const items = [
       ...folders.map((r) => folderRow(options.id, place, r.item, FOLDERS_GROUP, r.positions)),
-      ...ranked.map((r) => toItem(options.id, place, r.item, { positions: r.positions, group })),
+      ...ranked.slice(0, limit).map((r) => toItem(options.id, place, r.item, { positions: r.positions, group })),
     ];
     const here = place.path.at(-1);
-    return items.length === 0 && here ? { items, message: `No bookmarks match in ${here.title}` } : { items };
+    if (items.length === 0 && here) return { items, message: `No bookmarks match in ${here.title}` };
+    return more ? { items, more } : { items };
   };
 
   return {

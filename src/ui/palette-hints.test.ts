@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ALT_LABEL, HINTS, hintsFor, resultHints, rowKind, STACK_FORM_HINTS, type HintContext } from "./palette-hints";
+import { ALT_LABEL, escStep, HINTS, hintsFor, resultHints, rowKind, STACK_FORM_HINTS, type HintContext } from "./palette-hints";
 import type { ResultItem } from "../shared/types";
 
 /**
@@ -32,6 +32,22 @@ describe("rowKind", () => {
   });
 });
 
+describe("escStep", () => {
+  const none = { picked: 0, sheetBack: false, typed: false, inFolder: false };
+
+  it("steps out in one order: picks, the /keys sheet, typed text, folders, close", () => {
+    expect(escStep({ picked: 2, sheetBack: true, typed: true, inFolder: true })).toBe("picks");
+    expect(escStep({ ...none, sheetBack: true, typed: true, inFolder: true })).toBe("back");
+    expect(escStep({ ...none, typed: true, inFolder: true })).toBe("text");
+    expect(escStep({ ...none, inFolder: true })).toBe("folder");
+    expect(escStep(none)).toBe("close");
+  });
+
+  it("clears typed text before closing in every source, not only inside folders", () => {
+    expect(escStep({ ...none, typed: true })).toBe("text");
+  });
+});
+
 describe("hintsFor", () => {
   it("shows the open-mode keys for an ordinary result", () => {
     expect(hintsFor(ctx())).toEqual(resultHints("current", "⌘K"));
@@ -59,10 +75,27 @@ describe("hintsFor", () => {
     expect(goto.slice(0, 4)).toEqual(resultHints("current", "⌘K").slice(0, 4));
   });
 
-  it("says how to go up inside a bookmark folder, or to clear what was typed", () => {
-    expect(hintsFor(ctx({ folderUp: "Work" })).at(-1)).toEqual(["⌫", "Up to Work"]);
-    expect(hintsFor(ctx({ folderUp: "Work", typed: true })).at(-1)).toEqual(["esc", "Clear"]);
-    expect(hintsFor(ctx({ row: "folder", folderUp: "all bookmarks" }))).toEqual([["↵ / →", "Open folder"], ["⌫", "Up to all bookmarks"]]);
+  it("says what esc does next inside a bookmark folder: clear, or go up to the top", () => {
+    expect(hintsFor(ctx({ folderUp: "Work", folderTop: "Work" })).at(-1)).toEqual(["⌫ / esc", "Up to Work"]);
+    expect(hintsFor(ctx({ folderUp: "all bookmarks", folderTop: "all bookmarks", typed: true })).at(-1)).toEqual(["esc", "Clear"]);
+    expect(hintsFor(ctx({ folderUp: "Team", folderTop: "all bookmarks" })).slice(-2)).toEqual([["⌫", "Up to Team"], ["esc", "Up to all bookmarks"]]);
+    expect(hintsFor(ctx({ row: "folder", folderUp: "all bookmarks", folderTop: "all bookmarks" }))).toEqual([["↵ / →", "Open folder"], ["⌫ / esc", "Up to all bookmarks"]]);
+  });
+
+  it("says esc clears what was typed in every kind of row, and closes with nothing typed", () => {
+    expect(hintsFor(ctx({ typed: true })).at(-1)).toEqual(["esc", "Clear"]);
+    expect(hintsFor(ctx({ typed: true, row: "stack" })).at(-1)).toEqual(["esc", "Clear"]);
+    expect(hintsFor(ctx({ typed: true, row: "action" })).at(-1)).toEqual(["esc", "Clear"]);
+    expect(hintsFor(ctx({ typed: true, enterLabel: "Switch to tab" })).at(-1)).toEqual(["esc", "Clear"]);
+    expect(hintsFor(ctx({ enterLabel: "Switch to tab" })).at(-1)).toEqual(["esc", "Close"]);
+    expect(hintsFor(ctx({ sheet: true, typed: true })).at(-1)).toEqual(["esc", "Clear"]);
+    expect(hintsFor(ctx({ sheet: true, typed: true, keysBack: true })).at(-1)).toEqual(["esc", "Back"]);
+  });
+
+  it("leaves ⌘K out on rows without actions", () => {
+    expect(hintsFor(ctx({ enterLabel: "Open settings", noActions: true }))).toEqual([["↵", "Open settings"], ["esc", "Close"]]);
+    expect(hintsFor(ctx({ noActions: true })).some(([k]) => k === "⌘K")).toBe(false);
+    expect(hintsFor(ctx({ noActions: true }))).toEqual([...resultHints("current", "⌘K").slice(0, 3), ["esc", "Close"]]);
   });
 
   it("uses the source's own ↵ label", () => {

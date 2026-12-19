@@ -45,8 +45,9 @@ function inMarkedOrder(rows: ResultItem[], favorites: Favorite[]): ResultItem[] 
  * Runs a search (inside the bookmark folder given, if any) and arranges
  * its results around the favorites (see arrangeFavorites), passing on the
  * provider's message for an empty list, whether it has more results to
- * load, and the folder it searched with its placeholder. Inside a folder,
- * nothing typed lists just that folder, so the Favorites group is left out.
+ * load (also when the Favorites group was cut at the limit), and the
+ * folder it searched with its placeholder. Inside a folder, nothing typed
+ * lists just that folder, so the Favorites group is left out.
  */
 export async function searchWithFavorites(provider: Provider, query: string, limit: number, ctx: OpenContext, folderId?: string): Promise<SearchResult> {
   const emptyQuery = query.trim() === "";
@@ -55,8 +56,21 @@ export async function searchWithFavorites(provider: Provider, query: string, lim
   if (favorites.length === 0) return result;
   const keys = new Set(favorites.map((f) => f.key));
   const atTop = !result.folder?.length;
-  const favRows = emptyQuery && atTop && provider.favorites ? inMarkedOrder(await provider.favorites(favorites, limit, ctx), favorites).slice(0, limit) : [];
-  return { ...result, items: arrangeFavorites(result.items, favRows, keys, emptyQuery) };
+  const allFavRows = emptyQuery && atTop && provider.favorites ? inMarkedOrder(await provider.favorites(favorites, limit + 1, ctx), favorites) : [];
+  const favRows = allFavRows.slice(0, limit);
+  const more = result.more || allFavRows.length > limit;
+  return { ...result, ...(more ? { more } : {}), items: arrangeFavorites(result.items, favRows, keys, emptyQuery) };
+}
+
+/**
+ * Marks the rows that have no ⌘K actions, so the palette leaves the
+ * actions hint out of the footer for them: every row of a source without
+ * actions (such as /settings and /about), except rows that can be a
+ * favorite, which always have Add to favorites.
+ */
+export function markNoActions(provider: Provider, items: ResultItem[]): ResultItem[] {
+  if (provider.actions) return items;
+  return items.map((i) => (i.favoriteKey ? i : { ...i, noActions: true }));
 }
 
 /**

@@ -7,7 +7,7 @@ import { commandSymbol } from "./live-settings";
 import { clearRepoCache } from "./github/repos";
 import { CHROME_COMMANDS } from "../shared/chrome-commands";
 import { startDevReload } from "./dev-reload";
-import { actionsWithFavorite, bulkActionsFor, FAVORITE_ACTION_ID, runBulkActionFor, searchWithFavorites, toggleFavorite } from "./favorites";
+import { actionsWithFavorite, bulkActionsFor, FAVORITE_ACTION_ID, markNoActions, runBulkActionFor, searchWithFavorites, toggleFavorite } from "./favorites";
 import { watchBookmarks } from "./providers/bookmarks";
 import { warmHistory, watchHistory } from "./providers/history";
 import { getProvider, listCommands, queryForCommand, resolveQuery } from "./providers/index";
@@ -204,7 +204,7 @@ async function handleMessage(
       ...(provider.runBulkAction ? { multiSelect: true } : {}),
       ...(more ? { more: true } : {}),
       ...(folder?.length ? { folder } : {}),
-      items,
+      items: markNoActions(provider, items),
       ...(message ? { message } : {}),
     };
   }

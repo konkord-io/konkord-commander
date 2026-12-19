@@ -260,6 +260,14 @@
   color: var(--bp-text-3);
 }
 
+.bp-crumb-command {
+  flex: none;
+  margin-right: 4px;
+  font-size: var(--bp-input-size);
+  color: var(--bp-text);
+  white-space: nowrap;
+}
+
 .bp-chevron {
   flex: none;
   width: 12px;

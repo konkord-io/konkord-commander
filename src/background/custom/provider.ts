@@ -105,7 +105,8 @@ function actionRow(providerId: string, action: SourceAction, positions?: number[
 /**
  * Builds the row for one search result, with the icon of the page it
  * opens (or of the source when it opens nothing), starrable as a favorite
- * when it has a URL.
+ * when it has a URL, and marked as having no ⌘K actions when the source
+ * gave it none and it cannot be a favorite.
  */
 function itemRow(providerId: string, item: SourceItem, sourceUrl: string, group: string | undefined): ResultItem {
   return resultItem({
@@ -117,6 +118,7 @@ function itemRow(providerId: string, item: SourceItem, sourceUrl: string, group:
     group,
     iconUrl: faviconUrl(item.url ?? sourceUrl),
     favoriteKey: item.url && canBeFavorite(item.url) ? urlFavoriteKey(item.url) : undefined,
+    ...(item.actions.length === 0 && !(item.url && canBeFavorite(item.url)) ? { noActions: true } : {}),
   });
 }
 
@@ -220,7 +222,10 @@ export function createCustomSourceProvider(cmd: CommandConfig): Provider {
 
     /**
      * Sends what is typed (also when nothing is) to the source's search
-     * address and shows its answer below the matching general actions.
+     * address and shows its answer below the matching general actions. A
+     * full page (as many results as the limit asked for) sets more, so the
+     * palette asks again with a higher limit as you scroll; a source that
+     * has no more then answers with fewer, which ends the list.
      */
     async search(query, limit) {
       const discovery = await discover();
@@ -229,7 +234,8 @@ export function createCustomSourceProvider(cmd: CommandConfig): Provider {
       url.searchParams.set("limit", String(limit));
       const result = parseSearch(await sourceFetch(url.href, await tokenFor(cmd.id), label), sourceUrl, limit);
       await remember(result.items);
-      return { items: arrangeSourceRows(cmd.id, discovery, result.items, query, sourceUrl), message: result.message };
+      const more = result.items.length >= limit ? { more: true } : {};
+      return { items: arrangeSourceRows(cmd.id, discovery, result.items, query, sourceUrl), message: result.message, ...more };
     },
 
     /**

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { canBeFavorite, normalizeFavorites, repoFavoriteKey, urlFavoriteKey } from "../shared/favorites";
-import type { ResultItem } from "../shared/types";
-import { arrangeFavorites, FAVORITES_GROUP } from "./favorites";
+import type { Provider, ResultItem } from "../shared/types";
+import { arrangeFavorites, FAVORITES_GROUP, markNoActions } from "./favorites";
 
 /**
  * Builds a minimal result row for a page URL, optionally under a header.
@@ -84,6 +84,20 @@ describe("canBeFavorite", () => {
     expect(canBeFavorite("chrome://newtab/")).toBe(false);
     expect(canBeFavorite("chrome-extension://abc/options.html")).toBe(false);
     expect(canBeFavorite("")).toBe(false);
+  });
+});
+
+describe("markNoActions", () => {
+  const plain = { id: "x", label: "X", placeholder: "", search: async () => [], open: async () => {} } as Provider;
+
+  it("marks rows of a source without actions, except rows that can be favorites", () => {
+    const out = markNoActions(plain, [row("a"), row("b", undefined, { favoriteKey: undefined })]);
+    expect(out.map((i) => !!i.noActions)).toEqual([false, true]);
+  });
+
+  it("leaves rows of a source with actions alone", () => {
+    const items = [row("a", undefined, { favoriteKey: undefined })];
+    expect(markNoActions({ ...plain, actions: async () => [] }, items)).toBe(items);
   });
 });
 

@@ -29,6 +29,7 @@ export const settingsProvider: Provider = {
   label: "Settings",
   prefix: SETTINGS_PREFIX,
   placeholder: "Open a settings tab",
+  enterLabel: "Open settings",
 
   /**
    * Returns every settings tab, or those matching the typed words by name
