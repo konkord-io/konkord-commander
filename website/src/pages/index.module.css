@@ -273,14 +273,8 @@
 }
 
 .finalCta {
-  padding: 140px 24px 120px;
+  padding: 96px 24px 120px;
   text-align: center;
-}
-
-.finalCta h2 {
-  margin: 0;
-  font-size: clamp(2rem, 4.5vw, 3.2rem);
-  letter-spacing: -0.03em;
 }
 
 @media (max-width: 900px) {

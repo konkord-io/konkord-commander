@@ -34,18 +34,42 @@ const SHOWCASES: Showcase[] = [
   {
     image: "/img/screens/actions.png",
     alt: "The ⌘K actions menu for a bookmark",
-    eyebrow: "⌘K",
+    eyebrow: "Actions",
     title: "Find it, then do something with it",
-    text: "Press ⌘K on any result for what you can do with it: edit or move a bookmark, copy a clone URL, close a tab, add a favorite. Type to filter the actions, esc to go back.",
+    text: "Press ⌘K on any result for what you can do with it: edit or move a bookmark, copy a clone URL, close a tab, add a favorite. Folders, windows and tab groups have actions too. Type to filter the actions, esc to go back.",
     link: { to: "/docs/using-the-palette#actions-with-k", label: "Using the palette" },
+  },
+  {
+    image: "/img/screens/favorites.png",
+    alt: "Favorites and Recents before anything is typed",
+    eyebrow: "Favorites · Recents",
+    title: "What you use most, before you type",
+    text: "Star a bookmark, tab, page, repo or result and it is there the moment the palette opens, in your own order. Recents show what you opened last. /tabs, /gha and your own services keep favorites and recents of their own.",
+    link: { to: "/docs/favorites", label: "Favorites and recents" },
   },
   {
     image: "/img/screens/tabs.png",
     alt: "Open tabs grouped by window",
     eyebrow: "/tabs · /history",
     title: "Every tab, every window",
-    text: "Open tabs grouped by window, most recently used first. Switch, close, or pull a tab into this window. History is a keystroke away too, grouped by day.",
+    text: "Open tabs grouped by window and tab group, with the tabs you just left on top. Switch, close, or pull a tab into this window. History is a keystroke away too, grouped by day.",
     link: { to: "/docs/commands", label: "Built-in commands" },
+  },
+  {
+    image: "/img/screens/picks.png",
+    alt: "Three tabs picked, with Actions for 3 tabs in the footer",
+    eyebrow: "Pick several",
+    title: "Pick a few, act on all",
+    text: "Pick tabs, bookmarks or history pages with ⇧↑↓ or ⌘-click, then move, group, open, copy, favorite, close or delete them in one go. Anything that can't easily be undone asks first.",
+    link: { to: "/docs/using-the-palette#pick-several", label: "Pick several" },
+  },
+  {
+    image: "/img/screens/folders.png",
+    alt: "Inside a bookmark folder, searching only there",
+    eyebrow: "Folders",
+    title: "Step into folders and orgs",
+    text: "Enter a bookmark folder, a favorites list or a GitHub org with → and search only inside it. ⌫ goes up a level, esc straight back out.",
+    link: { to: "/docs/using-the-palette", label: "Using the palette" },
   },
   {
     image: "/img/screens/custom-source.png",
@@ -60,7 +84,7 @@ const SHOWCASES: Showcase[] = [
     alt: "The palette in several accent colours",
     eyebrow: "Settings",
     title: "Make it yours",
-    text: "Seven accent colour pairs, each a background and a highlight colour, light and dark, density, width, blur, dimming and transparency. Everything syncs and applies instantly.",
+    text: "Seven accent colour pairs, each a background and a highlight colour, light and dark, density, width, blur, dimming and transparency. Everything syncs and applies instantly, and /settings finds any setting by name.",
     link: { to: "/docs/settings", label: "All settings" },
   },
 ];
@@ -119,7 +143,7 @@ function Hero(): ReactNode {
       <div className={styles.heroInner}>
         <p className={styles.eyebrow}>Command palette for Chromium browsers</p>
         <h1 className={styles.heroTitle}>
-          Power tools
+          Efficiency tools
           <br />
           <span className={styles.heroAccent}>for your browser.</span>
         </h1>
@@ -207,7 +231,7 @@ function PrivacyBand(): ReactNode {
  */
 export default function Home(): ReactNode {
   return (
-    <Layout title="Power tools for your browser" description="A keyboard-first command palette for Chrome, Edge and other Chromium browsers: search bookmarks, tabs, history, GitHub repos and your own services.">
+    <Layout title="Efficiency tools for your browser" description="A keyboard-first command palette for Chrome, Edge and other Chromium browsers: search bookmarks, tabs, history, GitHub repos and your own services.">
       <main className={styles.page}>
         <Hero />
         <FeatureGrid />
@@ -218,7 +242,6 @@ export default function Home(): ReactNode {
         </section>
         <PrivacyBand />
         <section className={styles.finalCta}>
-          <h2>Press ⌘⇧K and start typing.</h2>
           <Ctas />
         </section>
       </main>

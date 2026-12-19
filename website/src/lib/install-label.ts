@@ -20,7 +20,7 @@ export function installLabel(info: BrowserInfo): string {
   if (brands.includes("Microsoft Edge") || /\bEdg\//.test(ua)) return "Add to Edge";
   if (brands.includes("Opera") || /\bOPR\//.test(ua)) return "Add to Opera";
   if (info.isBrave) return "Add to Brave";
-  if (/\bFirefox\//.test(ua) || (/\bSafari\//.test(ua) && !/\b(Chrome|Chromium|CriOS)\//.test(ua))) return "Get it for Chrome";
+  if (/\bFirefox\//.test(ua) || (/\bSafari\//.test(ua) && !/(Chrome|Chromium|CriOS)\//.test(ua))) return "Get it for Chrome";
   return "Add to Chrome";
 }
 
