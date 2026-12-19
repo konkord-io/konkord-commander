@@ -32,6 +32,52 @@
 :root[data-accent="green"] { --opt-h: 145; }
 :root[data-accent="graphite"] { --opt-h: 260; --opt-c: 0.12; }
 
+:root[data-theme="graphite"] {
+  --opt-bg: #0d0d10;
+  --opt-page-base: #0d0d10;
+  --opt-card: #18181e;
+  --opt-shadow: rgb(0 0 0 / 0.6);
+  --opt-divider: rgb(255 255 255 / 0.08);
+  --opt-text: #f4efeb;
+  --opt-text-2: rgb(244 239 235 / 0.66);
+  --opt-seg-bg: rgb(255 255 255 / 0.06);
+  --opt-seg-on: rgb(255 255 255 / 0.14);
+  --opt-soft: oklch(0.605 calc(0.154 * var(--opt-c)) var(--opt-h) / 0.16);
+  --opt-accent-text: oklch(0.713 calc(0.134 * var(--opt-c)) var(--opt-h));
+}
+
+:root[data-theme="graphite"] .opt-sidebar {
+  background: rgb(13 13 16 / 0.75);
+}
+
+:root[data-theme="graphite"] .opt-content {
+  background: rgb(21 21 26 / 0.88);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="system"] {
+    --opt-bg: #0d0d10;
+    --opt-page-base: #0d0d10;
+    --opt-card: #18181e;
+    --opt-shadow: rgb(0 0 0 / 0.6);
+    --opt-divider: rgb(255 255 255 / 0.08);
+    --opt-text: #f4efeb;
+    --opt-text-2: rgb(244 239 235 / 0.66);
+    --opt-seg-bg: rgb(255 255 255 / 0.06);
+    --opt-seg-on: rgb(255 255 255 / 0.14);
+    --opt-soft: oklch(0.605 calc(0.154 * var(--opt-c)) var(--opt-h) / 0.16);
+    --opt-accent-text: oklch(0.713 calc(0.134 * var(--opt-c)) var(--opt-h));
+  }
+
+  :root[data-theme="system"] .opt-sidebar {
+    background: rgb(13 13 16 / 0.75);
+  }
+
+  :root[data-theme="system"] .opt-content {
+    background: rgb(21 21 26 / 0.88);
+  }
+}
+
 [hidden] {
   display: none !important;
 }

@@ -62,6 +62,40 @@
   color-scheme: dark;
 }
 
+.bp-root[data-theme="graphite"] {
+  color-scheme: dark;
+  --bp-bg: rgb(21 21 26 / var(--bp-panel-alpha, 0.85));
+  --bp-bg-solid: #15151a;
+  --bp-border: rgb(255 255 255 / 0.14);
+  --bp-divider: rgb(255 255 255 / 0.08);
+  --bp-text: #f4efeb;
+  --bp-text-2: rgb(244 239 235 / 0.68);
+  --bp-text-3: rgb(244 239 235 / 0.46);
+  --bp-kbd-bg: rgb(255 255 255 / 0.07);
+  --bp-ring: rgb(255 255 255 / 0.14);
+  --bp-scrim-base: rgb(13 13 16 / min(1, calc(var(--bp-dim, 0.7) * 1.35)));
+  --bp-soft: oklch(0.605 calc(0.154 * var(--bp-c)) var(--bp-h) / 0.16);
+  --bp-accent-text: oklch(0.713 calc(0.134 * var(--bp-c)) var(--bp-h));
+}
+
+@media (prefers-color-scheme: dark) {
+  .bp-root[data-theme="system"] {
+    color-scheme: dark;
+    --bp-bg: rgb(21 21 26 / var(--bp-panel-alpha, 0.85));
+    --bp-bg-solid: #15151a;
+    --bp-border: rgb(255 255 255 / 0.14);
+    --bp-divider: rgb(255 255 255 / 0.08);
+    --bp-text: #f4efeb;
+    --bp-text-2: rgb(244 239 235 / 0.68);
+    --bp-text-3: rgb(244 239 235 / 0.46);
+    --bp-kbd-bg: rgb(255 255 255 / 0.07);
+    --bp-ring: rgb(255 255 255 / 0.14);
+    --bp-scrim-base: rgb(13 13 16 / min(1, calc(var(--bp-dim, 0.7) * 1.35)));
+    --bp-soft: oklch(0.605 calc(0.154 * var(--bp-c)) var(--bp-h) / 0.16);
+    --bp-accent-text: oklch(0.713 calc(0.134 * var(--bp-c)) var(--bp-h));
+  }
+}
+
 .bp-root[data-accent="konkord"] { --bp-h: 40; }
 .bp-root[data-accent="blue"] { --bp-h: 255; }
 .bp-root[data-accent="purple"] { --bp-h: 315; }

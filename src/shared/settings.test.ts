@@ -57,6 +57,7 @@ describe("normalizeSettings", () => {
   });
 
   it("replaces invalid or missing fields with defaults", () => {
+    expect(normalizeSettings({ theme: "graphite" }).theme).toBe("graphite");
     expect(normalizeSettings({ theme: "neon", accent: 3, showUrl: "no", openMode: "popup" })).toEqual(DEFAULT_SETTINGS);
   });
 });

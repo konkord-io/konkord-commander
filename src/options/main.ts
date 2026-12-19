@@ -48,12 +48,13 @@ function sampleItems(): ResultItem[] {
 }
 
 /**
- * Sets the options page's own light/dark appearance and colour to match
+ * Sets the options page's own light/dark/graphite appearance and colour to match
  * the theme and colour settings, so the page previews the choice too.
  */
 function applyPageTheme(settings: Settings): void {
   document.documentElement.style.colorScheme =
-    settings.theme === "system" ? "light dark" : settings.theme;
+    settings.theme === "system" ? "light dark" : settings.theme === "graphite" ? "dark" : settings.theme;
+  document.documentElement.dataset.theme = settings.theme;
   document.documentElement.dataset.accent = settings.accent;
   document.documentElement.style.setProperty("--opt-glow", String(settings.glow / 100));
 }

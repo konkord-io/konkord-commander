@@ -6,7 +6,7 @@ import { COMMAND_PREFIXES, DEFAULT_COMMAND_PREFIX, type CommandPrefix } from "./
 import { syncStore } from "./storage";
 import { OPEN_MODES, type OpenMode } from "./types";
 
-const THEMES = ["system", "light", "dark"] as const;
+const THEMES = ["system", "light", "dark", "graphite"] as const;
 const ACCENTS = ["konkord", "blue", "purple", "pink", "orange", "green", "graphite"] as const;
 const DENSITIES = ["comfortable", "compact"] as const;
 const WIDTHS = ["small", "normal", "wide"] as const;

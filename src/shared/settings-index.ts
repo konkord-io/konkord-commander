@@ -28,7 +28,7 @@ function settingId(tab: SettingsTab, label: string): string {
 const MORE_APPEARANCE = "More appearance";
 
 const ENTRIES: EntryInput[] = [
-  { tab: "appearance", section: "Appearance", label: "Theme", note: "System, light or dark" },
+  { tab: "appearance", section: "Appearance", label: "Theme", note: "System (light, or graphite in dark mode), light, dark or graphite" },
   { tab: "appearance", section: "Appearance", label: "Accent colour", note: "Konkord, blue, purple, pink, orange, green or graphite" },
   { tab: "appearance", section: "Appearance", label: "Width", note: "Small, normal or wide" },
   { tab: "appearance", section: "Appearance", fold: MORE_APPEARANCE, label: "Density", note: "Comfortable or compact" },
