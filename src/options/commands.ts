@@ -1,3 +1,4 @@
+import { quantity } from "../shared/text";
 import { isSaveChord } from "../shared/platform";
 import { DEFAULT_PALETTE_KEYS, type PaletteKeys } from "../shared/palette-keys";
 import {
@@ -46,7 +47,7 @@ import { formatShortcut, shortcutFromEvent } from "../shared/shortcut";
 import { el } from "../shared/dom";
 import { button, byId } from "./dom";
 import { iconTile, type OptionIcon } from "./icons";
-import { CHROME_COMMANDS } from "../background/chrome-commands";
+import { CHROME_COMMANDS, chromeShortcuts, SHORTCUTS_PAGE } from "../shared/chrome-commands";
 import { SOURCE_TOKEN_OWNER, sourceFetch } from "../background/custom/provider";
 import { parseDiscovery, parseSearch } from "../background/custom/protocol";
 
@@ -168,7 +169,7 @@ async function renderList(): Promise<void> {
  * directly, as Chrome shows it (the person may have changed or removed it).
  */
 async function renderBuiltins(): Promise<void> {
-  const keys = new Map((await chrome.commands.getAll()).map((c) => [c.name, c.shortcut]));
+  const keys = await chromeShortcuts();
   byId("commands-builtin").replaceChildren(
     ...BUILTIN_PREFIXES.map((prefix) => {
       const row = el("div", "opt-row opt-list-row");
@@ -315,7 +316,7 @@ async function renderFolders(selected: string[]): Promise<void> {
         check.dataset.ancestors = ancestors.join(",");
         check.dataset.name = n.title;
         const total = countBookmarks(n);
-        label.append(check, document.createTextNode(n.title), el("span", "opt-tree-count", `· ${total === 1 ? "1 bookmark" : `${total} bookmarks`}`));
+        label.append(check, document.createTextNode(n.title), el("span", "opt-tree-count", `· ${quantity(total, "bookmark")}`));
         box.append(label);
       }
       if (n.children) walk(n.children, n.title ? depth + 1 : depth, [...ancestors, n.id]);
@@ -865,14 +866,6 @@ async function checkSource(cmd: CommandConfig): Promise<string | null> {
 }
 
 /**
- * Says how many of something there are, with the right singular or plural
- * word.
- */
-function count(n: number, word: string): string {
-  return `${n} ${word}${n === 1 ? "" : "s"}`;
-}
-
-/**
  * Checks the service in the editor without saving: asks Chrome for access
  * to its site (first, while the click still counts as the user's), fetches
  * its discovery response with the token, runs one empty search, says what
@@ -903,7 +896,7 @@ async function testSource(): Promise<void> {
     search.searchParams.set("limit", "50");
     const found = parseSearch(await sourceFetch(search.href, token, "The search"), url, 50);
     const name = discovery.name ? `“${discovery.name}”` : "The source";
-    show(`Works: ${name} · ${count(discovery.actions.length, "general action")} · an empty search returned ${count(found.items.length, "result")}.`, true);
+    show(`Works: ${name} · ${quantity(discovery.actions.length, "general action")} · an empty search returned ${quantity(found.items.length, "result")}.`, true);
     if (discovery.name) suggest(discovery.name, discovery.name);
   } catch (err) {
     show((err as Error).message, false);
@@ -994,7 +987,7 @@ export async function initCommands(): Promise<void> {
     card.addEventListener("click", () => void openEditor(null, card.dataset.source as CommandType));
   }
   for (const back of document.querySelectorAll<HTMLElement>("#panel-commands [data-crumb=home]")) back.addEventListener("click", showHome);
-  byId("cmd-chrome-shortcuts").addEventListener("click", () => void chrome.tabs.create({ url: "chrome://extensions/shortcuts" }));
+  byId("cmd-chrome-shortcuts").addEventListener("click", () => void chrome.tabs.create({ url: SHORTCUTS_PAGE }));
   byId("cmd-folders").addEventListener("change", () => {
     syncFolderTree();
     suggestFromFolders();

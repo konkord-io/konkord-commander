@@ -1,3 +1,4 @@
+import { isModifierKey } from "../shared/shortcut";
 import type { ActionIcon } from "../shared/action-icons";
 import { el } from "../shared/dom";
 import type { PaletteKeyId } from "../shared/palette-keys";
@@ -241,7 +242,7 @@ export function createViewMenu(host: ViewMenuHost): ViewMenu {
       } else if (e.key === "Escape") {
         setOpen(false);
       } else {
-        if (!["Shift", "Meta", "Control", "Alt"].includes(e.key)) setOpen(false);
+        if (!isModifierKey(e.key)) setOpen(false);
         return false;
       }
       return true;

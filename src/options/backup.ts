@@ -1,16 +1,10 @@
+import { byId } from "./dom";
 import { backupFileName, backupToJson, describeBackup, parseBackup, type Backup } from "../shared/backup";
 import { loadCommands, saveCommands } from "../shared/commands";
 import { loadFavorites, replaceFavorites } from "../shared/favorites";
 import { request } from "../shared/messaging";
 import { loadSettings, saveSettings } from "../shared/settings";
 import { loadAllTokens, replaceAllTokens, type OwnerTokens } from "../shared/tokens";
-
-/**
- * Finds an element of the Backup tab by id.
- */
-function byId<T extends HTMLElement>(id: string): T {
-  return document.getElementById(id) as T;
-}
 
 /**
  * Hands a text file to the browser as a download.

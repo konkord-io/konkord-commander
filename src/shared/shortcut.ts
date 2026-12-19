@@ -55,3 +55,11 @@ export function formatShortcut(shortcut: string, mac: boolean): string {
   }
   return [...parts.map((p) => (p === "Meta" ? "Win" : p)), key].join("+");
 }
+
+/**
+ * Tells whether a key is only a modifier (Shift, ⌘, Ctrl or ⌥), pressed on
+ * its way to a shortcut.
+ */
+export function isModifierKey(key: string): boolean {
+  return key === "Shift" || key === "Meta" || key === "Control" || key === "Alt";
+}

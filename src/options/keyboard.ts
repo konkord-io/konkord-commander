@@ -1,4 +1,6 @@
-import { CHROME_COMMANDS } from "../background/chrome-commands";
+import { isModifierKey } from "../shared/shortcut";
+import { byId } from "./dom";
+import { CHROME_COMMANDS, chromeShortcuts, SHORTCUTS_PAGE } from "../shared/chrome-commands";
 import { loadCommands } from "../shared/commands";
 import { el } from "../shared/dom";
 import {
@@ -27,13 +29,6 @@ let keys: PaletteKeys = DEFAULT_PALETTE_KEYS;
 let symbol = "/";
 let recording: PaletteKeyId | null = null;
 let problem: { id: PaletteKeyId; text: string } | null = null;
-
-/**
- * Looks up an element of the Keyboard tab by id.
- */
-function byId<T extends HTMLElement = HTMLElement>(id: string): T {
-  return document.getElementById(id) as T;
-}
 
 /**
  * Turns a key press into a palette shortcut ("Mod+Shift+B"), or returns
@@ -99,7 +94,7 @@ function render(): void {
  * Draws the Chrome-wide shortcuts as Chrome reports them, read-only.
  */
 async function renderChromeKeys(): Promise<void> {
-  const shortcuts = new Map((await chrome.commands.getAll()).map((c) => [c.name, c.shortcut]));
+  const shortcuts = await chromeShortcuts();
   const rows: [string, string][] = [
     ["Open or close the palette", CHROME_COMMANDS.palette],
     [`Open ${commandText(symbol, "tabs")}`, CHROME_COMMANDS.tabs],
@@ -140,13 +135,13 @@ async function onKey(e: KeyboardEvent): Promise<void> {
     render();
     return;
   }
-  if (["Meta", "Control", "Alt", "Shift"].includes(e.key)) return;
+  if (isModifierKey(e.key)) return;
   const id = recording;
   const value = chordFromEvent(e);
   const commands = (await loadCommands())
     .filter((c) => c.shortcut)
     .map((c) => ({ name: commandText(symbol, c.prefix), shortcut: c.shortcut ?? "" }));
-  const text = value ? paletteKeyProblem(value, id, keys, commands) : paletteKeyProblem("", id, keys, commands);
+  const text = paletteKeyProblem(value ?? "", id, keys, commands);
   if (value && !text) {
     await save({ ...keys, [id]: value });
     return;
@@ -177,7 +172,7 @@ export async function initKeyboard(): Promise<void> {
   });
   document.addEventListener("keydown", (e) => void onKey(e), true);
   byId("palette-keys-reset").addEventListener("click", () => void save({ ...DEFAULT_PALETTE_KEYS }));
-  byId("chrome-keys-change").addEventListener("click", () => void chrome.tabs.create({ url: "chrome://extensions/shortcuts" }));
+  byId("chrome-keys-change").addEventListener("click", () => void chrome.tabs.create({ url: SHORTCUTS_PAGE }));
   render();
   await renderChromeKeys();
 }

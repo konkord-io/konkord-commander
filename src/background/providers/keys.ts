@@ -2,7 +2,7 @@ import { BUILTIN_PREFIXES, loadCommands } from "../../shared/commands";
 import { rankByFields, splitTerms } from "../../shared/fuzzy";
 import { KEYS_PROVIDER_ID, shortcutGroups, type KeyRow } from "../../shared/shortcut-list";
 import type { Provider, ResultItem } from "../../shared/types";
-import { CHROME_COMMANDS } from "../chrome-commands";
+import { CHROME_COMMANDS, chromeShortcuts } from "../../shared/chrome-commands";
 import { commandSymbol, liveSettings } from "../live-settings";
 import { IS_MAC } from "../../shared/platform";
 import { resultItem } from "./rows";
@@ -22,7 +22,7 @@ interface Entry {
  * shortcuts of your own commands.
  */
 async function entries(): Promise<Entry[]> {
-  const keys = new Map((await chrome.commands.getAll()).map((c) => [c.name, c.shortcut || undefined]));
+  const keys = await chromeShortcuts();
   const groups = shortcutGroups({
     mac: IS_MAC,
     symbol: commandSymbol(),

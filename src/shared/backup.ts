@@ -1,3 +1,4 @@
+import { quantity } from "./text";
 import { normalizeCommands, type CommandConfig } from "./commands";
 import { normalizeFavorites, type Favorite } from "./favorites";
 import { normalizeSettings, type Settings } from "./settings";
@@ -94,8 +95,7 @@ export function describeBackup(backup: Backup): string {
   /**
    * Counts a thing with the right singular or plural word.
    */
-  const count = (n: number, word: string): string => `${n} ${word}${n === 1 ? "" : "s"}`;
-  const parts = ["settings", count(backup.commands.length, "command"), count(backup.favorites.length, "favorite")];
+  const parts = ["settings", quantity(backup.commands.length, "command"), quantity(backup.favorites.length, "favorite")];
   if (backup.tokens) parts.push("GitHub tokens");
   return `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`;
 }

@@ -1,3 +1,4 @@
+import { quantity } from "../shared/text";
 import { loadFavorites, setFavorite, setFavorites, type Favorite } from "../shared/favorites";
 import type { ActionDef, OpenContext, Provider, ResultItem, SearchResult } from "../shared/types";
 
@@ -85,13 +86,6 @@ const BULK_ADD_ID = "bulk:favorite";
 const BULK_REMOVE_ID = "bulk:unfavorite";
 
 /**
- * Counts how many pages a bulk message speaks of, such as "3 pages".
- */
-function pages(n: number): string {
-  return n === 1 ? "1 page" : `${n} pages`;
-}
-
-/**
  * Lists the ⌘K actions for several picked results: the provider's own bulk
  * actions first (such as Remove from history, which asks to confirm), then
  * Add to favorites for those that are not favorites yet and Remove from
@@ -102,8 +96,8 @@ export async function bulkActionsFor(provider: Provider | undefined, items: Resu
   const can = items.filter((i) => i.favoriteKey);
   const on = can.filter((i) => keys.has(i.favoriteKey ?? "")).length;
   const actions: ActionDef[] = [];
-  if (can.length > on) actions.push({ id: BULK_ADD_ID, label: `Add ${pages(can.length - on)} to favorites`, kind: "run", busyLabel: "Adding…", icon: "star" });
-  if (on > 0) actions.push({ id: BULK_REMOVE_ID, label: `Remove ${pages(on)} from favorites`, kind: "run", busyLabel: "Removing…", icon: "starOff" });
+  if (can.length > on) actions.push({ id: BULK_ADD_ID, label: `Add ${quantity(can.length - on, "page")} to favorites`, kind: "run", busyLabel: "Adding…", icon: "star" });
+  if (on > 0) actions.push({ id: BULK_REMOVE_ID, label: `Remove ${quantity(on, "page")} from favorites`, kind: "run", busyLabel: "Removing…", icon: "starOff" });
   return [...((await provider?.bulkActions?.(items, ctx)) ?? []), ...actions];
 }
 
@@ -120,7 +114,7 @@ export async function runBulkActionFor(provider: Provider | undefined, items: Re
       .filter((i) => i.favoriteKey && keys.has(i.favoriteKey) !== on)
       .map((i) => ({ key: i.favoriteKey as string, title: i.title }));
     await setFavorites(change, on);
-    return on ? `Added ${pages(change.length)} to favorites` : `Removed ${pages(change.length)} from favorites`;
+    return on ? `Added ${quantity(change.length, "page")} to favorites` : `Removed ${quantity(change.length, "page")} from favorites`;
   }
   if (!provider?.runBulkAction) throw new Error("These results have no such action");
   return (await provider.runBulkAction(items, actionId, ctx)) || "Done";

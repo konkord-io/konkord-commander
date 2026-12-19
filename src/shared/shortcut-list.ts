@@ -1,3 +1,4 @@
+import { SHORTCUTS_PAGE } from "./chrome-commands";
 import { formatChord, type PaletteKeyId, type PaletteKeys } from "./palette-keys";
 import { commandText } from "./query";
 import { formatShortcut } from "./shortcut";
@@ -54,7 +55,7 @@ function combo(mods: Modifier[], key: string, mac: boolean): string {
  * none is set (Chrome lets you remove or change them).
  */
 function chromeRow(label: string, key: string | undefined): KeyRow {
-  return key ? { label, keys: [key] } : { label, keys: [], note: "No shortcut set. Add one at chrome://extensions/shortcuts" };
+  return key ? { label, keys: [key] } : { label, keys: [], note: `No shortcut set. Add one at ${SHORTCUTS_PAGE}` };
 }
 
 /**

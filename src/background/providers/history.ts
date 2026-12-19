@@ -1,3 +1,4 @@
+import { quantity } from "../../shared/text";
 import { BUILTIN_PREFIXES } from "../../shared/commands";
 import { splitTerms } from "../../shared/fuzzy";
 import { rankHistory } from "../../shared/history-rank";
@@ -184,7 +185,7 @@ function stackRows(
     if (f.kind === "item") return toRow(f.item);
     const top = toRow(f.items[0]);
     const n = f.items.length;
-    const count = searching ? (n === 1 ? "1 match" : `${n} matches`) : n === 1 ? "1 page" : `${n} pages`;
+    const count = searching ? quantity(n, "match", "matches") : quantity(n, "page");
     return {
       ...top,
       id: `${STACK_ID_PREFIX}${f.key}`,
@@ -250,7 +251,7 @@ async function addExclude(value: string | undefined): Promise<string> {
   }
   const regex = compiled.regex;
   const hidden = (await recentPages()).filter((p) => p.url && regex.test(p.url)).length;
-  return `Hiding ${hidden === 1 ? "1 page" : `${hidden} pages`} matching ${pattern}`;
+  return `Hiding ${quantity(hidden, "page")} matching ${pattern}`;
 }
 
 /**
@@ -267,7 +268,7 @@ async function createStack(value: string | undefined): Promise<string> {
   if (settings.historyStacks.length >= MAX_HISTORY_STACKS) throw new Error(`You already have ${MAX_HISTORY_STACKS} stacks, the most there can be.`);
   await saveSettings({ historyStacks: [...settings.historyStacks, rule] });
   const pages = (await recentPages()).filter((p) => p.url && stackOf(p.url, [compiled])).length;
-  return `Created stack “${rule.name}” with ${pages === 1 ? "1 page" : `${pages} pages`}`;
+  return `Created stack “${rule.name}” with ${quantity(pages, "page")}`;
 }
 
 /**
@@ -400,7 +401,7 @@ export const historyProvider: Provider = {
    */
   async bulkActions(items): Promise<ActionDef[]> {
     const n = items.length;
-    const label = `Remove ${n === 1 ? "1 page" : `${n} pages`} from history`;
+    const label = `Remove ${quantity(n, "page")} from history`;
     return [{ id: "remove", label, kind: "confirm", confirmLabel: label, danger: true, removesItem: true, icon: "trash" }];
   },
 
@@ -413,7 +414,7 @@ export const historyProvider: Provider = {
     const urls = [...new Set(items.map((i) => i.id))];
     await Promise.all(urls.map((url) => chrome.history.deleteUrl({ url })));
     forgetPages(urls);
-    return `Removed ${urls.length === 1 ? "1 page" : `${urls.length} pages`} from history`;
+    return `Removed ${quantity(urls.length, "page")} from history`;
   },
 
   /**

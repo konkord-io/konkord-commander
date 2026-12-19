@@ -1,3 +1,4 @@
+import { quantity } from "../shared/text";
 import { BUILTIN_PREFIXES, type CommandInfo } from "../shared/commands";
 import { KEY_VIEW_TITLES, KEYS_PROVIDER_ID, type KeyView } from "../shared/shortcut-list";
 import { rankByFields, splitTerms } from "../shared/fuzzy";
@@ -685,7 +686,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
    */
   function bulkItem(): ResultItem {
     const pages = [...picked.values()];
-    const title = pages.length === 1 ? "1 page" : `${pages.length} pages`;
+    const title = quantity(pages.length, "page");
     return { id: "bulk", providerId: pages[0].providerId, title, subtitle: "", titleMatches: [], subtitleMatches: [], detailMatches: [], bulk: pages };
   }
 
@@ -838,7 +839,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     const results: [string, string][] = providerId === KEYS_PROVIDER_ID
       ? [["↑↓", "Scroll"], ["esc", keysReturn !== null ? "Back" : "Close"]]
       : picked.size > 0 && kind === "results"
-      ? [["↵", `Open ${picked.size}`], [keyLabel("actions"), `Actions for ${picked.size} ${picked.size === 1 ? "page" : "pages"}`], ["⇧↑↓", "Pick more"], ["esc", "Clear selection"]]
+      ? [["↵", `Open ${picked.size}`], [keyLabel("actions"), `Actions for ${quantity(picked.size, "page")}`], ["⇧↑↓", "Pick more"], ["esc", "Clear selection"]]
       : hintsForRow === "action"
       ? [["↵", "Open"], ["esc", "Close"]]
       : hintsForRow === "stack"
@@ -1001,7 +1002,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     const count = stack.stack?.count ?? shown;
     const keys = el("span", "bp-stack-end-keys");
     keys.append(el("kbd", "bp-shortcut", "←"), " fold · ", el("kbd", "bp-shortcut", `${ALT_LABEL}←`), " fold all");
-    end.append(el("span", "", shown < count ? `Showing ${shown} of ${count}` : `${count} ${count === 1 ? "page" : "pages"}`), keys);
+    end.append(el("span", "", shown < count ? `Showing ${shown} of ${count}` : quantity(count, "page")), keys);
     return end;
   }
 

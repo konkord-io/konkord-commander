@@ -1,3 +1,4 @@
+import { quantity } from "../shared/text";
 import { isSaveChord, SAVE_KEY } from "../shared/platform";
 import { el } from "../shared/dom";
 import {
@@ -56,13 +57,6 @@ function loadRecentUrls(): Promise<string[]> {
     .search({ text: "", startTime: Date.now() - HISTORY_DAYS * DAY_MS, maxResults: HISTORY_POOL_SIZE })
     .then((items) => items.map((i) => i.url ?? "").filter(Boolean));
   return recentUrls;
-}
-
-/**
- * Says how many pages, with the right singular or plural word.
- */
-function pages(n: number): string {
-  return n === 1 ? "1 page" : `${n} pages`;
 }
 
 /**
@@ -137,7 +131,7 @@ function initStacks(settings: Settings): (next: Settings) => void {
       n += 1;
       keys.add(stack.key);
     }
-    target.textContent = keys.size > 1 ? `${pages(n)} · ${keys.size} stacks` : pages(n);
+    target.textContent = keys.size > 1 ? `${quantity(n, "page")} · ${keys.size} stacks` : quantity(n, "page");
   };
 
   /**
@@ -237,7 +231,7 @@ function initStacks(settings: Settings): (next: Settings) => void {
       }
       const rest = result.pages - result.examples.length;
       const into = result.stacks > 1 ? `, in ${result.stacks} stacks` : "";
-      const more = rest > 0 ? `and ${pages(rest)} more in your last 30 days${into}` : into ? `All in your last 30 days${into}` : "";
+      const more = rest > 0 ? `and ${quantity(rest, "page")} more in your last 30 days${into}` : into ? `All in your last 30 days${into}` : "";
       preview.replaceChildren(matchList(result.examples, more));
     };
 
@@ -362,7 +356,7 @@ function initExcludes(settings: Settings): (next: Settings) => void {
     }
     const regex = line.regex;
     const n = (await loadRecentUrls()).filter((u) => regex.test(u)).length;
-    target.textContent = `hides ${pages(n)}`;
+    target.textContent = `hides ${quantity(n, "page")}`;
   };
 
   /**
@@ -442,7 +436,7 @@ function initExcludes(settings: Settings): (next: Settings) => void {
      */
     const syncButton = (): void => {
       const n = useCustom ? undefined : counts.get(chosen);
-      hide.textContent = n === undefined ? "Hide pages" : `Hide ${pages(n)}`;
+      hide.textContent = n === undefined ? "Hide pages" : `Hide ${quantity(n, "page")}`;
     };
 
     /**
@@ -563,7 +557,7 @@ function initExcludes(settings: Settings): (next: Settings) => void {
         item.append(el("code", undefined, l.source));
         if (l.regex) {
           const regex = l.regex;
-          item.append(el("span", "opt-good", `hides ${pages(urls.filter((u) => regex.test(u)).length)}`));
+          item.append(el("span", "opt-good", `hides ${quantity(urls.filter((u) => regex.test(u)).length, "page")}`));
         } else {
           item.append(el("span", "opt-bad", `Not valid: ${l.error}`));
         }

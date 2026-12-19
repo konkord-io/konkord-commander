@@ -1,3 +1,4 @@
+import { quantity } from "../../shared/text";
 import { BUILTIN_PREFIXES } from "../../shared/commands";
 import { urlOfFavoriteKey, type Favorite } from "../../shared/favorites";
 import { rankByFields, splitTerms, TITLE_WEIGHT, URL_WEIGHT } from "../../shared/fuzzy";
@@ -58,7 +59,7 @@ export function labelWindows(tabs: chrome.tabs.Tab[], currentId: number | undefi
     const count = counts.get(id) ?? 0;
     const current = id === currentId;
     const name = current ? "This window" : `Window ${++n}`;
-    out.set(id, { id, current, name, label: `${name} · ${count} ${count === 1 ? "tab" : "tabs"}` });
+    out.set(id, { id, current, name, label: `${name} · ${quantity(count, "tab")}` });
   }
   return out;
 }
@@ -115,7 +116,7 @@ function groupRows(rows: { tab: chrome.tabs.Tab; item: ResultItem }[], groups: M
     const [top] = f.items;
     const n = f.items.length;
     const name = group?.title || "Unnamed group";
-    const count = searching ? (n === 1 ? "1 match" : `${n} matches`) : n === 1 ? "1 tab" : `${n} tabs`;
+    const count = searching ? quantity(n, "match", "matches") : quantity(n, "tab");
     return {
       ...top.item,
       id: `group:${f.key}`,
@@ -267,7 +268,7 @@ export const tabsProvider: Provider = {
       const others = await chrome.tabs.query({ windowId: tab.windowId, pinned: false });
       const ids = others.map((t) => t.id).filter((id): id is number => id != null && id !== tabId);
       if (ids.length) await chrome.tabs.remove(ids);
-      return ids.length === 1 ? "Closed 1 other tab" : `Closed ${ids.length} other tabs`;
+      return `Closed ${quantity(ids.length, "other tab")}`;
     }
     if (actionId === "move") {
       const windowId = await currentWindowId(ctx);

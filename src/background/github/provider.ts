@@ -1,3 +1,4 @@
+import { quantity } from "../../shared/text";
 import { loadCommandTokens, type GithubCredential, type OwnerTokens } from "../../shared/tokens";
 import { refreshMs, type CommandConfig } from "../../shared/commands";
 import { rankByFields, splitTerms } from "../../shared/fuzzy";
@@ -298,7 +299,7 @@ export function createGithubProvider(cmd: CommandConfig): Provider {
       if (actionId === "refresh") {
         await clearRepoCache(cmd.id);
         const count = (await repos()).filter(shown).length;
-        return count === 1 ? "Repo list updated: 1 repo" : `Repo list updated: ${count} repos`;
+        return `Repo list updated: ${quantity(count, "repo")}`;
       }
       const owner = ownerOf(item);
       if (owner && actionId.startsWith(PAGE_ACTION_PREFIX)) {

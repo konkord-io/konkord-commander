@@ -5,7 +5,7 @@ import type { Provider } from "../../shared/types";
 import { createGithubProvider } from "../github/provider";
 import { createCustomSourceProvider } from "../custom/provider";
 import { bookmarksProvider, createBookmarksProvider } from "./bookmarks";
-import { CHROME_COMMANDS } from "../chrome-commands";
+import { CHROME_COMMANDS, chromeShortcuts } from "../../shared/chrome-commands";
 import { aboutProvider } from "./about";
 import { historyProvider } from "./history";
 import { keysProvider } from "./keys";
@@ -109,7 +109,7 @@ export async function getProvider(id: string): Promise<Provider | undefined> {
  */
 export async function listCommands(): Promise<CommandInfo[]> {
   await ready;
-  const keys = new Map((await chrome.commands.getAll()).map((c) => [c.name, c.shortcut]));
+  const keys = await chromeShortcuts();
   const builtins = BUILTINS.map((b): CommandInfo => ({ ...b.info, shortcutLabel: (b.command && keys.get(b.command)) || undefined }));
   return [...commandInfos, ...builtins];
 }

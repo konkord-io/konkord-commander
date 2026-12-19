@@ -5,7 +5,7 @@ import { loadSettings, PALETTE_WIDTH_PX } from "../shared/settings";
 import { commandText } from "../shared/query";
 import { commandSymbol } from "./live-settings";
 import { clearRepoCache } from "./github/repos";
-import { CHROME_COMMANDS } from "./chrome-commands";
+import { CHROME_COMMANDS } from "../shared/chrome-commands";
 import { startDevReload } from "./dev-reload";
 import { actionsWithFavorite, bulkActionsFor, FAVORITE_ACTION_ID, runBulkActionFor, searchWithFavorites, toggleFavorite } from "./favorites";
 import { watchBookmarks } from "./providers/bookmarks";

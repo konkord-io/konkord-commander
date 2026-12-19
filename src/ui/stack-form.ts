@@ -1,3 +1,4 @@
+import { STACK_EXAMPLE_PATTERN, STACK_EXAMPLE_PREFIX } from "../shared/history-stacks";
 import { el } from "../shared/dom";
 import { isSaveChord } from "../shared/platform";
 import { boxField, textField } from "./form-field";
@@ -58,7 +59,7 @@ export function createStackForm(spec: StackFormSpec, callbacks: StackFormCallbac
       }),
     );
     note.textContent = MATCH_NOTES[match];
-    pattern.input.placeholder = match === "prefix" ? "github.com/acme/porter/pull/" : "github\\.com/([^/]+/[^/]+)/pull/";
+    pattern.input.placeholder = match === "prefix" ? STACK_EXAMPLE_PREFIX : STACK_EXAMPLE_PATTERN;
   };
 
   choices.addEventListener("mousedown", (e) => e.preventDefault());

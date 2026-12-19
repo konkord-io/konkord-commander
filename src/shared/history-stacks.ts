@@ -1,7 +1,6 @@
 export const MAX_HISTORY_STACKS = 30;
 export const MAX_STACK_NAME = 60;
 export const MAX_STACK_PATTERN = 500;
-export const STACK_EXAMPLE_NAME = "Pull requests";
 export const STACK_EXAMPLE_PATTERN = "github\\.com/([^/]+/[^/]+)/pull/";
 export const STACK_EXAMPLE_PREFIX = "github.com/acme/porter/pull/";
 export const STACK_MATCHES = ["prefix", "regex"] as const;
