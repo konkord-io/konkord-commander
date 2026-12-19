@@ -53,6 +53,7 @@ function applyPageTheme(settings: Settings): void {
   document.documentElement.style.colorScheme =
     settings.theme === "system" ? "light dark" : settings.theme;
   document.documentElement.dataset.accent = settings.accent;
+  document.documentElement.style.setProperty("--opt-glow", String(settings.glow / 100));
 }
 
 /**

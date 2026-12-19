@@ -31,6 +31,7 @@ export interface Settings {
   openMode: OpenMode;
   blurPage: boolean;
   dimPage: number;
+  glow: number;
   transparency: number;
   historyExcludes: string[];
   historySort: HistorySort;
@@ -40,7 +41,7 @@ export interface Settings {
   paletteKeys: PaletteKeys;
 }
 
-export const APPEARANCE_KEYS = ["theme", "accent", "density", "headerAlign", "width", "blurPage", "dimPage", "transparency"] as const;
+export const APPEARANCE_KEYS = ["theme", "accent", "density", "headerAlign", "width", "blurPage", "dimPage", "glow", "transparency"] as const;
 
 /**
  * Picks the default value of every Appearance setting, for the Reset to
@@ -71,6 +72,7 @@ export function nextRowLayout(settings: Pick<Settings, "showUrl" | "showFolder">
 }
 
 export const DIM_MAX = 90;
+export const GLOW_MAX = 100;
 export const TRANSPARENCY_MAX = 60;
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -83,7 +85,8 @@ export const DEFAULT_SETTINGS: Settings = {
   showFolder: false,
   openMode: "newTab",
   blurPage: true,
-  dimPage: 60,
+  dimPage: 70,
+  glow: 30,
   transparency: 15,
   historyExcludes: [],
   historySort: "frecency",
@@ -165,6 +168,7 @@ export function normalizeSettings(raw: unknown): Settings {
     openMode: oneOf(r.openMode, OPEN_MODES, DEFAULT_SETTINGS.openMode),
     blurPage: typeof r.blurPage === "boolean" ? r.blurPage : DEFAULT_SETTINGS.blurPage,
     dimPage: percent(r.dimPage, DIM_MAX, DEFAULT_SETTINGS.dimPage),
+    glow: percent(r.glow, GLOW_MAX, DEFAULT_SETTINGS.glow),
     transparency: percent(r.transparency, TRANSPARENCY_MAX, DEFAULT_SETTINGS.transparency),
     historyExcludes: excludeList(r.historyExcludes),
     historySort: oneOf(r.historySort, HISTORY_SORTS, DEFAULT_SETTINGS.historySort),
@@ -218,5 +222,6 @@ export function applySettingsTo(el: HTMLElement, settings: Settings): void {
   el.dataset.showFolder = String(settings.showFolder);
   el.dataset.blurPage = String(settings.blurPage);
   el.style.setProperty("--bp-dim", String(settings.dimPage / 100));
+  el.style.setProperty("--bp-glow", String(settings.glow / 100));
   el.style.setProperty("--bp-panel-alpha", String(1 - settings.transparency / 100));
 }

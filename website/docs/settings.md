@@ -19,7 +19,8 @@ Click **More appearance** for the rest:
 - **Density:** comfortable or compact rows.
 - **Group headers:** whether headers such as the days in `/history` and the windows in `/tabs` sit on the left (the default) or in the middle. They stay at the top while you scroll their rows.
 - **Blur page:** blurs the page behind the palette. On by default.
-- **Dim page:** how dark the page behind the palette gets, 60% by default. The page is darkened, with a soft glow in your accent colour behind the palette. Light mode dims a little less.
+- **Dim page:** how dark the page behind the palette gets, 70% by default. Light mode dims a little less.
+- **Glow:** a soft light in your accent colour behind the palette, and on the settings page, from 0% (none) to 100%. 30% by default.
 - **Transparency:** how much of the page shows through the palette, from 0% (solid) to 60%. 15% by default.
 
 The preview at the top shows the palette over a sample page with your choices. Once you change an Appearance setting, **Reset to defaults** appears next to the Appearance heading; it puts them all back, after asking.

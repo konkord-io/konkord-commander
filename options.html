@@ -82,7 +82,7 @@
           <details class="opt-more opt-fold" id="appearance-more">
             <summary>
               <span class="opt-label">More appearance</span>
-              <span class="opt-note opt-fold-sum">Density, group headers, blur, dimming, transparency</span>
+              <span class="opt-note opt-fold-sum">Density, group headers, blur, dimming, glow, transparency</span>
             </summary>
             <div class="opt-row">
               <span class="opt-label" id="density-l">Density</span>
@@ -113,6 +113,16 @@
               <span class="opt-range">
                 <input type="range" id="dim-page" min="0" max="90" step="5" data-setting="dimPage" />
                 <output id="dim-page-value" for="dim-page"></output>
+              </span>
+            </div>
+            <div class="opt-row">
+              <span class="opt-text">
+                <label class="opt-label" for="glow">Glow</label>
+                <span class="opt-note">A soft light in your accent colour behind the palette and on this page. 0% is none.</span>
+              </span>
+              <span class="opt-range">
+                <input type="range" id="glow" min="0" max="100" step="5" data-setting="glow" />
+                <output id="glow-value" for="glow"></output>
               </span>
             </div>
             <div class="opt-row">

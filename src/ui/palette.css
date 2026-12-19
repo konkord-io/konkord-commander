@@ -26,9 +26,9 @@
   --bp-ring: light-dark(oklch(0.24 calc(0.03 * var(--bp-c)) var(--bp-h) / 0.14), oklch(0.9 calc(0.05 * var(--bp-c)) var(--bp-h) / 0.13));
   --bp-shadow-far: light-dark(rgba(0, 0, 0, 0.28), rgba(0, 0, 0, 0.55));
   --bp-shadow-near: light-dark(rgba(0, 0, 0, 0.12), rgba(0, 0, 0, 0.3));
-  --bp-scrim-base: light-dark(oklch(0.15 calc(0.008 * var(--bp-c)) var(--bp-h) / min(1, calc(var(--bp-dim, 0.6) * 1.15))), oklch(0.13 calc(0.008 * var(--bp-c)) var(--bp-h) / min(1, calc(var(--bp-dim, 0.6) * 1.35))));
-  --bp-scrim-glow: oklch(0.5 calc(0.17 * var(--bp-c)) var(--bp-h) / min(1, calc(var(--bp-dim, 0.6) * 1)));
-  --bp-scrim-glow-2: oklch(0.8 calc(0.1 * var(--bp-c)) var(--bp-h) / calc(var(--bp-dim, 0.6) * 0.3));
+  --bp-scrim-base: light-dark(oklch(0.15 calc(0.008 * var(--bp-c)) var(--bp-h) / min(1, calc(var(--bp-dim, 0.7) * 1.15))), oklch(0.13 calc(0.008 * var(--bp-c)) var(--bp-h) / min(1, calc(var(--bp-dim, 0.7) * 1.35))));
+  --bp-scrim-glow: oklch(0.5 calc(0.17 * var(--bp-c)) var(--bp-h) / min(1, calc(var(--bp-dim, 0.7) * var(--bp-glow, 0.3))));
+  --bp-scrim-glow-2: oklch(0.8 calc(0.1 * var(--bp-c)) var(--bp-h) / calc(var(--bp-dim, 0.7) * 0.3 * var(--bp-glow, 0.3)));
   --bp-scrim: radial-gradient(ellipse 50% 40% at 50% 25%, var(--bp-scrim-glow), transparent 70%), radial-gradient(ellipse 30% 25% at 70% 55%, var(--bp-scrim-glow-2), transparent 70%), linear-gradient(var(--bp-scrim-base), var(--bp-scrim-base));
   --bp-shadow: 0 0 0 0.5px var(--bp-ring), 0 22px 70px var(--bp-shadow-far), 0 6px 18px var(--bp-shadow-near);
   --bp-on-accent: #ffffff;

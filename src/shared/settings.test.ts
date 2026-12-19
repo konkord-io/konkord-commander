@@ -11,7 +11,7 @@ describe("normalizeSettings", () => {
   });
 
   it("keeps valid values", () => {
-    const s = { theme: "dark", accent: "green", density: "compact", headerAlign: "center", width: "wide", showUrl: false, showFolder: false, openMode: "current", blurPage: false, dimPage: 30, transparency: 40, historyExcludes: ["pull/"], historySort: "recent", historyStacks: [{ name: "PRs", pattern: "pull/", match: "prefix" }], historyStackMode: "several", commandPrefix: ">", paletteKeys: { menu: "Mod+J", keys: "Mod+I", rows: "Mod+Alt+U", actions: "Mod+K", favorite: "Mod+Shift+S" } };
+    const s = { theme: "dark", accent: "green", density: "compact", headerAlign: "center", width: "wide", showUrl: false, showFolder: false, openMode: "current", blurPage: false, dimPage: 30, glow: 80, transparency: 40, historyExcludes: ["pull/"], historySort: "recent", historyStacks: [{ name: "PRs", pattern: "pull/", match: "prefix" }], historyStackMode: "several", commandPrefix: ">", paletteKeys: { menu: "Mod+J", keys: "Mod+I", rows: "Mod+Alt+U", actions: "Mod+K", favorite: "Mod+Shift+S" } };
     expect(normalizeSettings(s)).toEqual(s);
   });
 
@@ -19,7 +19,9 @@ describe("normalizeSettings", () => {
     expect(normalizeSettings({ dimPage: 140 }).dimPage).toBe(90);
     expect(normalizeSettings({ dimPage: -5 }).dimPage).toBe(0);
     expect(normalizeSettings({ dimPage: 42.6 }).dimPage).toBe(43);
-    expect(normalizeSettings({ dimPage: "dark" }).dimPage).toBe(60);
+    expect(normalizeSettings({ dimPage: "dark" }).dimPage).toBe(70);
+    expect(normalizeSettings({ glow: 140 }).glow).toBe(100);
+    expect(normalizeSettings({ glow: "bright" }).glow).toBe(30);
   });
 
   it("keeps Transparency within 0–60%, 15% by default", () => {
@@ -55,7 +57,7 @@ describe("nextRowLayout", () => {
 describe("appearanceDefaults", () => {
   it("covers the look of the palette but not the Results settings", () => {
     const d = appearanceDefaults();
-    expect(d).toMatchObject({ theme: "system", accent: "konkord", blurPage: true, dimPage: 60, transparency: 15 });
+    expect(d).toMatchObject({ theme: "system", accent: "konkord", blurPage: true, dimPage: 70, glow: 30, transparency: 15 });
     expect(d).not.toHaveProperty("openMode");
     expect(d).not.toHaveProperty("showUrl");
   });
