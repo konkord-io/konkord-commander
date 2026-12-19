@@ -302,7 +302,7 @@
   height: var(--bp-row-h);
   padding: 0 12px;
   border-radius: 10px;
-  cursor: default;
+  cursor: pointer;
   user-select: none;
 }
 
@@ -454,7 +454,7 @@
 
 .bp-select {
   outline: none;
-  cursor: default;
+  cursor: pointer;
 }
 
 .bp-select:focus {
@@ -506,7 +506,7 @@
   border-radius: 5px;
   font-size: 12.5px;
   color: var(--bp-text-2);
-  cursor: default;
+  cursor: pointer;
   user-select: none;
 }
 
@@ -922,7 +922,7 @@
   border-radius: 10px;
   font-size: 13.5px;
   color: var(--bp-text-2);
-  cursor: default;
+  cursor: pointer;
 }
 
 .bp-hide-option:hover {
@@ -1036,7 +1036,7 @@
   font-family: var(--bp-font);
   font-size: 13px;
   color: var(--bp-text);
-  cursor: default;
+  cursor: pointer;
 }
 
 .bp-hide-button.bp-on {
@@ -1052,6 +1052,7 @@
 }
 
 .bp-sheet .bp-results .bp-row {
+  cursor: default;
   height: auto;
   min-height: 32px;
   padding: 4px 12px;
@@ -1138,7 +1139,7 @@
   height: 32px;
   padding: 0 8px 0 10px;
   border-radius: 7px;
-  cursor: default;
+  cursor: pointer;
   user-select: none;
 }
 
@@ -1198,4 +1199,36 @@
 
 .bp-menu-item.bp-menu-active .bp-action-icon {
   stroke: var(--bp-text);
+}
+
+.bp-news {
+  all: unset;
+  flex: none;
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-family: var(--bp-font);
+  font-size: 11px;
+  color: var(--bp-accent-text);
+  background: var(--bp-soft);
+  cursor: pointer;
+  animation: bp-fade 0.3s ease-out;
+}
+
+.bp-news:hover {
+  color: var(--bp-text);
+}
+
+.bp-news-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--bp-accent);
+}
+
+.bp-news + .bp-gear {
+  margin-left: 0;
 }
