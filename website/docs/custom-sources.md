@@ -54,6 +54,8 @@ Asked when the command is used, and kept for five minutes.
 
 Called for every change of what is typed, also with an empty `q` when nothing is typed yet: answer with whatever is useful then (recent items, things needing attention) or no items.
 
+`limit` is 50 at first. When you answer with a full page (as many items as `limit`), the palette asks again as the person scrolls to the end, with `limit` 50 higher, and shows the longer answer. Answer with fewer items when there are no more; a source that never returns more than 50 simply ends there.
+
 ```json
 {
   "items": [

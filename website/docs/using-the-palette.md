@@ -14,21 +14,34 @@ Folders whose name matches come first, under **Folders**, so typing `prod` puts 
 
 Bookmarklets (`javascript:` URLs) are left out, because Chrome extensions cannot run them.
 
+Long lists never end without saying so: when there are more results than fit, more load as you scroll down or move the selection near the end, with **Loading more…** at the bottom while they come. This is the same in every command.
+
 ## Before you type
 
-The bookmark search shows an **Actions** group, then your **Favorites**, then your **Recents**: the 10 bookmarks you most recently opened through Konkord Commander, topped up with recently added bookmarks.
+The bookmark search shows an **Actions** group, then your **Favorites**, then your **Recents**: the 10 bookmarks you most recently opened through Konkord Commander, newest first. Only bookmarks you opened from here are listed, so **Recents** is left out until you have opened one.
 
 Below them come your bookmarks as Chrome's bookmarks bar shows them: its folders, then its bookmarks, then **Other bookmarks** (and **Mobile bookmarks**) when it holds anything.
 
 ## Folders
 
-A folder row has a folder icon, says how many bookmarks and folders it holds, and ends with `›`. `↵`, or `→` with the cursor at the end of the search text, enters it: the folder's name becomes a chip in the search field, and the list shows what the folder holds, folders first, then bookmarks, in Chrome's order. Folders inside folders work the same, at any depth, and each level adds a chip.
+A folder row has a folder icon, says how many bookmarks and folders it holds, and ends with `›`. `↵`, or `→` with the cursor at the end of the search text, enters it: the folder's name becomes a chip in the search field, and the list shows what the folder holds, folders first, then bookmarks, in Chrome's order. Folders inside folders work the same, at any depth, and each level adds a chip. In a folder command such as `/w`, the chips come after the command: `/w` **Acme Platform** `›`.
 
 Typing inside a folder searches that folder and everything below it, with folders whose name matches first. The path on the right of each row starts below the folder you are in.
 
-`⌫` with nothing typed, or `←` with the cursor at the start, goes up one level, with the folder you left selected. `esc` clears what you typed; with nothing typed, it leaves the folders and goes back to the top.
+`⌫` with nothing typed, or `←` with the cursor at the start, goes up one level, with the folder you left selected. `esc` clears what you typed; with nothing typed, it leaves the folders and goes straight back to the top.
 
 `⌥→` (`Alt+→`) on a bookmark that lies in another folder, in **Recents**, in search results or inside a folder, goes to the folder it is in, with the bookmark selected. **Go to folder** in its `⌘K` menu does the same.
+
+## Step back with esc
+
+`esc` takes one step back at a time, in the same order in every command:
+
+1. Pages you picked in `/history` are unpicked.
+2. What you typed is cleared. A command such as `/history` stays, and so does the folder you are in.
+3. You leave the folders you entered and go back to the top.
+4. The palette closes.
+
+From the `⌘K` actions, a form or `/keys` opened from somewhere else, `esc` first goes back to where you came from. The footer always shows what `esc` will do next: **Clear**, **Up to …** or **Close**. `⌘⇧K` closes the palette at once, wherever you are.
 
 ## Open
 

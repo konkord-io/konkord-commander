@@ -27,12 +27,11 @@ Change these at `chrome://extensions/shortcuts`. They take priority over a page'
 | `⌘↵` | Open in the same tab or a new tab, whichever `↵` does not |
 | `⇧↵` | Open in a new window |
 | `⌘↵` (`Ctrl+↵`) | Save a form (bookmark, stack, hide pages); `↵` in a form moves to the next field |
-| `PgUp` / `PgDn` (`fn↑` / `fn↓` on a Mac) | Move a page up or down the list; in `/history`, more rows load as you reach the end |
+| `PgUp` / `PgDn` (`fn↑` / `fn↓` on a Mac) | Move a page up or down the list; in a long list, more rows load as you reach the end |
 | `⇧↑` / `⇧↓`, `⌘`-click, `⇧`-click in `/history` | Pick several pages; `⌘K` then acts on all of them |
 | `↵` / `→` on a bookmark folder | Enter the folder; `→` with the cursor at the end of the search text |
 | `⌥→` on a bookmark | Go to the folder it is in, with the bookmark selected |
 | `⌫` / `←` inside a bookmark folder | Go up one folder, when nothing is typed (`←` with the cursor at the start) |
-| `esc` inside a bookmark folder | Clear what you typed, then leave the folder |
 | `↵` / `→` on a history stack | Open the stack in place; `↵` on its row or `←` inside it folds it again |
 | `⌥→` / `⌥←` in `/tabs` and `/history` | Open or fold every stack in the list |
 | `⌘K` | Actions for the selected result (*changeable*) |
@@ -42,4 +41,4 @@ Change these at `chrome://extensions/shortcuts`. They take priority over a page'
 | `⌘I` | Show every shortcut (`/keys`) (*changeable*) |
 | `/` | List your commands; `tab` or `↵` picks one |
 | Your command shortcuts, such as `⌘1` | Jump to that command |
-| `esc` | Go back one step, or close |
+| `esc` | Step back: unpick the picked pages, clear what you typed, leave the bookmark folders (straight to the top), then close. From actions, a form or `/keys`, go back to where you came from. See [Step back with esc](using-the-palette.md#step-back-with-esc) |
