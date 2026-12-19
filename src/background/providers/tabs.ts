@@ -6,7 +6,7 @@ import { foldByKey } from "../../shared/history-stacks";
 import type { ActionDef, OpenContext, Provider, ResultItem } from "../../shared/types";
 import { getActiveNormalTab, getTab } from "../open";
 import { bookmarkPageAction, runBookmarkPageAction } from "./bookmarks";
-import { copyUrlAction, unknownAction, urlRow } from "./rows";
+import { copyUrlAction, stackHeader, unknownAction, urlRow } from "./rows";
 
 const TABS_PROVIDER_ID = "builtin:tabs";
 const TABS_PREFIX = BUILTIN_PREFIXES[0];
@@ -117,18 +117,12 @@ function groupRows(rows: { tab: chrome.tabs.Tab; item: ResultItem }[], groups: M
     const n = f.items.length;
     const name = group?.title || "Unnamed group";
     const count = searching ? quantity(n, "match", "matches") : quantity(n, "tab");
-    return {
-      ...top.item,
+    return stackHeader(top.item, {
       id: `group:${f.key}`,
       title: name,
-      titleMatches: [],
       subtitle: `Tab group · ${count}`,
-      subtitleMatches: [],
-      detail: undefined,
-      detailMatches: [],
-      favoriteKey: undefined,
       stack: { name, count: n, items: f.items.map((r) => r.item), startOpen: true, color: group?.color },
-    };
+    });
   });
 }
 

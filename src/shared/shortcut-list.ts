@@ -39,15 +39,12 @@ export interface ShortcutListInput {
 type Modifier = "mod" | "alt" | "shift";
 
 /**
- * Writes a key combination the way the platform shows it: ⌥⇧⌘ symbols on a
- * Mac, Ctrl+Alt+Shift+ names elsewhere.
+ * Writes a key combination the way the platform shows it, through
+ * formatShortcut: ⌥⇧⌘ symbols on a Mac, Ctrl+Alt+Shift+ names elsewhere.
  */
 function combo(mods: Modifier[], key: string, mac: boolean): string {
-  const order: Modifier[] = ["alt", "shift", "mod"];
-  const used = order.filter((m) => mods.includes(m));
-  if (mac) return used.map((m) => ({ alt: "⌥", shift: "⇧", mod: "⌘" })[m]).join("") + key;
-  const names = ["mod", "alt", "shift"].filter((m) => mods.includes(m as Modifier)).map((m) => ({ mod: "Ctrl", alt: "Alt", shift: "Shift" })[m as Modifier]);
-  return [...names, key].join("+");
+  const names = mods.map((m) => (m === "mod" ? (mac ? "Meta" : "Ctrl") : m === "alt" ? "Alt" : "Shift"));
+  return formatShortcut([...names, key].join("+"), mac);
 }
 
 /**

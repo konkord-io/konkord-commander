@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { excludePatternFor } from "../shared/history-filters";
-import { excludeMatch, hideChoices, reachesBeyondDomain } from "./exclude-form";
+import { excludeMatch, excludePatternFor, hideChoices, reachesBeyondDomain } from "./history-filters";
 
 describe("excludeMatch", () => {
   const url = "https://accounts.google.no/accounts/SetSID?ssdc=1&sid=abc";

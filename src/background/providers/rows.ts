@@ -1,4 +1,4 @@
-import type { ActionDef, ResultItem } from "../../shared/types";
+import type { ActionDef, ResultItem, StackInfo } from "../../shared/types";
 import { faviconUrl } from "../../shared/favicon";
 import { canBeFavorite, urlFavoriteKey } from "../../shared/favorites";
 
@@ -47,4 +47,22 @@ export function copyUrlAction(url: string): ActionDef {
  */
 export function unknownAction(actionId: string): Error {
   return new Error(`Unknown action ${actionId}`);
+}
+
+/**
+ * Turns the row of a stack's top entry into the stack's header: it keeps
+ * the top entry's icon and opening, takes the stack's id, title and
+ * subtitle, and drops the highlights, the detail and the favorite star,
+ * which belonged to the single entry.
+ */
+export function stackHeader(top: ResultItem, header: { id: string; title: string; subtitle: string; stack: StackInfo }): ResultItem {
+  return {
+    ...top,
+    ...header,
+    titleMatches: [],
+    subtitleMatches: [],
+    detail: undefined,
+    detailMatches: [],
+    favoriteKey: undefined,
+  };
 }

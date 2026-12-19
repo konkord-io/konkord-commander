@@ -8,7 +8,7 @@ import { loadSettings, saveSettings } from "../../shared/settings";
 import type { ActionDef, Provider, ResultItem, SearchResult } from "../../shared/types";
 import { openUrl, openUrls } from "../open";
 import { bookmarkPageAction, runBookmarkPageAction } from "./bookmarks";
-import { copyUrlAction, unknownAction, urlRow } from "./rows";
+import { copyUrlAction, stackHeader, unknownAction, urlRow } from "./rows";
 
 const HISTORY_PROVIDER_ID = "builtin:history";
 const HISTORY_PREFIX = BUILTIN_PREFIXES[1];
@@ -186,18 +186,12 @@ function stackRows(
     const top = toRow(f.items[0]);
     const n = f.items.length;
     const count = searching ? quantity(n, "match", "matches") : quantity(n, "page");
-    return {
-      ...top,
+    return stackHeader(top, {
       id: `${STACK_ID_PREFIX}${f.key}`,
       title: f.name,
-      titleMatches: [],
       subtitle: `${count} · ${searching ? "best" : "newest"}: ${top.title}`,
-      subtitleMatches: [],
-      detail: undefined,
-      detailMatches: [],
-      favoriteKey: undefined,
       stack: { name: f.name, count: n, items: f.items.slice(0, MAX_STACK_ROWS).map(toRow), startOpen: mode === "several" && n < STACK_FOLD_MIN },
-    };
+    });
   });
 }
 

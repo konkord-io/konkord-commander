@@ -10,6 +10,7 @@ import {
   HISTORY_POOL_SIZE,
   MAX_HISTORY_EXCLUDES,
   splitExcludes,
+  hideChoices,
 } from "../shared/history-filters";
 import {
   compileStackRules,
@@ -25,7 +26,6 @@ import {
 } from "../shared/history-stacks";
 import type { HistorySort } from "../shared/history-rank";
 import { saveSettings, type Settings } from "../shared/settings";
-import { hideChoices } from "../ui/exclude-form";
 import { button, byId } from "./dom";
 import { iconTile } from "./icons";
 
