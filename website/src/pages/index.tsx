@@ -56,6 +56,14 @@ const SHOWCASES: Showcase[] = [
     link: { to: "/docs/commands", label: "Built-in commands" },
   },
   {
+    image: "/img/screens/stacks.png",
+    alt: "History with pages folded into stacks such as Pipelines · api and Acme Docs",
+    eyebrow: "Stacks",
+    title: "History, neatly stacked",
+    text: "Say which addresses belong together and /history folds them into one stack: every run of a pipeline, every page of your docs, one stack per repo's pull requests. Open a stack in place, or open all its pages at once.",
+    link: { to: "/docs/settings#history", label: "Set up stacks" },
+  },
+  {
     image: "/img/screens/picks.png",
     alt: "Three tabs picked, with Actions for 3 tabs in the footer",
     eyebrow: "Pick several",

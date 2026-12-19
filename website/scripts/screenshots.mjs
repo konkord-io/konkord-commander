@@ -22,12 +22,31 @@ const SITES = {
   "octocat.test": ["Octocat's guide to Git", "#24292f"],
 };
 
+const STACK_PAGES = [
+  ["https://docs.acme.test/guides/getting-started", "Getting started · Acme Docs"],
+  ["https://deploy.acme.test/pipelines/api/runs/412", "api #412 passed · Acme Platform"],
+  ["https://docs.acme.test/api/webhooks", "Webhooks · Acme Docs"],
+  ["https://deploy.acme.test/pipelines/web/runs/98", "web #98 failed · Acme Platform"],
+  ["https://deploy.acme.test/pipelines/api/runs/413", "api #413 running · Acme Platform"],
+  ["https://docs.acme.test/api/authentication", "Authentication · Acme Docs"],
+  ["https://deploy.acme.test/pipelines/web/runs/99", "web #99 passed · Acme Platform"],
+  ["https://docs.acme.test/cli/install", "Install the CLI · Acme Docs"],
+  ["https://deploy.acme.test/pipelines/api/runs/414", "api #414 passed · Acme Platform"],
+];
+const STACK_RULES = [
+  { name: "Pipelines", pattern: "deploy\\.acme\\.test/pipelines/([^/]+)/", match: "regex" },
+  { name: "Acme Docs", pattern: "docs.acme.test/", match: "prefix" },
+];
+
 /**
- * Builds the sample page for one made-up site: its own title, and a round
- * favicon in the site's colour so the palette shows real site icons.
+ * Builds the sample page for one made-up address: the page's own title when
+ * it is one of the stacked history pages, otherwise its site's title, and a
+ * round favicon in the site's colour so the palette shows real site icons.
  */
-function samplePage(host) {
-  const [title, colour] = SITES[host] ?? SITES["acme.test"];
+function samplePage(url) {
+  const host = new URL(url).hostname;
+  const [siteTitle, colour] = SITES[host] ?? SITES["acme.test"];
+  const title = STACK_PAGES.find(([u]) => u === url)?.[1] ?? siteTitle;
   const icon = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="${colour}"/><circle cx="16" cy="16" r="7" fill="#fff" opacity=".9"/></svg>`)}`;
   return SAMPLE_PAGE.replace("<title></title>", `<title>${title}</title><link rel="icon" href="${icon}">`);
 }
@@ -294,8 +313,31 @@ async function shoot(ctx, sw) {
   await save(page, "custom-source");
   await page.close();
 
+  await shootStacks(ctx, sw, save, press);
   await shootSettings(ctx, sw);
   await shootAccents(ctx, sw);
+}
+
+/**
+ * Visits the stacked sample pages, adds a prefix stack and a regular
+ * expression stack that makes one stack per pipeline, and takes /history
+ * with the first stack opened in place.
+ */
+async function shootStacks(ctx, sw, save, press) {
+  const visit = await ctx.newPage();
+  for (const [url] of STACK_PAGES) {
+    await visit.goto(url);
+    await visit.waitForTimeout(250);
+  }
+  await visit.close();
+  await sw.evaluate(async (rules) => {
+    const { settings } = await chrome.storage.sync.get("settings");
+    await chrome.storage.sync.set({ settings: { ...settings, historyStacks: rules } });
+  }, STACK_RULES);
+  const page = await openPalette(ctx, sw, "https://acme.test/", "/history ", false, 900);
+  await press(page, "ArrowRight");
+  await save(page, "stacks");
+  await page.close();
 }
 
 /**
@@ -449,7 +491,7 @@ async function main() {
       args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`],
     });
     await ctx.route(/^https:\/\/([a-z]+\.)?(acme|octocat)\.test\//, (route) =>
-      route.fulfill({ contentType: "text/html; charset=utf-8", body: samplePage(new URL(route.request().url()).hostname) }),
+      route.fulfill({ contentType: "text/html; charset=utf-8", body: samplePage(route.request().url()) }),
     );
     const sw = ctx.serviceWorkers()[0] ?? (await ctx.waitForEvent("serviceworker"));
     await seed(sw);
