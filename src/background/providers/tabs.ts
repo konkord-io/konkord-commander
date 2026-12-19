@@ -128,7 +128,9 @@ function groupRows(rows: { tab: chrome.tabs.Tab; item: ResultItem }[], groups: M
 
 /**
  * Lists every open tab in normal windows, grouped by window (this window
- * first), in the order of the window's tab bar. Typing ranks all tabs by
+ * first), in the order of the window's tab bar. Each window lists all its
+ * tabs (listed), so a favorite tab shows both in the Favorites group and
+ * in its window, and the window's tab count matches its rows. Typing ranks all tabs by
  * fuzzy match on title and URL in one list, naming the window on the
  * right, up to limit matches with more set when there are others, so the
  * palette loads them as you scroll. Tabs in a Chrome tab group are shown
@@ -148,7 +150,7 @@ async function search(query: string, limit: number, ctx: OpenContext): Promise<S
         return w !== 0 ? w : a.index - b.index;
       });
     const items = groupRows(
-      order.map((t) => ({ tab: t, item: toItem(t, tabFlags(t, currentTab), windows.get(t.windowId)?.label) })),
+      order.map((t) => ({ tab: t, item: { ...toItem(t, tabFlags(t, currentTab), windows.get(t.windowId)?.label), listed: true } })),
       groups,
       false,
     );

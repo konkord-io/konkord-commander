@@ -60,6 +60,7 @@ export interface BeforeTyping {
   favoritesShown: number;
   recentsShown: number;
   noun?: string;
+  resultsGroup?: string;
 }
 
 /**
@@ -72,8 +73,11 @@ export interface BeforeTyping {
  * with an "All favorites" / "All recents" row when there are more; a list
  * set to Off is a single row in the Lists group instead. Recents leaves
  * out favorites, which already show above it. Favorites shown in the
- * group are left out of the listing below, except rows of a folder's own
- * listing (listed), which always shows all it holds.
+ * group are left out of the listing below, except rows of a folder's or a
+ * window's own listing (listed), which always shows all it holds. When
+ * any of these groups show, listing rows without a header get the
+ * source's own header (resultsGroup), so they do not look like part of
+ * the group above them.
  */
 export function arrangeBeforeTyping(b: BeforeTyping): ResultItem[] {
   const noun = b.noun ?? DEFAULT_NOUN;
@@ -109,7 +113,9 @@ export function arrangeBeforeTyping(b: BeforeTyping): ResultItem[] {
     }
   }
   out.push(...lists);
-  out.push(...marked.filter((i) => !i.actionId && (i.listed || !shownFavorites.has(i.id))));
+  const listing = marked.filter((i) => !i.actionId && (i.listed || !shownFavorites.has(i.id)));
+  const fallback = out.length > actions.length ? b.resultsGroup : undefined;
+  out.push(...listing.map((i) => (i.group || !fallback ? i : { ...i, group: fallback })));
   return out;
 }
 

@@ -5,7 +5,16 @@ export interface Favorite {
   title: string;
   at: number;
   order: number;
+  subtitle?: string;
+  url?: string;
 }
+
+export interface FavoriteInfo {
+  subtitle?: string;
+  url?: string;
+}
+
+const MAX_SAVED_URL = 2000;
 
 /**
  * Names a page as a favorite by its URL, so the same page is starred as a
@@ -22,6 +31,31 @@ export function urlFavoriteKey(url: string): string {
  */
 export function repoFavoriteKey(fullName: string): string {
   return `repo:${fullName.toLowerCase()}`;
+}
+
+/**
+ * Names a custom source's result as a favorite by the command's id and the
+ * result's own id, so it is starred only in that command and stays a
+ * favorite when its URL or title changes at the source.
+ */
+export function sourceFavoriteKey(commandId: string, itemId: string): string {
+  return `${sourceFavoritePrefix(commandId)}${itemId}`;
+}
+
+/**
+ * Gives the start every favorite key of one custom source command shares.
+ */
+export function sourceFavoritePrefix(commandId: string): string {
+  return `src:${commandId}:`;
+}
+
+/**
+ * Gives the result id a custom source command's favorite key stands for,
+ * or undefined when the key belongs to anything else.
+ */
+export function sourceItemOfFavoriteKey(key: string, commandId: string): string | undefined {
+  const prefix = sourceFavoritePrefix(commandId);
+  return key.startsWith(prefix) && key.length > prefix.length ? key.slice(prefix.length) : undefined;
 }
 
 /**
@@ -45,11 +79,12 @@ export function normalizeFavorites(raw: unknown): Favorite[] {
   const list: Favorite[] = [];
   for (const entry of raw) {
     if (!entry || typeof entry !== "object") continue;
-    const { key, title, at, order } = entry as Record<string, unknown>;
+    const { key, title, at, order, subtitle, url } = entry as Record<string, unknown>;
     if (typeof key !== "string" || !key || seen.has(key)) continue;
     seen.add(key);
     const time = typeof at === "number" && Number.isFinite(at) ? at : 0;
-    list.push({ key, title: typeof title === "string" ? title : "", at: time, order: typeof order === "number" && Number.isFinite(order) ? order : time });
+    const favorite: Favorite = { key, title: typeof title === "string" ? title : "", at: time, order: typeof order === "number" && Number.isFinite(order) ? order : time };
+    list.push({ ...favorite, ...savedInfo({ subtitle, url }) });
   }
   return list.sort((a, b) => a.order - b.order || a.at - b.at);
 }
@@ -81,10 +116,23 @@ export function swapFavorites(favorites: Favorite[], key: string, otherKey: stri
 }
 
 /**
- * Builds what is stored for one favorite under its own sync key.
+ * Keeps the extra text a favorite is saved with so it can show without its
+ * source, such as a custom source's result: a subtitle and a URL, when they
+ * are text, and the URL only when it is short enough to sync.
  */
-function stored(f: Pick<Favorite, "title" | "at" | "order">): { title: string; at: number; order: number } {
-  return { title: f.title, at: f.at, order: f.order };
+export function savedInfo(info: { subtitle?: unknown; url?: unknown } | undefined): FavoriteInfo {
+  const out: FavoriteInfo = {};
+  if (typeof info?.subtitle === "string" && info.subtitle) out.subtitle = info.subtitle.slice(0, 300);
+  if (typeof info?.url === "string" && info.url && info.url.length <= MAX_SAVED_URL) out.url = info.url;
+  return out;
+}
+
+/**
+ * Builds what is stored for one favorite under its own sync key, with its
+ * subtitle and URL only when it has them.
+ */
+function stored(f: Pick<Favorite, "title" | "at" | "order" | "subtitle" | "url">): { title: string; at: number; order: number } & FavoriteInfo {
+  return { title: f.title, at: f.at, order: f.order, ...savedInfo(f) };
 }
 
 /**
@@ -101,11 +149,12 @@ export async function loadFavorites(): Promise<Favorite[]> {
 }
 
 /**
- * Marks or unmarks one favorite, remembering the title it had when marked.
- * A new favorite goes at the end of your order.
+ * Marks or unmarks one favorite, remembering the title it had when marked
+ * and, when given, the subtitle and URL to show it with when its source
+ * no longer lists it. A new favorite goes at the end of your order.
  */
-export async function setFavorite(key: string, title: string, on: boolean): Promise<void> {
-  await setFavorites([{ key, title }], on);
+export async function setFavorite(key: string, title: string, on: boolean, info?: FavoriteInfo): Promise<void> {
+  await setFavorites([{ key, title, ...info }], on);
 }
 
 /**
@@ -113,7 +162,7 @@ export async function setFavorite(key: string, title: string, on: boolean): Prom
  * pages picked in /history. New favorites go at the end of your order, in
  * the order given.
  */
-export async function setFavorites(entries: { key: string; title: string }[], on: boolean): Promise<void> {
+export async function setFavorites(entries: ({ key: string; title: string } & FavoriteInfo)[], on: boolean): Promise<void> {
   if (entries.length === 0) return;
   if (!on) {
     await chrome.storage.sync.remove(entries.map((e) => KEY_PREFIX + e.key));
@@ -121,7 +170,7 @@ export async function setFavorites(entries: { key: string; title: string }[], on
   }
   const now = Date.now();
   const start = nextOrder(await loadFavorites(), now);
-  await chrome.storage.sync.set(Object.fromEntries(entries.map((e, i) => [KEY_PREFIX + e.key, stored({ title: e.title, at: now + i, order: start + i })])));
+  await chrome.storage.sync.set(Object.fromEntries(entries.map((e, i) => [KEY_PREFIX + e.key, stored({ ...e, at: now + i, order: start + i })])));
 }
 
 /**
@@ -130,6 +179,16 @@ export async function setFavorites(entries: { key: string; title: string }[], on
 export async function swapFavoriteOrder(key: string, otherKey: string): Promise<void> {
   const change = swapFavorites(await loadFavorites(), key, otherKey);
   if (change.length) await chrome.storage.sync.set(Object.fromEntries(change.map((f) => [KEY_PREFIX + f.key, stored(f)])));
+}
+
+/**
+ * Removes every favorite of one custom source command, such as when the
+ * command is deleted, so its results do not stay behind in sync storage.
+ */
+export async function removeSourceFavorites(commandId: string): Promise<void> {
+  const prefix = sourceFavoritePrefix(commandId);
+  const keys = (await loadFavorites()).filter((f) => f.key.startsWith(prefix)).map((f) => KEY_PREFIX + f.key);
+  if (keys.length) await chrome.storage.sync.remove(keys);
 }
 
 /**

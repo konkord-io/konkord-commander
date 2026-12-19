@@ -1,7 +1,7 @@
 import type { ActionIcon } from "./action-icons";
 import type { StackMatch } from "./history-stacks";
 import type { CommandInfo } from "./commands";
-import type { Favorite } from "./favorites";
+import type { Favorite, FavoriteInfo } from "./favorites";
 import type { SettingsTab } from "./settings-tabs";
 
 export const OPEN_MODES = ["current", "newTab", "newWindow"] as const;
@@ -22,6 +22,7 @@ export interface ResultItem {
   actionId?: string;
   lineIcon?: ActionIcon;
   favoriteKey?: string;
+  favoriteInfo?: FavoriteInfo;
   favorite?: boolean;
   stack?: StackInfo;
   inStack?: string;

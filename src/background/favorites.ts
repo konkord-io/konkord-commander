@@ -102,6 +102,7 @@ export async function searchWithFavorites(provider: Provider, query: string, lim
     favoritesShown: shownLimit(settings.favoritesShown),
     recentsShown: shownLimit(settings.recentsShown),
     noun: provider.listNoun,
+    resultsGroup: provider.resultsGroup,
   });
   return { ...result, items };
 }
@@ -137,12 +138,14 @@ export async function actionsWithFavorite(provider: Provider | undefined, item: 
 
 /**
  * Marks a result as a favorite, or unmarks it when it already is one, and
- * returns the confirmation to show.
+ * returns the confirmation to show. A result that names what to save with
+ * it (favoriteInfo, such as a custom source's subtitle and URL) keeps that
+ * with the favorite.
  */
 export async function toggleFavorite(item: ResultItem): Promise<string> {
   if (!item.favoriteKey) throw new Error("This result cannot be a favorite");
   const on = (await loadFavorites()).some((f) => f.key === item.favoriteKey);
-  await setFavorite(item.favoriteKey, item.title, !on);
+  await setFavorite(item.favoriteKey, item.title, !on, item.favoriteInfo);
   return on ? "Removed from favorites" : "Added to favorites";
 }
 
@@ -177,8 +180,8 @@ export async function bulkActionsFor(provider: Provider | undefined, items: Resu
 
 /**
  * Runs a ⌘K action on several picked results: marks or unmarks them as
- * favorites in one go, or hands the action to the provider. Returns the
- * confirmation to show.
+ * favorites in one go (with what each result names to save with it), or
+ * hands the action to the provider. Returns the confirmation to show.
  */
 export async function runBulkActionFor(provider: Provider | undefined, items: ResultItem[], actionId: string, ctx: OpenContext): Promise<string> {
   if (actionId === BULK_ADD_ID || actionId === BULK_REMOVE_ID) {
@@ -186,7 +189,7 @@ export async function runBulkActionFor(provider: Provider | undefined, items: Re
     const keys = new Set((await loadFavorites()).map((f) => f.key));
     const change = items
       .filter((i) => i.favoriteKey && keys.has(i.favoriteKey) !== on)
-      .map((i) => ({ key: i.favoriteKey as string, title: i.title }));
+      .map((i) => ({ key: i.favoriteKey as string, title: i.title, ...i.favoriteInfo }));
     await setFavorites(change, on);
     return on ? `Added ${quantity(change.length, "page")} to favorites` : `Removed ${quantity(change.length, "page")} from favorites`;
   }

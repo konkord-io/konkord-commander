@@ -2,7 +2,7 @@ import { actionsKeyLabel } from "../live-settings";
 import type { ActionIcon } from "../../shared/action-icons";
 import { sourceHostPattern, type CommandConfig } from "../../shared/commands";
 import { faviconUrl } from "../../shared/favicon";
-import { canBeFavorite, urlFavoriteKey } from "../../shared/favorites";
+import { sourceFavoriteKey, sourceItemOfFavoriteKey, loadFavorites, type Favorite } from "../../shared/favorites";
 import { rankByFields, splitTerms } from "../../shared/fuzzy";
 import { loadCommandTokens } from "../../shared/tokens";
 import type { ActionDef, Provider, ResultItem } from "../../shared/types";
@@ -106,14 +106,24 @@ function actionRow(providerId: string, action: SourceAction, positions?: number[
 }
 
 /**
- * Builds the row for one search result, with the icon of the page it
- * opens (or of the source when it opens nothing), starrable as a favorite
- * when it has a URL, marked as having nothing to open when it has neither
- * a URL nor an Open action (so the footer shows no open keys), and as
- * having no ⌘K actions when the source gave it none and it cannot be a
- * favorite.
+ * Gives what ↵ opens for a result: its URL, or else the URL of its first
+ * Open action, or undefined when it has neither.
  */
-function itemRow(providerId: string, item: SourceItem, sourceUrl: string, group: string | undefined): ResultItem {
+function openUrlOf(item: SourceItem): string | undefined {
+  return item.url ?? item.actions.find((a) => a.type === "open" && a.url)?.url;
+}
+
+/**
+ * Builds the row for one search result, with the icon of the page it
+ * opens (or of the source when it opens nothing). Every result can be
+ * starred as a favorite of this command, by the command's id and the
+ * result's id, and saves its subtitle and what it opens with the
+ * favorite, so it can still be shown and opened when the source no
+ * longer lists it. Marked as having nothing to open when it has neither a
+ * URL nor an Open action, so the footer shows no open keys.
+ */
+export function itemRow(providerId: string, item: SourceItem, sourceUrl: string, group: string | undefined): ResultItem {
+  const opens = openUrlOf(item);
   return resultItem({
     id: ITEM_ROW + item.id,
     providerId,
@@ -122,10 +132,42 @@ function itemRow(providerId: string, item: SourceItem, sourceUrl: string, group:
     detail: item.detail || undefined,
     group,
     iconUrl: faviconUrl(item.url ?? sourceUrl),
-    favoriteKey: item.url && canBeFavorite(item.url) ? urlFavoriteKey(item.url) : undefined,
-    ...(item.actions.length === 0 && !(item.url && canBeFavorite(item.url)) ? { noActions: true } : {}),
-    ...(!item.url && !item.actions.some((a) => a.type === "open" && a.url) ? { noOpen: true } : {}),
+    favoriteKey: sourceFavoriteKey(providerId, item.id),
+    favoriteInfo: { subtitle: item.subtitle, ...(opens ? { url: opens } : {}) },
+    ...(!opens ? { noOpen: true } : {}),
   });
+}
+
+/**
+ * Turns a favorite saved from a custom source back into a result, from the
+ * title, subtitle and URL saved with it, for when the source does not list
+ * it right now. It has no actions of its own; ↵ opens the saved URL.
+ */
+export function savedItem(itemId: string, favorite: Favorite): SourceItem {
+  return {
+    id: itemId,
+    title: favorite.title || itemId,
+    subtitle: favorite.subtitle ?? "",
+    detail: "",
+    ...(favorite.url ? { url: favorite.url } : {}),
+    actions: [],
+  };
+}
+
+/**
+ * Lists a custom source command's favorites as rows, in the order given:
+ * each from the result as the source last answered it when it is known
+ * (fresh title and actions), otherwise from what was saved with the
+ * favorite. Favorites of other commands and other kinds are left out.
+ */
+export function favoriteRows(commandId: string, favorites: Favorite[], known: (id: string) => SourceItem | undefined, sourceUrl: string): ResultItem[] {
+  const rows: ResultItem[] = [];
+  for (const f of favorites) {
+    const itemId = sourceItemOfFavoriteKey(f.key, commandId);
+    if (itemId === undefined) continue;
+    rows.push(itemRow(commandId, known(itemId) ?? savedItem(itemId, f), sourceUrl, undefined));
+  }
+  return rows;
 }
 
 /**
@@ -189,14 +231,25 @@ export function createCustomSourceProvider(cmd: CommandConfig): Provider {
   }
 
   /**
-   * Finds a result shown earlier by its id.
+   * Loads the results last shown from session storage into memory when any
+   * of the given result ids is not known, such as after Chrome restarted
+   * the background worker since they were shown.
+   */
+  async function recall(ids: string[]): Promise<void> {
+    if (ids.every((id) => known.has(id))) return;
+    const stored = ((await chrome.storage.session.get(sessionKey).catch(() => ({}))) as Record<string, unknown>)[sessionKey];
+    if (Array.isArray(stored)) for (const item of stored as SourceItem[]) if (!known.has(item.id)) known.set(item.id, item);
+  }
+
+  /**
+   * Finds a result by its id: one shown earlier, or else a favorite of
+   * this command, from what was saved with it.
    */
   async function findItem(id: string): Promise<SourceItem | undefined> {
-    if (!known.has(id)) {
-      const stored = ((await chrome.storage.session.get(sessionKey).catch(() => ({}))) as Record<string, unknown>)[sessionKey];
-      if (Array.isArray(stored)) for (const item of stored as SourceItem[]) known.set(item.id, item);
-    }
-    return known.get(id);
+    await recall([id]);
+    if (known.has(id)) return known.get(id);
+    const favorite = (await loadFavorites()).find((f) => sourceItemOfFavoriteKey(f.key, cmd.id) === id);
+    return favorite ? savedItem(id, favorite) : undefined;
   }
 
   /**
@@ -225,6 +278,8 @@ export function createCustomSourceProvider(cmd: CommandConfig): Provider {
       return cached?.placeholder || `Search ${cached?.name || label}`;
     },
     emptyText: "Nothing here yet. Type to search.",
+    listNoun: "result",
+    resultsGroup: RESULTS_GROUP,
 
     /**
      * Sends what is typed (also when nothing is) to the source's search
@@ -245,12 +300,24 @@ export function createCustomSourceProvider(cmd: CommandConfig): Provider {
     },
 
     /**
+     * Lists this command's starred results for the Favorites group and All
+     * favorites, in your order (see favoriteRows), so a favorite shows even
+     * when the source's answer right now does not include it.
+     */
+    async favorites(favs, limit) {
+      const ids = favs.map((f) => sourceItemOfFavoriteKey(f.key, cmd.id)).filter((id): id is string => id !== undefined);
+      await recall(ids);
+      return favoriteRows(cmd.id, favs, (id) => known.get(id), sourceUrl).slice(0, limit);
+    },
+
+    /**
      * Opens a result's URL, or its first Open action when it has no URL of
-     * its own; a result with neither points to its ⌘K actions.
+     * its own (for a favorite the source no longer lists, the URL saved
+     * with it); a result with neither points to its ⌘K actions.
      */
     async open(row, mode, ctx) {
       const item = row.id.startsWith(ITEM_ROW) ? await findItem(row.id.slice(ITEM_ROW.length)) : undefined;
-      const url = item?.url ?? item?.actions.find((a) => a.type === "open")?.url;
+      const url = item ? openUrlOf(item) : undefined;
       if (!url) throw new Error(`This result has nothing to open. Press ${actionsKeyLabel()} for its actions.`);
       await openUrl(url, mode, ctx);
     },

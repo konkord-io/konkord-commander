@@ -112,6 +112,21 @@ describe("arrangeBeforeTyping", () => {
     const out = arrangeBeforeTyping(before({ items: [row("f1", "Orgs"), row("f1", "Bookmarks bar", { listed: true })], recents: undefined }));
     expect(out.filter((i) => i.id === "f1").map((i) => i.group)).toEqual(["Favorites", "Bookmarks bar"]);
   });
+
+  it("keeps a favorite tab in its window too, so the window lists every tab in tab-bar order", () => {
+    const items = [row("t1", "This window · 3 tabs", { listed: true }), row("f2", "This window · 3 tabs", { listed: true }), row("t3", "This window · 3 tabs", { listed: true })];
+    const out = arrangeBeforeTyping(before({ items, recents: undefined }));
+    expect(out.filter((i) => i.group === "This window · 3 tabs").map((i) => i.id)).toEqual(["t1", "f2", "t3"]);
+    expect(out.filter((i) => i.id === "f2").map((i) => i.group)).toEqual(["Favorites", "This window · 3 tabs"]);
+  });
+
+  it("gives listing rows without a header the source's own header when groups show above them", () => {
+    const items = [row("a"), row("b", "Services")];
+    const out = arrangeBeforeTyping(before({ items, recents: undefined, resultsGroup: "Results" }));
+    expect(out.filter((i) => i.id === "a" || i.id === "b").map((i) => i.group)).toEqual(["Results", "Services"]);
+    const plain = arrangeBeforeTyping(before({ items, favorites: [], recents: undefined, resultsGroup: "Results" }));
+    expect(plain.map((i) => i.group)).toEqual([undefined, "Services"]);
+  });
 });
 
 describe("arrangeWhileTyping", () => {

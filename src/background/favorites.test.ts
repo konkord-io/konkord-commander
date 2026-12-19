@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canBeFavorite, nextOrder, normalizeFavorites, repoFavoriteKey, swapFavorites, urlFavoriteKey } from "../shared/favorites";
+import { canBeFavorite, nextOrder, normalizeFavorites, repoFavoriteKey, savedInfo, sourceFavoriteKey, sourceItemOfFavoriteKey, swapFavorites, urlFavoriteKey } from "../shared/favorites";
 import type { Provider, ResultItem } from "../shared/types";
 import { markNoActions } from "./favorites";
 
@@ -120,5 +120,28 @@ describe("favorite order", () => {
   it("changes nothing for a key that is not a favorite", () => {
     expect(swapFavorites(favs, "url:a", "url:zzz")).toEqual([]);
     expect(swapFavorites(favs, "url:a", "url:a")).toEqual([]);
+  });
+});
+
+describe("custom source favorites", () => {
+  it("are named by the command and the result's id, and read back only for that command", () => {
+    const key = sourceFavoriteKey("cmd-acme", "service:billing");
+    expect(key).toBe("src:cmd-acme:service:billing");
+    expect(sourceItemOfFavoriteKey(key, "cmd-acme")).toBe("service:billing");
+    expect(sourceItemOfFavoriteKey(key, "cmd-octocat")).toBeUndefined();
+    expect(sourceItemOfFavoriteKey("url:https://acme.test/", "cmd-acme")).toBeUndefined();
+    expect(sourceItemOfFavoriteKey("src:cmd-acme:", "cmd-acme")).toBeUndefined();
+  });
+
+  it("keep the subtitle and URL saved with them, and drop anything else", () => {
+    const [f] = normalizeFavorites([{ key: "src:cmd-acme:x", title: "billing", at: 1, subtitle: "Payments", url: "https://grafana.acme.test/d/billing", extra: 1 }]);
+    expect(f).toEqual({ key: "src:cmd-acme:x", title: "billing", at: 1, order: 1, subtitle: "Payments", url: "https://grafana.acme.test/d/billing" });
+    const [g] = normalizeFavorites([{ key: "src:cmd-acme:y", title: "y", at: 1, subtitle: 3, url: "" }]);
+    expect(g).toEqual({ key: "src:cmd-acme:y", title: "y", at: 1, order: 1 });
+  });
+
+  it("save no URL too long to sync", () => {
+    expect(savedInfo({ subtitle: "s", url: `https://acme.test/${"a".repeat(3000)}` })).toEqual({ subtitle: "s" });
+    expect(savedInfo(undefined)).toEqual({});
   });
 });
