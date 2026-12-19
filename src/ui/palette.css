@@ -26,7 +26,9 @@
   --bp-ring: light-dark(oklch(0.24 calc(0.03 * var(--bp-c)) var(--bp-h) / 0.14), oklch(0.9 calc(0.05 * var(--bp-c)) var(--bp-h) / 0.13));
   --bp-shadow-far: light-dark(rgba(0, 0, 0, 0.28), rgba(0, 0, 0, 0.55));
   --bp-shadow-near: light-dark(rgba(0, 0, 0, 0.12), rgba(0, 0, 0, 0.3));
-  --bp-scrim: light-dark(rgba(0, 0, 0, calc(var(--bp-dim, 0.6) * 0.75)), rgba(0, 0, 0, var(--bp-dim, 0.6)));
+  --bp-scrim-glow: light-dark(oklch(0.4 calc(0.06 * var(--bp-c)) var(--bp-h) / calc(var(--bp-dim, 0.6) * 0.8)), oklch(0.4 calc(0.06 * var(--bp-c)) var(--bp-h) / min(1, calc(var(--bp-dim, 0.6) * 1.1))));
+  --bp-scrim-edge: light-dark(oklch(0.1 calc(0.015 * var(--bp-c)) var(--bp-h) / min(1, calc(var(--bp-dim, 0.6) * 1.15))), oklch(0.1 calc(0.015 * var(--bp-c)) var(--bp-h) / min(1, calc(var(--bp-dim, 0.6) * 1.35))));
+  --bp-scrim: radial-gradient(circle at 30% 20%, var(--bp-scrim-glow), var(--bp-scrim-edge));
   --bp-shadow: 0 0 0 0.5px var(--bp-ring), 0 22px 70px var(--bp-shadow-far), 0 6px 18px var(--bp-shadow-near);
   --bp-on-accent: #ffffff;
   --bp-accent: oklch(0.62 calc(0.17 * var(--bp-c)) var(--bp-h));
