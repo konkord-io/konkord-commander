@@ -35,7 +35,7 @@ Open `chrome://extensions`, turn on Developer mode, choose **Load unpacked** and
 ## Website
 
 ```sh
-pnpm docs                                            # live preview on localhost:3000
+pnpm website                                         # live preview on localhost:3000
 pnpm --filter konkord-commander-website build        # static site in website/build/
 pnpm --filter konkord-commander-website screenshots  # retake the palette screenshots
 ```
