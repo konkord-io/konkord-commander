@@ -152,8 +152,7 @@ describe("hintsFor", () => {
     expect(hintsFor(ctx({ enterLabel: "Switch to tab" }))).toEqual([["↵", "Switch to tab"], ["⌘K", "Actions"], ["esc", "Close"]]);
   });
 
-  it("names ↵ in a confirm step and a pick list", () => {
-    expect(hintsFor(ctx({ kind: "confirm", confirmHint: "Delete" }))).toEqual([["↵", "Delete"], ["esc", "Cancel"]]);
+  it("names ↵ in a pick list", () => {
     expect(hintsFor(ctx({ kind: "pick", confirmHint: "Move here" }))).toEqual([["↑↓", "Move"], ["↵", "Move here"], ["esc", "Back to the form"]]);
     expect(hintsFor(ctx({ kind: "pick", confirmHint: "Move here", pickBack: "Back" }))).toEqual([["↑↓", "Move"], ["↵", "Move here"], ["esc", "Back"]]);
   });

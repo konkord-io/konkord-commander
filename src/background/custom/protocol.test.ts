@@ -112,7 +112,7 @@ describe("arrangeSourceRows", () => {
 describe("toActionDef", () => {
   it("asks first for call actions with a confirmation and shows dangerous ones in red", () => {
     const call = parseAction({ id: "r", label: "Restart", type: "call", url: "/act", confirm: "Restart billing?", danger: true }, SOURCE)!;
-    expect(toActionDef(call)).toMatchObject({ id: "src:r", kind: "confirm", confirmLabel: "Restart billing", danger: true });
+    expect(toActionDef(call)).toMatchObject({ id: "src:r", kind: "run", ask: "Restart billing?", danger: true });
     const quick = parseAction({ id: "q", label: "Ping", type: "call", url: "/act" }, SOURCE)!;
     expect(toActionDef(quick)).toMatchObject({ kind: "run", busyLabel: "Ping…" });
   });

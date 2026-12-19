@@ -41,6 +41,7 @@ export interface RepoSummary {
   fork: boolean;
   pushedAt: string | null;
   partial?: boolean;
+  openedAt?: number;
 }
 
 export interface DeviceCode {

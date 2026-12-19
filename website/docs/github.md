@@ -29,6 +29,8 @@ An org or user row ends with `›` and says what it is and, once its repo list i
 
   **Copy URL** and **Refresh repo list** come last.
 
+A recent repo that isn't in the cached repo list yet shows when you opened it, such as **Opened 5 min ago**, until the list loads and its description takes its place.
+
 Showing an org's repos doesn't add anything to **Recents**. Only repos you open are listed there.
 
 ## Repo lists

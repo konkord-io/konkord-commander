@@ -5,7 +5,7 @@ import { rankHistory } from "../../shared/history-rank";
 import { compileExcludes, excludePatternFor, excludeTest, HISTORY_DAYS, HISTORY_POOL_SIZE, MAX_EXCLUDE_LENGTH, MAX_HISTORY_EXCLUDES } from "../../shared/history-filters";
 import { compileStackRules, foldIntoStacks, MAX_HISTORY_STACKS, normalizeStackRules, STACK_FOLD_MIN, stackOf, type Folded, type HistoryStackMode } from "../../shared/history-stacks";
 import { loadSettings, saveSettings } from "../../shared/settings";
-import { STACK_ACTION, STACK_SETTING_PREFIX, stackActions, stackRuleIndex } from "../../shared/container-actions";
+import { STACK_ACTION, STACK_SETTING_PREFIX, dangerQuestion, stackActions, stackRuleIndex } from "../../shared/container-actions";
 import type { ActionDef, OpenContext, Provider, ResultItem, SearchResult } from "../../shared/types";
 import { openUrl, openUrls } from "../open";
 import { openOptionsPage } from "../options-page";
@@ -433,12 +433,12 @@ export const historyProvider: Provider = {
 
   /**
    * Lists the ⌘K action for several picked pages: removing them all from
-   * Chrome's history, after a confirmation.
+   * Chrome's history, after asking first.
    */
   async bulkActions(items): Promise<ActionDef[]> {
     const n = items.length;
     const label = `Remove ${quantity(n, "page")} from history`;
-    return [{ id: "remove", label, kind: "confirm", confirmLabel: label, danger: true, removesItem: true, icon: "trash" }];
+    return [{ id: "remove", label, kind: "run", busyLabel: "Removing…", danger: true, removesItem: true, icon: "trash", ask: dangerQuestion(label) }];
   },
 
   /**

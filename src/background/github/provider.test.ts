@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { RepoSummary } from "../../shared/github-api";
 import type { CommandConfig } from "../../shared/commands";
 import type { ResultItem, SearchResult } from "../../shared/types";
-import { byLastPush, createGithubProvider, ownerItem, ownerSubtitle, pickRecentRepos, rankRepos } from "./provider";
+import { byLastPush, openedSubtitle, createGithubProvider, ownerItem, ownerSubtitle, pickRecentRepos, rankRepos } from "./provider";
 
 const store = vi.hoisted(() => {
   const data: Record<string, unknown> = {};
@@ -85,6 +85,20 @@ describe("pickRecentRepos", () => {
   it("lists recent repos of the command's owners even before their list is cached", () => {
     const picked = pickRecentRepos(["acme"], [], [{ id: "acme/new-thing", openedAt: 1 }, { id: "other/x", openedAt: 0 }], 10);
     expect(picked.map((r) => [r.fullName, r.partial])).toEqual([["acme/new-thing", true]]);
+  });
+});
+
+describe("openedSubtitle", () => {
+  it("says when an uncached recent repo was opened", () => {
+    const now = 10_000_000_000;
+    expect(openedSubtitle(now - 20_000, now)).toBe("Opened just now");
+    expect(openedSubtitle(now - 5 * 60_000, now)).toBe("Opened 5 min ago");
+    expect(openedSubtitle(now - 2 * 3_600_000, now)).toBe("Opened 2 h ago");
+    expect(openedSubtitle(now - 3 * 86_400_000, now)).toBe("Opened 3 days ago");
+  });
+
+  it("keeps when the repo was opened on the partial repo", () => {
+    expect(pickRecentRepos(["acme"], [], [{ id: "acme/new-thing", openedAt: 42 }], 10)[0].openedAt).toBe(42);
   });
 });
 

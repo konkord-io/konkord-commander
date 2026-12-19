@@ -8,7 +8,6 @@ describe("iconForAction", () => {
 
   it("falls back to an icon that fits what the action does", () => {
     expect(iconForAction({ kind: "run", danger: true })).toBe("trash");
-    expect(iconForAction({ kind: "confirm", danger: true })).toBe("trash");
     expect(iconForAction({ kind: "copy" })).toBe("copy");
     expect(iconForAction({ kind: "open" })).toBe("open");
     expect(iconForAction({ kind: "form" })).toBe("edit");

@@ -27,7 +27,6 @@ describe("withGroupFirst", () => {
 describe("keysView", () => {
   it("names the group for each view", () => {
     expect(keysView("commands", "")).toBe("commands");
-    expect(keysView("confirm", "")).toBe("actions");
     expect(keysView("pick", "")).toBe("forms");
     expect(keysView("results", "builtin:history")).toBe("stacks");
     expect(keysView("results", "builtin:bookmarks")).toBe("results");

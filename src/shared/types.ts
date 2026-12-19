@@ -66,7 +66,7 @@ export interface OpenContext {
   tabId?: number;
 }
 
-export type ActionKind = "prompt" | "confirm" | "copy" | "open" | "run" | "form" | "folder" | "chooseFolder";
+export type ActionKind = "prompt" | "copy" | "open" | "run" | "form" | "folder" | "chooseFolder";
 
 export interface FolderChoice {
   id: string;

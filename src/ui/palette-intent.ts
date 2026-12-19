@@ -113,7 +113,7 @@ export function keyIntent(e: KeyboardEvent, ctx: KeyContext): KeyIntent {
 
 /**
  * Finds the command whose own shortcut was pressed, in the results or
- * command list (not while a menu, prompt or confirmation is open).
+ * command list (not while a menu or prompt is open).
  */
 function commandForKey(e: KeyboardEvent, ctx: KeyContext): CommandInfo | undefined {
   if (ctx.view !== "results" && ctx.view !== "commands") return undefined;

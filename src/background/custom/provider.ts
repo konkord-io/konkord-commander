@@ -72,15 +72,15 @@ export async function sourceFetch(url: string, token: string, label: string, ini
 
 /**
  * Turns a source action into a ⌘K action: Open and Copy as they are, and
- * Call as a confirmation when the source asks for one, otherwise as a run
- * action with a busy label.
+ * Call as a run action with a busy label, which asks first in the ⌘K menu
+ * when the source gives a confirm question.
  */
 export function toActionDef(action: SourceAction): ActionDef {
   const id = ACTION_ID + action.id;
   if (action.type === "open") return { id, label: action.label, kind: "open" };
   if (action.type === "copy") return { id, label: action.label, kind: "copy", text: action.text };
   if (action.confirm) {
-    return { id, label: action.label, kind: "confirm", confirmLabel: action.confirm.replace(/\?+$/, ""), danger: action.danger };
+    return { id, label: action.label, kind: "run", busyLabel: `${action.label}…`, danger: action.danger, ask: `${action.confirm.replace(/\?+$/, "")}?` };
   }
   return { id, label: action.label, kind: "run", busyLabel: `${action.label}…`, danger: action.danger };
 }

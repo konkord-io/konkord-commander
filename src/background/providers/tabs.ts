@@ -5,6 +5,7 @@ import { BUILTIN_ID, type BuiltinType } from "../../shared/commands";
 import { urlOfFavoriteKey, type Favorite } from "../../shared/favorites";
 import { rankByFields, splitTerms, TITLE_WEIGHT, URL_WEIGHT } from "../../shared/fuzzy";
 import { foldByKey } from "../../shared/history-stacks";
+import { dangerQuestion } from "../../shared/container-actions";
 import type { ActionDef, OpenContext, Provider, ResultItem, SearchResult } from "../../shared/types";
 import { getActiveNormalTab, getTab } from "../open";
 import { bookmarkPageAction, runBookmarkPageAction } from "./bookmarks";
@@ -261,16 +262,17 @@ export const tabsProvider: Provider = {
     const tab = await chrome.tabs.get(Number(item.id)).catch(() => null);
     if (!tab) return [];
     const current = await currentWindowId(ctx);
+    const others = (await chrome.tabs.query({ windowId: tab.windowId, pinned: false })).filter((t) => t.id !== tab.id).length;
     const actions: ActionDef[] = [
       { id: "close", label: "Close tab", kind: "run", busyLabel: "Closing…", icon: "close" },
       {
         id: "closeOthers",
         label: "Close other tabs in this tab's window",
-        kind: "confirm",
-        confirmLabel: "Close the other tabs in this window (pinned tabs stay)",
-        confirmHint: "Close tabs",
+        kind: "run",
+        busyLabel: "Closing…",
         danger: true,
         icon: "closeOthers",
+        ask: dangerQuestion(`Close other tabs (${others})`, false),
       },
       copyUrlAction(tab.url ?? ""),
       ...(tab.url ? [await bookmarkPageAction("Bookmark tab", tab.title, tab.url)] : []),

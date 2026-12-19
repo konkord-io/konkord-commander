@@ -4,7 +4,7 @@ import { faviconUrl } from "../../shared/favicon";
 import { canBeFavorite, loadFavorites, urlFavoriteKey, urlOfFavoriteKey, type Favorite } from "../../shared/favorites";
 import { editBookmarkForm, folderChoices, newBookmarkForm, parseFormValue, rememberFolder } from "../bookmark-form";
 import { getTab, openUrl, openUrls } from "../open";
-import { FOLDER_ACTION, folderActions } from "../../shared/container-actions";
+import { FOLDER_ACTION, dangerQuestion, folderActions } from "../../shared/container-actions";
 import { pickedBookmarkActions, runPickedBookmarkAction } from "./bookmark-picks";
 import { loadRecent, recordOpen, type RecentOpen } from "./recent";
 import { copyUrlAction, resultItem, unknownAction } from "./rows";
@@ -636,7 +636,7 @@ export function createBookmarksProvider(options: BookmarksProviderOptions): Prov
         ...goTo,
         { id: "edit", label: "Edit bookmark", kind: "form", form: await editBookmarkForm(entry.id), icon: "edit" },
         copyUrlAction(entry.url),
-        { id: "delete", label: "Delete", kind: "confirm", confirmLabel: `Delete “${entry.title}”`, confirmHint: "Delete", removesItem: true, danger: true, icon: "trash" },
+        { id: "delete", label: "Delete", kind: "run", busyLabel: "Deleting…", removesItem: true, danger: true, icon: "trash", ask: dangerQuestion("Delete bookmark") },
       ];
     },
 

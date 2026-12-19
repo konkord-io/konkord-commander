@@ -86,7 +86,7 @@ In a bookmark-folder command such as `/w` the actions are there too, and new boo
 
 ![The ⌘K actions menu](/img/screens/actions.png)
 
-`⌘K` (`Ctrl+K`) opens the actions for the selected result. For a bookmark you can **Go to folder** (when it lies in another folder than the one you are in), **Edit bookmark** (the same form: name, URL, and folder to move it), **Copy URL**, or **Delete** it after a confirmation. Type to filter the actions. `esc` goes back one step.
+`⌘K` (`Ctrl+K`) opens the actions for the selected result. For a bookmark you can **Go to folder** (when it lies in another folder than the one you are in), **Edit bookmark** (the same form: name, URL, and folder to move it), **Copy URL**, or **Delete** it, which asks first, since it can't be undone. Type to filter the actions. `esc` goes back one step.
 
 History stacks in [`/history`](commands.md#history), tab groups in [`/tabs`](commands.md#tabs) and [bookmark folders](#folders) have `⌘K` actions of their own, and their footer shows **⌘K Actions**. Actions that delete, close or remove ask first, in a row right under the action: `↵` says yes and runs it, `esc` says no. Opening more than 15 pages at once asks the same way. **Rename group…** and **Rename folder…** put the name in the search field: change it and press `↵` to save, or `esc` to go back to the actions. When an action is done, the list shows the change: a deleted folder is gone and an ungrouped group becomes plain tabs.
 

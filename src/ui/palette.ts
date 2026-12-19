@@ -52,7 +52,6 @@ type View =
   | { kind: "commands"; shown: CommandInfo[] }
   | { kind: "actions"; item: ResultItem; actions: ActionDef[]; shown: ActionDef[]; asking?: ActionDef }
   | { kind: "prompt"; item: ResultItem; action: ActionDef; actions?: ActionDef[] }
-  | { kind: "confirm"; item: ResultItem; action: ActionDef; actions?: ActionDef[] }
   | { kind: "form"; item: ResultItem; action: ActionDef; actions?: ActionDef[]; form: BookmarkFormHandle | StackFormHandle | ExcludeFormHandle }
   | { kind: "pick"; request: PickRequest; shown: PickOption[]; form?: FormView; choice?: ChoiceOf };
 
@@ -981,7 +980,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
    * row shows only ↵ and esc, since it opens a form and has no actions. A
    * history stack, a tab group and a bookmark folder show what ↵ does to
    * them (expand, fold or enter) and their ⌘K actions. confirmHint names
-   * what ↵ does in a confirm step or a pick list.
+   * what ↵ does in a pick list.
    */
   function setHints(kind: ViewKind, confirmHint = "Confirm"): void {
     hintsBox.textContent = "";
@@ -1054,7 +1053,6 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   function rowCount(): number {
     if (view.kind === "results") return items.length;
     if (view.kind === "commands" || view.kind === "actions" || view.kind === "pick") return view.shown.length;
-    if (view.kind === "confirm") return 1;
     return 0;
   }
 
@@ -1503,8 +1501,8 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
 
   /**
    * Starts an action for a result, from the ⌘K menu (actions is that menu,
-   * for going back to it) or from an action row in the results: prompts,
-   * confirmations and forms get their own view, Copy runs straight away,
+   * for going back to it) or from an action row in the results: prompts
+   * and forms get their own view, Copy runs straight away,
    * flashes "Copied" and closes, Open hands off and closes, and Run does its
    * work while showing its busy label, then returns to the results with the
    * same query and shows the message the provider returned, if any.
@@ -1564,17 +1562,6 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
       input.select();
       return;
     }
-    view = { kind: "confirm", item, action, actions };
-    setInput("");
-    input.readOnly = true;
-    input.placeholder = `${action.confirmLabel ?? action.label}?`;
-    scope.textContent = action.label;
-    list.textContent = "";
-    list.append(renderActionRow(action.confirmLabel ?? action.label, 0, [], action.danger, undefined, iconForAction(action)));
-    list.hidden = false;
-    setHints("confirm", action.confirmHint);
-    setStatus("");
-    select(0);
   }
 
   /**
@@ -1803,7 +1790,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   /**
    * Opens what an action row in the results stands for, such as "Create
    * new bookmark": asks the provider for the row's actions and starts the
-   * one the row names (a form, a confirmation, or an open, copy or run
+   * one the row names (a form, or an open, copy or run
    * action), instead of opening a page.
    */
   async function startRowAction(item: ResultItem, mode: OpenMode): Promise<void> {
@@ -1812,25 +1799,28 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     try {
       const actions = await host.actions(item);
       const action = actions.find((a) => a.id === item.actionId);
-      if (!closed && action) await chooseAction(item, action, undefined, mode);
+      if (closed || !action) return;
+      if (action.ask) await showActions(item, actions);
+      if (action.ask) askFirst(action);
+      else await chooseAction(item, action, undefined, mode);
     } catch (err) {
       setStatus((err as Error).message, true);
     }
   }
 
   /**
-   * Runs the action in the prompt or confirm view through the provider, then
-   * goes back to the results, or shows the error and stays put.
+   * Runs the action in the prompt view through the provider with what was
+   * typed, then goes back to the results, or shows the error and stays put.
    */
   async function submitAction(): Promise<void> {
-    if ((view.kind !== "prompt" && view.kind !== "confirm") || busy || !host.runAction) return;
+    if (view.kind !== "prompt" || busy || !host.runAction) return;
     const { item, action } = view;
-    const value = view.kind === "prompt" ? input.value : undefined;
+    const value = input.value;
     await runThenShowResults(() => host.runAction!(item, action.id, value), action.removesItem ? undefined : item.id, { clearPicks: !!item.bulk });
   }
 
   /**
-   * Goes one level back: from a prompt or confirmation to the actions list,
+   * Goes one level back: from a prompt to the actions list,
    * from the bookmark form to the actions list or results it came from,
    * from an action's question to its actions list (answering No), from
    * the actions list to the results, and from the command list to
@@ -1844,7 +1834,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
       stepOut();
       return;
     }
-    if (view.kind === "prompt" || view.kind === "confirm") {
+    if (view.kind === "prompt") {
       if (view.actions) void showActions(view.item, view.actions);
       else showResults(view.item.id);
     } else if (view.kind === "pick") {
@@ -1926,7 +1916,6 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     else if (view.kind === "results") void openItem(index, modeFromEvent(e, settings.openMode));
     else if (view.kind === "commands") completeCommand(view.shown[index]);
     else if (view.kind === "actions") pickAction(view.shown[index], e);
-    else if (view.kind === "confirm") void submitAction();
     else if (view.kind === "pick") finishPick(view.shown[index]?.id ?? null);
   }
 
@@ -2180,7 +2169,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
 
   /**
    * Switches the open palette to another query, such as "/tabs " from a
-   * shortcut. Leaves any actions, prompt or confirm view first, restoring
+   * shortcut. Leaves any actions, prompt or form view first, restoring
    * the editable input and the results placeholder just like showResults
    * does, then searches. Returns false when that query is already showing.
    */

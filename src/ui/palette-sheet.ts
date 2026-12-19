@@ -29,7 +29,7 @@ export function withGroupFirst(items: ResultItem[], group: string): ResultItem[]
  */
 export function keysView(kind: ViewKind, providerId: string): KeyView {
   if (kind === "commands") return "commands";
-  if (kind === "actions" || kind === "prompt" || kind === "confirm") return "actions";
+  if (kind === "actions" || kind === "prompt") return "actions";
   if (kind === "form" || kind === "pick") return "forms";
   return providerId === "builtin:history" || providerId === "builtin:tabs" ? "stacks" : "results";
 }

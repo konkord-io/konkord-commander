@@ -1,4 +1,4 @@
-import { quantity } from "../../shared/text";
+import { quantity, timeAgo } from "../../shared/text";
 import { loadCommandTokens, type GithubCredential, type OwnerTokens } from "../../shared/tokens";
 import { refreshMs, type CommandConfig } from "../../shared/commands";
 import { rankByFields, splitTerms } from "../../shared/fuzzy";
@@ -82,7 +82,7 @@ export function pickRecentRepos(owners: string[], known: RepoSummary[], recent: 
     if (!ownerSet.has(name.split("/")[0]) || seen.has(name)) continue;
     seen.add(name);
     out.push(
-      byName.get(name) ?? { fullName: r.id, description: null, private: false, archived: false, fork: false, pushedAt: null, partial: true },
+      byName.get(name) ?? { fullName: r.id, description: null, private: false, archived: false, fork: false, pushedAt: null, partial: true, openedAt: r.openedAt },
     );
     if (out.length >= limit) break;
   }
@@ -100,6 +100,15 @@ function flags(repo: RepoSummary): string {
 }
 
 /**
+ * Says when a recently opened repo, not yet in the cached repo list, was
+ * opened, such as "Opened just now" or "Opened 5 min ago", for its subtitle
+ * until the list is cached and its description takes over.
+ */
+export function openedSubtitle(openedAt: number, now: number = Date.now()): string {
+  return `Opened ${timeAgo(openedAt, now)}`;
+}
+
+/**
  * Converts a repo and its match positions into a palette row, titled
  * "owner/name", or just the name inside its org (short).
  */
@@ -109,7 +118,7 @@ function toItem(providerId: string, repo: RepoSummary, positions?: number[][], s
       id: repo.fullName,
       providerId,
       title: short ? repoName(repo) : repo.fullName,
-      subtitle: repo.description || (repo.partial ? "Recently opened" : "No description"),
+      subtitle: repo.description || (repo.openedAt !== undefined ? openedSubtitle(repo.openedAt) : "No description"),
       detail: flags(repo),
       iconUrl: faviconUrl(repoUrl(repo.fullName)),
       favoriteKey: repoFavoriteKey(repo.fullName),

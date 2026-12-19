@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { dayLabel } from "./history";
+import { dayLabel, historyProvider } from "./history";
+import type { OpenContext, ResultItem } from "../../shared/types";
 import { labelWindows } from "./tabs";
 import { matchSettings, settingsProvider } from "./settings";
 
@@ -53,5 +54,13 @@ describe("/settings", () => {
   it("lists the pages with nothing typed", async () => {
     const rows = (await settingsProvider.search("", 50, {})) as { title: string }[];
     expect(rows.map((r) => r.title)).toEqual(["Appearance", "Palette", "Commands", "Keyboard", "Export/Import", "History"]);
+  });
+});
+
+describe("history bulk actions", () => {
+  it("asks inside the menu before removing the picked pages", async () => {
+    const items = [{ id: "https://acme.test/a" }, { id: "https://acme.test/b" }] as ResultItem[];
+    const [remove] = await historyProvider.bulkActions!(items, {} as OpenContext);
+    expect(remove).toMatchObject({ kind: "run", label: "Remove 2 pages from history", ask: "Remove 2 pages from history? This can't be undone.", danger: true });
   });
 });
