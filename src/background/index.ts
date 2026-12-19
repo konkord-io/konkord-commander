@@ -203,7 +203,9 @@ async function handleMessage(
     };
   }
   const provider = await getProvider(msg.item.providerId);
-  if (provider) {
+  if (provider?.openMany && msg.item.bulk?.length) {
+    await provider.openMany(msg.item.bulk, msg.mode, ctx);
+  } else if (provider) {
     await provider.open(msg.item, msg.mode, ctx);
   }
   return { ok: true };

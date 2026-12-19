@@ -5,7 +5,7 @@ import { compileExcludes, excludePatternFor, excludeTest, HISTORY_DAYS, HISTORY_
 import { compileStackRules, foldIntoStacks, MAX_HISTORY_STACKS, normalizeStackRules, STACK_FOLD_MIN, stackOf, type Folded, type HistoryStackMode } from "../../shared/history-stacks";
 import { loadSettings, saveSettings } from "../../shared/settings";
 import type { ActionDef, Provider, ResultItem, SearchResult } from "../../shared/types";
-import { openUrl } from "../open";
+import { openUrl, openUrls } from "../open";
 import { bookmarkPageAction, runBookmarkPageAction } from "./bookmarks";
 import { copyUrlAction, unknownAction, urlRow } from "./rows";
 
@@ -358,6 +358,14 @@ export const historyProvider: Provider = {
    */
   async open(item, mode, ctx) {
     await openUrl(item.id, mode, ctx);
+  },
+
+  /**
+   * Opens every picked page at once, in the order they were picked: in one
+   * new window, or in new tabs next to the current one.
+   */
+  async openMany(items, mode, ctx) {
+    await openUrls(items.map((i) => i.id), mode, ctx);
   },
 
   /**

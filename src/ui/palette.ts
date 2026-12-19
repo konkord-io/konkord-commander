@@ -822,7 +822,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     const results: [string, string][] = providerId === KEYS_PROVIDER_ID
       ? [["↑↓", "Scroll"], ["esc", keysReturn !== null ? "Back" : "Close"]]
       : picked.size > 0 && kind === "results"
-      ? [[`${MOD_LABEL}K`, `Actions for ${picked.size} ${picked.size === 1 ? "page" : "pages"}`], ["⇧↑↓", "Pick more"], ["esc", "Clear selection"]]
+      ? [["↵", `Open ${picked.size}`], [`${MOD_LABEL}K`, `Actions for ${picked.size} ${picked.size === 1 ? "page" : "pages"}`], ["⇧↑↓", "Pick more"], ["esc", "Clear selection"]]
       : hintsForRow === "action"
       ? [["↵", "Open"], ["esc", "Close"]]
       : hintsForRow === "stack"
@@ -1612,14 +1612,16 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
 
   /**
    * Hides the palette at once, waits for the host to open the result, then
-   * tears down, so the fallback window is not closed mid-request.
+   * tears down, so the fallback window is not closed mid-request. With
+   * pages picked, it sends them all, so they open together.
    */
   async function openItem(index: number, mode: OpenMode): Promise<void> {
     const item = items[index];
     if (!item || item.actionId || item.stack || closed || !live) return;
+    const target = picked.size > 0 && view.kind === "results" ? { ...item, bulk: [...picked.values()] } : item;
     root.hidden = true;
     try {
-      await host.open(item, mode);
+      await host.open(target, mode);
     } finally {
       close();
     }

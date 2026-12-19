@@ -110,6 +110,7 @@ export interface Provider {
   card?: InfoCard;
   search(query: string, limit: number, ctx: OpenContext): Promise<ResultItem[] | SearchResult>;
   open(item: ResultItem, mode: OpenMode, ctx: OpenContext): Promise<void>;
+  openMany?(items: ResultItem[], mode: OpenMode, ctx: OpenContext): Promise<void>;
   actions?(item: ResultItem, ctx: OpenContext): Promise<ActionDef[]>;
   runAction?(item: ResultItem, actionId: string, value: string | undefined, mode: OpenMode | undefined, ctx: OpenContext): Promise<string | void>;
   favorites?(favorites: Favorite[], limit: number, ctx: OpenContext): Promise<ResultItem[]>;
