@@ -48,4 +48,4 @@ See [RELEASE.md](RELEASE.md) for publishing to the Chrome Web Store.
 
 ## License
 
-[MIT](LICENSE) © 2026 Konkord Commander contributors.
+[MIT](LICENSE) © 2026 Jakob Vad Nielsen and contributors.

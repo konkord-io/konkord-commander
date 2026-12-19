@@ -63,7 +63,7 @@ const config: Config = {
           ],
         },
       ],
-      copyright: `© ${new Date().getFullYear()} Konkord Commander contributors`,
+      copyright: `© ${new Date().getFullYear()} Jakob Vad Nielsen and contributors`,
     },
     prism: { theme: prismThemes.vsDark, darkTheme: prismThemes.vsDark, additionalLanguages: ["json", "http", "bash"] },
   } satisfies Preset.ThemeConfig,

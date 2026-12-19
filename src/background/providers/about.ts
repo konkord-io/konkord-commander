@@ -8,7 +8,7 @@ export const ABOUT_PROVIDER_ID = BUILTIN_ID.about;
 const ABOUT_PREFIX: BuiltinType = "about";
 export const REPO_URL = "https://github.com/konkord-io/konkord-commander";
 export const LICENSE_URL = `${REPO_URL}/blob/main/LICENSE`;
-const COPYRIGHT = "Copyright © 2026 Konkord Commander contributors";
+const COPYRIGHT = "Copyright © 2026 Jakob Vad Nielsen and contributors";
 
 export const MANUAL_URL = "https://commander.konkord.io/docs";
 export const CHANGELOG_URL = "https://commander.konkord.io/changelog";
