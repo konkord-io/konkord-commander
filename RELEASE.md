@@ -13,7 +13,7 @@
 
 ## Automated uploads (once)
 
-Pushing a `v*` tag runs `.github/workflows/release.yml`: it tests and packages, waits for your approval, then uploads the zip and submits it for review; it goes live as soon as Google approves. GitHub signs in to Google without a stored key (Workload Identity Federation), and only from the `chrome-web-store` environment of this repository.
+Merging the release PR runs the `publish` job in `.github/workflows/release-please.yml`: after the tests and packaging it waits for your approval, then uploads the zip and submits it for review; it goes live as soon as Google approves it. GitHub signs in to Google without a stored key (Workload Identity Federation), and only from the `chrome-web-store` environment of this repository. The job runs in the workflow started by the push to `main`, so its ref is the `main` branch, not a tag.
 
 1. In the Google Cloud project, create the service account and let this repository's `chrome-web-store` environment act as it:
 
@@ -35,7 +35,7 @@ Pushing a `v*` tag runs `.github/workflows/release.yml`: it tests and packages, 
    ```
 
 2. Developer dashboard → **Account**: add `cws-publisher@<project id>.iam.gserviceaccount.com` as the publisher's service account (one per publisher).
-3. GitHub → repository **Settings → Environments → New environment** `chrome-web-store`: tick **Required reviewers** and add yourself; under **Deployment branches and tags** allow only tags matching `v*`.
+3. GitHub → repository **Settings → Environments → New environment** `chrome-web-store`: tick **Required reviewers** and add yourself; under **Deployment branches and tags** allow only the `main` branch (the job runs from the push to `main`, not from a tag).
 4. In that environment, add these **variables** (not secrets; none of them grants access on its own):
 
    | Variable | Value |
@@ -47,28 +47,49 @@ Pushing a `v*` tag runs `.github/workflows/release.yml`: it tests and packages, 
 
 The API cannot create the store item, so this only works once the first version is in the store (step 5 above).
 
-## Every release
+## Commits
 
-```sh
-git checkout main && git pull
-pnpm release 1.1.0      # raises the version in package.json and the manifest, drafts CHANGELOG.md
+Work goes straight to `main`. Write each commit as a short conventional subject plus a body for the details:
+
+```
+feat: add favorites to the empty palette
+
+Longer description of what changed and why.
 ```
 
-1. Edit the new section in `CHANGELOG.md` for users: keep what someone using the extension would notice, group it under **Added**, **Changed** and **Fixed**, and remove the draft line. The draft lists every commit subject since the last tag as a starting point.
-2. In a test Chrome profile, run `pnpm package`, **Load unpacked** `release/build` and try the palette, `/tabs`, `/history`, a GitHub command and the settings page.
-3. Commit, tag and push:
+Release Please reads the subjects:
 
-   ```sh
-   pnpm release --tag      # type check and tests, commit "Release 1.1.0", tag v1.1.0, push main and the tag
-   ```
+| Prefix | Changelog section | Version bump |
+| --- | --- | --- |
+| `feat:` | Features | minor (1.1.0 → 1.2.0) |
+| `fix:` | Bug Fixes | patch (1.1.0 → 1.1.1) |
+| `perf:` | Performance | patch |
+| `feat!:`, `fix!:` or a `BREAKING CHANGE:` footer | top of the section | major |
+| `docs:`, `chore:`, `ci:`, `test:`, `refactor:` | hidden | none on their own |
 
-4. The tag starts **Actions → Release**: it tests and packages, creates the GitHub Release with the zip and that version's changelog section as notes, and waits for you to approve `chrome-web-store` (**Review deployments**) before uploading to the store. The version goes live when Google approves it.
+Commits without a prefix are ignored. Keep subjects readable for users, because they become the changelog lines.
+
+## One-time repository setting
+
+Release Please opens the release PR with the workflow's token, so turn on **Settings → Actions → General → Workflow permissions → Allow GitHub Actions to create and approve pull requests**. Without it the workflow fails with "GitHub Actions is not permitted to create or approve pull requests".
+
+## First release (1.1.0)
+
+No commit since v1.0.0 is conventional, so `release-please-config.json` has `"release-as": "1.1.0"` and the changelog section for 1.1.0 is written by hand in the release PR. **After 1.1.0 ships, remove `"release-as"` from `release-please-config.json`**, or every later release will be forced to 1.1.0.
+
+## Every release
+
+1. Push conventional commits to `main`. After each push, Release Please opens or updates a PR named like "chore(main): release 1.2.0". It raises the version in `package.json`, `public/manifest.json` and `website/package.json`, and adds a section to `CHANGELOG.md`.
+2. Open the PR's **Files changed** and edit `CHANGELOG.md` on the PR branch to read well for users: reword lines, drop noise, add anything missing. Edit only the new section.
+3. In a test Chrome profile, check out the PR, run `pnpm package`, **Load unpacked** `release/build` and try the palette, `/tabs`, `/history`, a GitHub command and the settings page.
+4. Merge the PR. This is the release: Release Please tags `vX.Y.Z` and creates the GitHub Release with that changelog section as notes. The same workflow then type checks, tests, checks the manifest version matches the tag, runs `pnpm package` and attaches `konkord-commander-<version>.zip` to the release.
+5. The `publish` job waits for you to approve `chrome-web-store` (**Review deployments**) before uploading to the store. The version goes live when Google approves it.
+
+The zip is on the release's page under **Assets**, and in the workflow run's `extension` artifact. To upload by hand instead, reject the deployment and in the dashboard choose item → **Package** → **Upload new package** → **Submit for review**.
 
 The push to `main` also redeploys the website, so `commander.konkord.io/changelog` (the **Changelog** entry in the palette's gear menu) shows the new section. After Chrome updates the extension, the palette shows **Updated to 1.1.0 · What's new** once, linking there.
 
-Without the automation, upload `release/konkord-commander-<version>.zip` in the dashboard instead: item → **Package** → **Upload new package** → **Submit for review**.
-
-If a permission is added, update the Privacy tab and the table below first. If rejected, fix what the email names, raise the version, and release again with a new tag.
+If a permission is added, update the Privacy tab and the table below first. If the store rejects the upload, fix what the email names, push a `fix:` commit and release again with the next version.
 
 ## Privacy answers
 
