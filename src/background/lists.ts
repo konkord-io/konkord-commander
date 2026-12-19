@@ -187,7 +187,7 @@ export function listContents(kind: ListKind, rows: ResultItem[], query: string, 
   const marked = markFavorites(rows, keys);
   if (terms.length === 0) {
     const items = marked.slice(0, limit).map((r) => ({ ...r, group: title, listed: true }));
-    const message = items.length ? undefined : kind === "favorites" ? "No favorites yet" : "Nothing opened from here yet";
+    const message = items.length ? undefined : kind === "favorites" ? "No favorites yet" : "No recents yet";
     return { ...base, items, ...(marked.length > limit ? { more: true } : {}), ...(message ? { message } : {}), ...(kind === "favorites" ? { reorderable: true } : {}) };
   }
   const ranked = rankByFields(marked, terms, (r) => [
