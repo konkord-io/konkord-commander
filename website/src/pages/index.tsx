@@ -4,6 +4,7 @@ import useBaseUrl from "@docusaurus/useBaseUrl";
 import Layout from "@theme/Layout";
 import type { ReactNode } from "react";
 import styles from "./index.module.css";
+import { useInstallLabel } from "../lib/install-label";
 
 interface Feature {
   keys: string;
@@ -91,13 +92,14 @@ function useStoreUrl(): string {
 
 /**
  * The two calls to action used on the page: install from the Chrome Web
- * Store, or read the docs.
+ * Store, with the button naming the visitor's browser, or read the docs.
  */
 function Ctas(): ReactNode {
+  const label = useInstallLabel();
   return (
     <div className={styles.ctas}>
       <Link className={styles.ctaPrimary} href={useStoreUrl()}>
-        Add to Chrome
+        {label}
       </Link>
       <Link className={styles.ctaSecondary} to="/docs/">
         Read the docs
@@ -115,7 +117,7 @@ function Hero(): ReactNode {
     <header className={styles.hero}>
       <div className={styles.heroGlow} aria-hidden />
       <div className={styles.heroInner}>
-        <p className={styles.eyebrow}>Command palette for Chrome, Edge and other Chromium browsers</p>
+        <p className={styles.eyebrow}>Command palette for Chromium browsers</p>
         <h1 className={styles.heroTitle}>
           Power tools
           <br />
