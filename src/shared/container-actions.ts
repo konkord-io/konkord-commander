@@ -30,10 +30,12 @@ export const FOLDER_ACTION = {
 
 /**
  * Writes the question a destructive action asks inside the ⌘K menu before
- * it runs, such as "Delete folder? This can't be undone."
+ * it runs, such as "Delete folder? This can't be undone.". Pass final as
+ * false for an action Chrome can reverse, such as closing a tab group
+ * (⇧⌘T reopens it), so the question does not claim it is permanent.
  */
-export function dangerQuestion(label: string): string {
-  return `${label}? This can't be undone.`;
+export function dangerQuestion(label: string, final = true): string {
+  return final ? `${label}? This can't be undone.` : `${label}?`;
 }
 
 /**
@@ -97,7 +99,7 @@ export function groupActions(name: string, tabs: number): ActionDef[] {
     { id: GROUP_ACTION.newWindow, label: "Move group to a new window", kind: "open", icon: "window" },
     { id: GROUP_ACTION.rename, label: "Rename group…", kind: "prompt", initialValue: name, placeholder: "Group name", icon: "edit" },
     { id: GROUP_ACTION.ungroup, label: "Ungroup", kind: "run", busyLabel: "Ungrouping…", removesItem: true, icon: "ungroup" },
-    { id: GROUP_ACTION.close, label: close, kind: "run", busyLabel: "Closing…", danger: true, removesItem: true, icon: "close", ask: dangerQuestion(close) },
+    { id: GROUP_ACTION.close, label: close, kind: "run", busyLabel: "Closing…", danger: true, removesItem: true, icon: "close", ask: dangerQuestion(close, false) },
   ];
 }
 

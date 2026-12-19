@@ -43,7 +43,7 @@ describe("groupActions", () => {
     const actions = groupActions("Sprint", 2);
     expect(actions.map((a) => a.label)).toEqual(["Switch to the group", "Move group to a new window", "Rename group…", "Ungroup", "Close group (2 tabs)"]);
     expect(actions[2]).toMatchObject({ kind: "prompt", initialValue: "Sprint" });
-    expect(actions[4]).toMatchObject({ danger: true, ask: "Close group (2 tabs)? This can't be undone." });
+    expect(actions[4]).toMatchObject({ danger: true, ask: "Close group (2 tabs)?" });
     expect(actions.filter((a) => a.ask)).toHaveLength(1);
   });
 
