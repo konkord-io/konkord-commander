@@ -10,7 +10,7 @@ title: Using the palette
 
 Type to search your bookmarks. Every space-separated word must appear in the title, URL or folder path, as typed (case is ignored), so `vg.no` finds `www.vg.no` and nothing else. Type capitals to search by word starts: `BFE` finds **B**lender **F**usion **E**lite and `BuCa` finds ID. **Bu**zz **Ca**rgo. Title hits rank highest; a whole word ranks above the start of a word, which ranks above a hit inside a word.
 
-Folders whose name matches come first, under **Folders**, so typing `prod` puts your Prod folder one key away. `↵` enters a folder and you go on searching inside it. The matching bookmarks follow under **Bookmarks**.
+Folders whose name matches come first, under **Folders**, so typing `prod` puts your Prod folder one key away. `↵` enters a folder and you go on searching inside it. Typing `favorites` or `recents` (or the start of them, such as `fav`) puts the **Favorites** or **Recents** list there too. The matching bookmarks follow under **Bookmarks**; matching favorites come first. Pages you starred that are not bookmarked are searched as well.
 
 Bookmarklets (`javascript:` URLs) are left out, because Chrome extensions cannot run them.
 
@@ -18,7 +18,9 @@ Long lists never end without saying so: when there are more results than fit, mo
 
 ## Before you type
 
-The bookmark search shows an **Actions** group, then your **Favorites**, then your **Recents**: the 10 bookmarks you most recently opened through Konkord Commander, newest first. Only bookmarks you opened from here are listed, so **Recents** is left out until you have opened one.
+The bookmark search shows an **Actions** group, then your **Favorites** (every page you starred, in your order), then your **Recents**: the bookmarks you most recently opened through Konkord Commander, newest first. Only bookmarks you opened from here are listed, so **Recents** is left out until you have opened one. Favorites are not repeated in **Recents**.
+
+How many favorites and recents show is set in [Settings → Palette](settings.md#palette): Off, 3, 5 (the default), 10 or All. When there are more, the group ends with **All favorites** or **All recents**, which says how many more there are and opens the whole list. A list set to Off shows as a single **Favorites** or **Recents** row under **Lists** instead. These rows are entered like a [folder](#folders). `/tabs` and GitHub commands show their favorites and recents the same way.
 
 Below them come your bookmarks as Chrome's bookmarks bar shows them: its folders, then its bookmarks, then **Other bookmarks** (and **Mobile bookmarks**) when it holds anything.
 
@@ -30,6 +32,8 @@ Typing inside a folder searches that folder and everything below it, with folder
 
 `⌫` with nothing typed, or `←` with the cursor at the start, goes up one level, with the folder you left selected. `esc` clears what you typed; with nothing typed, it leaves the folders and goes straight back to the top.
 
+The **Favorites** and **Recents** lists (the **All favorites** and **All recents** rows, or the rows under **Lists**) are entered the same way: the list's name becomes the chip, the placeholder says **Search in Favorites**, typing searches only that list, and `⌫`, `←` and `esc` take you back. In **All favorites**, with nothing typed, `⌥↑` and `⌥↓` (`Alt+↑` and `Alt+↓`) move the selected favorite up or down in your order; the footer shows **⌥↑ ⌥↓ Move** there.
+
 `⌥→` (`Alt+→`) on a bookmark that lies in another folder, in **Recents**, in search results or inside a folder, goes to the folder it is in, with the bookmark selected. **Go to folder** in its `⌘K` menu does the same.
 
 ## Step back with esc
@@ -38,7 +42,7 @@ Typing inside a folder searches that folder and everything below it, with folder
 
 1. Pages you picked in `/history` are unpicked.
 2. What you typed is cleared. A command such as `/history` stays, and so does the folder you are in.
-3. You leave the folders you entered and go back to the top.
+3. You leave the folders and lists you entered and go back to the top.
 4. The palette closes.
 
 From the `⌘K` actions, a form or `/keys` opened from somewhere else, `esc` first goes back to where you came from. The footer always shows what `esc` will do next: **Clear**, **Up to …** or **Close**. `⌘⇧K` closes the palette at once, wherever you are.
@@ -54,7 +58,7 @@ From the `⌘K` actions, a form or `/keys` opened from somewhere else, `esc` fir
 
 ## Add and edit bookmarks
 
-**Add current site as bookmark** opens a form with the page's title as the name, its URL, and the folder you last saved to (the Bookmarks bar the first time). When the page is already bookmarked it reads **Edit bookmark for this page** instead. **Create new bookmark** opens the same form empty.
+**Add current site as bookmark** opens a form with the page's title as the name, its URL, and the folder you last saved to (the Bookmarks bar the first time). When the page is already bookmarked it reads **Edit bookmark for this page** instead. **Create new bookmark** opens the same form empty. On these rows the footer says **↵ Open form**.
 
 In the form, `tab` or `↵` moves between Name, URL and Folder. `↵` on Folder opens your folders as a list: type to filter, `↵` picks one and `esc` goes back to the form. `⌘↵` (`Ctrl+↵`) saves and `esc` goes back. `https://` is added to a URL without a scheme.
 

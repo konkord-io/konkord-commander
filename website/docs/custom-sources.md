@@ -48,7 +48,7 @@ Asked when the command is used, and kept for five minutes.
 | `search` | yes | Search address. May be relative to the discovery address, and must be on the same site. |
 | `name` | no | Shown in the search field ("Search Acme Ops"), and used as the command's name when it is left empty. |
 | `placeholder` | no | Text for the empty search field, instead of "Search <name>". |
-| `actions` | no | General actions, shown in an **Actions** group on top. Before typing all of them show; while typing, the ones whose label or description matches. |
+| `actions` | no | General actions, shown in an **Actions** group on top. Before typing all of them show; while typing, the ones whose label or description matches. ↵ runs one, and the footer names what it does: **Open**, **Copy** or **Run**. |
 
 ## Search: `GET <search>?q=<text>&limit=50`
 
@@ -82,7 +82,7 @@ Called for every change of what is typed, also with an empty `q` when nothing is
 | `items[].subtitle` | no | The line under the title. |
 | `items[].detail` | no | Short text on the right, such as a status. |
 | `items[].group` | no | Group header. Results show in the order sent, with a header wherever the group changes, so send each group's results together. |
-| `items[].url` | no | What ↵ opens. The site's icon is shown with the result, and the page can be starred as a favorite. Without it, ↵ uses the result's first `open` action. |
+| `items[].url` | no | What ↵ opens. The site's icon is shown with the result, and the page can be starred as a favorite. Without it, ↵ uses the result's first `open` action; a result with neither shows no open keys in the footer, only `⌘K` for its actions. |
 | `items[].actions` | no | What ⌘K offers for the result. |
 | `message` | no | Shown when there are no items. |
 

@@ -4,9 +4,9 @@ title: Settings
 
 # Settings
 
-Open the settings from the gear menu at the bottom right of the palette (or `⌘B`, `Ctrl+B`), then **Settings**, with `/settings` to jump straight to a page, or by right-clicking the toolbar icon and choosing **Options**. They sync with your Chrome profile and apply immediately, even to an open palette.
+Open the settings from the gear menu at the bottom right of the palette (or `⌘B`, `Ctrl+B`), then **Settings**, with [`/settings`](commands.md#settings) to jump straight to a page or a single setting, or by right-clicking the toolbar icon and choosing **Options**. They sync with your Chrome profile and apply immediately, even to an open palette.
 
-The sidebar on the left lists the pages: **General** holds Appearance, Commands, Keyboard and Export/Import, and **Sources** holds History. `↑` / `↓` move between them. Type in **Search settings** at the top of the sidebar to find a setting on any page: only the matching settings show, under the name of their page, and folded sections open when a match is inside. `esc` or choosing a page ends the search. The installed version is shown under the name at the top of the sidebar.
+The sidebar on the left lists the pages: **General** holds Appearance, Palette, Commands, Keyboard and Export/Import, and **Sources** holds History. `↑` / `↓` move between them. Type in **Search settings** at the top of the sidebar to find a setting on any page: only the matching settings show, under the name of their page, and folded sections open when a match is inside. `esc` or choosing a page ends the search. The installed version is shown under the name at the top of the sidebar.
 
 ## Appearance
 
@@ -34,6 +34,15 @@ The preview at the top shows the palette over a sample page with your choices. O
 - **Show info:** the info on the right, such as folder, window, time or Private.
 
 Hidden text is still searched. Press `⌘U` (`Ctrl+U`) in the palette to cycle between the four combinations.
+
+## Palette
+
+The **Palette** page sets what the palette shows before you type, in every search that has these groups: the bookmark search, bookmark folder commands, `/tabs` and GitHub commands.
+
+- **Favorites:** how many of your [favorites](favorites.md) show, in your order: Off, 3, 5 (the default), 10 or All. The rest are behind an **All favorites** row at the end of the group. With Off, the group is left out and a **Favorites** row under **Lists** opens them all.
+- **Recents:** how many of the bookmarks or repos you opened through Konkord Commander show, newest first: Off, 3, 5 (the default), 10 or All. The rest are behind **All recents**; with Off, a **Recents** row under **Lists** opens them all. `/tabs` has no Recents.
+
+The note under each says what the current choice does. **All favorites**, **All recents** and the rows under **Lists** are entered like a folder; in **All favorites**, `⌥↑` and `⌥↓` (`Alt+↑` and `Alt+↓`) change the order.
 
 ## History
 

@@ -10,7 +10,7 @@ A GitHub command searches the repositories of one or more orgs and users, such a
 
 `↵` opens the repo page. `⌘K` opens its issues, pull requests or Actions, or copies its SSH or HTTPS clone URL, repo URL or `owner/name`.
 
-Before you type, a command lists its orgs and users under **Orgs and users**, then the repos you recently opened through it under **Recently opened**. `↵` on an org or user opens its main page. `⌘K` opens its other pages:
+Before you type, a command lists your favorite repos under **Favorites**, the repos you recently opened through it under **Recents**, then its orgs and users under **Orgs and users**. How many favorites and recents show is set in [Settings → Palette](settings.md#palette), with **All favorites** and **All recents** for the rest. `↵` on an org or user opens its main page. `⌘K` opens its other pages:
 
 - **Orgs:** Repositories, Projects, Packages, Teams, People, Security, Insights, Settings.
 - **Users:** Repositories, Projects, Packages, Stars, plus your account Settings when the token is yours.

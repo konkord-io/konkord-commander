@@ -20,13 +20,13 @@ These are always there and are not listed in Settings.
 
 ### /history
 
-`⌘⇧Y` (`Ctrl+Shift+Y`) lists recently visited pages grouped by day (Today, Yesterday, …). Typing searches the last 30 days by title and URL, sorted as set on the [History](settings.md#history) settings page. More rows load as you scroll down: before you type, older days follow the last 30; while typing, matches from older history follow under **Older** once the recent ones run out. `↵` opens like a bookmark. `⌘K` copies the URL, bookmarks the page, creates a stack from it, hides pages like it, or removes it from history.
+`⌘⇧Y` (`Ctrl+Shift+Y`) lists recently visited pages grouped by day (Today, Yesterday, …). Typing searches the last 30 days by title and URL, sorted as set on the [History](settings.md#history) settings page. More rows load as you scroll down: before you type, older days follow the last 30; while typing, matches from older history follow under **Older** once the recent ones run out. `↵` opens like a bookmark. `⌘K` adds the page to [favorites](favorites.md), copies the URL, bookmarks the page, creates a stack from it, hides pages like it, or removes it from history.
 
-To act on several pages at once, pick them with `⇧↑` / `⇧↓`, `⌘`-click (toggles one) or `⇧`-click (picks a range); picking a stack picks all its pages. `⌘K` then removes them all from history after you confirm. `esc` or typing clears what you picked. A [stack](settings.md#history) folds similar pages into one row, such as all pull requests of a repo; `↵` on a stack opens it in place. To keep pages out of `/history` altogether, add exclude filters on the same settings page.
+To act on several pages at once, pick them with `⇧↑` / `⇧↓`, `⌘`-click (toggles one) or `⇧`-click (picks a range); picking a stack picks all its pages. `⌘K` then removes them all from history after you confirm, or adds them to favorites. `esc` or typing clears what you picked. A [stack](settings.md#history) folds similar pages into one row, such as all pull requests of a repo; `↵` on a stack opens it in place. To keep pages out of `/history` altogether, add exclude filters on the same settings page.
 
 ### /settings
 
-Lists the settings pages (Appearance, Commands, Keyboard, Export/Import, History); `↵` opens the settings on the chosen one. These rows have no `⌘K` actions. Type to narrow the list, such as `/settings hist`. **Settings** in the gear menu (`⇧⌘;`, `Ctrl+Shift+;`) opens them from anywhere in the palette.
+Lists the settings pages (Appearance, Palette, Commands, Keyboard, Export/Import, History); `↵` opens the settings on the chosen one. Type to find single settings by name, where they live or what they do: `/settings glow` lists **Glow** under **Settings**, with **Appearance › More appearance** under it, and pages whose name matches follow under **Pages**. `↵` on a setting opens its page, unfolds the section it is in, scrolls to it and marks it for a moment. These rows have no `⌘K` actions. **Settings** in the gear menu (`⇧⌘;`, `Ctrl+Shift+;`) opens them from anywhere in the palette.
 
 ### /keys
 
@@ -44,7 +44,7 @@ The `/tabs` and `/history` shortcuts open the palette with the command already f
 
 Set them up in **Settings → Commands**. The tab lists your commands, with anything that still needs doing in red, and the built-in ones with their shortcuts. **+ Add command** first asks what the command should search, then shows only what that source needs: which accounts, folders or address, then the keyword and name, with an example of what to type in the palette. The keyword and name are suggested from the first account, folder or service. The shortcut and the source's other choices are under **More options**.
 
-- **Bookmark folders**, such as `/w` for your Work folder. Subfolders are included. The command starts inside its folder: the Actions and the Recents from that folder, then what the folder holds. You enter subfolders and search them like [anywhere else](using-the-palette.md#folders), with their chips after the command (`/w` **Acme Platform** `›`), and `⌫` goes back up, but never above the command's folder. A command with several folders starts with a list of them.
+- **Bookmark folders**, such as `/w` for your Work folder. Subfolders are included. The command starts inside its folder: the Actions, the [favorites](favorites.md) and recents from that folder, then what the folder holds. You enter subfolders and search them like [anywhere else](using-the-palette.md#folders), with their chips after the command (`/w` **Acme Platform** `›`), and `⌫` goes back up, but never above the command's folder. A command with several folders starts with a list of them.
 - **[GitHub repos](github.md)**, such as `/gha` for `acme` and `acme-labs`, or `/ghl` for your own user. One command can cover several orgs and users, each with its own token.
 - **[Custom sources](custom-sources.md)**: your own service, through a small JSON protocol.
 
