@@ -63,7 +63,10 @@ const SEPARATE_AFTER: Entry[] = ["about", "keys"];
 export function createViewMenu(host: ViewMenuHost): ViewMenu {
   const button = el("button", "bp-gear");
   button.type = "button";
-  button.title = `Konkord Commander menu (${layoutKeyLabel(`${host.modLabel};`)})`;
+  button.title = "Konkord Commander menu";
+  button.addEventListener("mouseenter", () => {
+    button.title = `Konkord Commander menu (${layoutKeyLabel(`${host.modLabel};`)})`;
+  });
   button.setAttribute("aria-haspopup", "menu");
   button.setAttribute("aria-expanded", "false");
   button.append(host.icon("gear"));

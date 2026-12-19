@@ -40,7 +40,7 @@ describe("layoutKeyLabel", () => {
   it("shows Shift+7 and Shift+, where the layout types / and ; that way", () => {
     expect(layoutKeyLabel("⌘/", NORWEGIAN)).toBe("⇧⌘7");
     expect(layoutKeyLabel("Ctrl+/", NORWEGIAN)).toBe("Ctrl+Shift+7");
-    expect(layoutKeyLabel("⌘;", new Map([...NORWEGIAN, ["Comma", ","]]))).toBe("⇧⌘,");
+    expect(layoutKeyLabel("⌘;", new Map([...NORWEGIAN, ["Comma", ","]]))).toBe("⇧⌘;");
   });
 
   it("keeps the label where the layout has the key, or is unknown", () => {

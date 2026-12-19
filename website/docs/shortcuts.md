@@ -31,7 +31,7 @@ Change these at `chrome://extensions/shortcuts`. They take priority over a page'
 | `⌘K` | Actions for the selected result |
 | `⌘⇧S` | Add to or remove from favorites |
 | `⌘.` | Cycle what each row shows |
-| `⌘;` | Open the gear menu: send feedback, the manual, the changelog, about, row style, width, keyboard shortcuts and settings (on keyboards where `;` is `⇧,`, such as Norwegian, that is `⌘⇧,`) |
+| `⌘;` | Open the gear menu: send feedback, the manual, the changelog, about, row style, width, keyboard shortcuts and settings (on keyboards where `;` needs Shift, such as Norwegian, that is `⇧⌘;`; the palette shows the keys for your keyboard) |
 | `/` | List your commands; `tab` or `↵` picks one |
 | Your command shortcuts, such as `⌘1` | Jump to that command |
 | `esc` | Go back one step, or close |
