@@ -586,7 +586,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
       : null,
     settingsLabel: () => (settingsTab === "history" ? "History settings" : "Settings"),
   });
-  footer.append(menu.button);
+  footer.append(menu.hint, menu.button);
   if (live && host.whatsNew) {
     void host.whatsNew().then((version) => {
       if (!version || closed) return;
@@ -596,7 +596,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
       news.title = "Open the changelog";
       news.addEventListener("mousedown", (e) => e.preventDefault());
       news.addEventListener("click", () => void openLink("changelog"));
-      footer.insertBefore(news, menu.button);
+      footer.insertBefore(news, menu.hint);
     });
   }
 

@@ -21,6 +21,7 @@ export interface ViewMenuHost {
 
 export interface ViewMenu {
   button: HTMLButtonElement;
+  hint: HTMLElement;
   element: HTMLElement;
   isOpen(): boolean;
   toggle(): void;
@@ -52,8 +53,8 @@ const SEPARATE_AFTER: Entry[] = ["about", "keys"];
 
 /**
  * Builds the palette's gear menu, in the manner of Raycast's: a round gear
- * button for the footer and the popup it opens above the footer's right
- * end. The popup names the extension and its version, then lists Send
+ * button for the footer with its shortcut as a key cap beside it, and the
+ * popup it opens above the footer's right end. The popup names the extension and its version, then lists Send
  * feedback, Manual, Changelog and About; Switch row style, a Small /
  * Normal / Wide width switch and Keyboard shortcuts; and Settings. While
  * open, handleKey takes ↑↓ to move, ←→ to change the width, ↵ to choose
@@ -67,6 +68,9 @@ export function createViewMenu(host: ViewMenuHost): ViewMenu {
   button.setAttribute("aria-haspopup", "menu");
   button.setAttribute("aria-expanded", "false");
   button.append(host.icon("gear"));
+  const hint = el("kbd", "bp-kbd bp-gear-key", `${host.shiftModLabel};`);
+  hint.addEventListener("mousedown", (e) => e.preventDefault());
+  hint.addEventListener("click", () => setOpen(!open));
   const element = el("div", "bp-menu");
   element.setAttribute("role", "menu");
   element.hidden = true;
@@ -208,6 +212,7 @@ export function createViewMenu(host: ViewMenuHost): ViewMenu {
 
   return {
     button,
+    hint,
     element,
     isOpen: () => open,
     toggle: () => setOpen(!open),
