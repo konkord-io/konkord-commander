@@ -41,6 +41,6 @@ In a bookmark-folder command such as `/w` the actions are there too, and new boo
 
 ## Change what each row shows
 
-The gear at the bottom right of the palette (or `⌘;`, `Ctrl+;`) opens a menu with the version, **Send feedback**, **Manual**, **Changelog** and **About Konkord Commander**, then **Switch row style**, **Width** (Small, Normal or Wide, changed with `←` `→` or a click, and saved like the setting) and **Keyboard shortcuts**, and last **Settings**. `↑` `↓` move in it and `esc` closes it.
+The gear at the bottom right of the palette (or `⌘;`, `Ctrl+;`; `⇧⌘;`, `Ctrl+Shift+;` on Nordic and German keyboards) opens a menu with the version, **Send feedback**, **Manual**, **Changelog** and **About Konkord Commander**, then **Switch row style**, **Width** (Small, Normal or Wide, changed with `←` `→` or a click, and saved like the setting) and **Keyboard shortcuts**, and last **Settings**. `↑` `↓` move in it and `esc` closes it.
 
 Press `⌘.` (`Ctrl+.`), or **Switch row style** in the gear menu, to cycle the row layout: title only → title and description → title, description and info → title and info. Each press saves the [Show details and Show info](settings.md#results) settings. Hidden text is still searched.
