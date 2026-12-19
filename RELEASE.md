@@ -4,7 +4,9 @@
 
 1. In the [developer dashboard](https://chrome.google.com/webstore/devconsole), sign in with the account that should own the listing (one publisher per account, ever; use a team account). Pay the fee and turn on 2-step verification.
 2. Invite other releasers with **Invite member** (role **Item manager**).
-3. **Store listing** tab: description, category Productivity, the five 1280×800 screenshots in `branding/store/` (retake them with `pnpm --filter konkord-commander-website store-screenshots`) and the small promo tile `branding/store/promo-tile-440x280.jpg`. Logo: `branding/logo.png`.
+3. **Store listing** tab: the description from `branding/store/description.txt`, category Productivity, the five 1280×800 screenshots in `branding/store/`, the small promo tile `branding/store/promo-tile-440x280.jpg` and the marquee tile `branding/store/marquee-1400x560.jpg` (shown if the item is featured). Retake the screenshots and both tiles with `pnpm --filter konkord-commander-website store-screenshots`. Logo: `branding/logo.png`.
+
+   The logo's source is `branding/logo.svg`. After changing it, render it to `branding/logo.png` at 1254×1254 with a transparent background (for example from Chromium, which draws its glow correctly), then run `pnpm icons` to write the extension icons, the `/about` logo and the website's favicon and logo, and retake the store images.
 4. **Privacy** tab: paste the answers below, and add the website's Privacy page (`/docs/privacy`) as the privacy policy URL.
 5. Submit the first version as **Unlisted**, install it from the store, check it, then make it **Public**.
 6. Copy the listing's address (it ends in the extension ID) into `STORE_URL` in `website/docusaurus.config.ts` and into the store link in `website/docs/index.md`, so **Add to Chrome** and the Install section point to it.
