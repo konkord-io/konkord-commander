@@ -36,7 +36,7 @@ Lists every keyboard shortcut, grouped by where it works: stacks and tab groups,
 
 ### /about
 
-Shows the logo, version and license, with rows that open the manual, the changelog, a new feedback issue on GitHub, the GitHub repository and the MIT License.
+Shows the logo, version and license, with rows that open the manual, the changelog, GitHub Discussions for feedback, the GitHub repository and the MIT License.
 
 The `/tabs` and `/history` shortcuts open the palette with the command already filled in. Pressing the other one while the palette is open switches to it, and pressing the same one again closes it. Change them at `chrome://extensions/shortcuts`.
 

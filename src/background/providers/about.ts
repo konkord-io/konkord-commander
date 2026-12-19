@@ -12,12 +12,12 @@ const COPYRIGHT = "Copyright © 2026 Konkord Commander contributors";
 
 export const MANUAL_URL = "https://commander.konkord.io/docs";
 export const CHANGELOG_URL = `${REPO_URL}/releases`;
-export const FEEDBACK_URL = `${REPO_URL}/issues/new`;
+export const FEEDBACK_URL = `${REPO_URL}/discussions`;
 
 const LINKS: { id: string; title: string; subtitle: string; url: string }[] = [
   { id: "manual", title: "Manual", subtitle: MANUAL_URL, url: MANUAL_URL },
   { id: "changelog", title: "Changelog", subtitle: "What is new in each version", url: CHANGELOG_URL },
-  { id: "feedback", title: "Send feedback", subtitle: "Report a problem or suggest an idea on GitHub", url: FEEDBACK_URL },
+  { id: "feedback", title: "Send feedback", subtitle: "Ask, suggest or report in GitHub Discussions", url: FEEDBACK_URL },
   { id: "repo", title: "GitHub repository", subtitle: REPO_URL, url: REPO_URL },
   { id: "license", title: "MIT License", subtitle: "Free to use, change and share", url: LICENSE_URL },
 ];
