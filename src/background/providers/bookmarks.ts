@@ -1,10 +1,11 @@
 import { rankByFields, splitTerms, TITLE_WEIGHT, URL_WEIGHT } from "../../shared/fuzzy";
-import type { ActionDef, OpenContext, Provider, ResultItem, SearchResult } from "../../shared/types";
+import type { ActionDef, OpenContext, OpenMode, Provider, ResultItem, SearchResult } from "../../shared/types";
 import { faviconUrl } from "../../shared/favicon";
 import { canBeFavorite, loadFavorites, urlFavoriteKey, urlOfFavoriteKey, type Favorite } from "../../shared/favorites";
-import { editBookmarkForm, folderChoices, newBookmarkForm, parseFormValue, rememberFolder } from "../bookmark-form";
+import { editBookmarkForm, folderChoices, newBookmarkForm, parseFormValue, refuseNeverOpenedUrl, rememberFolder } from "../bookmark-form";
 import { openedFromIncognito } from "../incognito";
-import { getTab, openUrl, openUrls } from "../open";
+import { getTab, openBookmarkUrl, openBookmarkUrls, openHistoryUrl, openUrl } from "../open";
+import { isWebUrl } from "../../shared/link-rules";
 import { FOLDER_ACTION, dangerQuestion, folderActions } from "../../shared/container-actions";
 import { pickedBookmarkActions, runPickedBookmarkAction } from "./bookmark-picks";
 import { loadRecent, recordOpen, type RecentOpen } from "./recent";
@@ -269,6 +270,20 @@ function favoritePageUrl(item: ResultItem): string | undefined {
 }
 
 /**
+ * Opens a starred page that has no row of its own, checking its URL again
+ * since favorites can come from an imported settings file: a bookmarked
+ * URL opens as a bookmark, a web page (http or https) opens like any web
+ * link, and any other page, such as a chrome:// page starred from
+ * history, opens only while Chrome's history still holds it.
+ */
+async function openFavoritePage(url: string, mode: OpenMode, ctx: OpenContext): Promise<void> {
+  const bookmarked = (await getEntries()).find((e) => e.url === url);
+  if (bookmarked) await openBookmarkUrl(bookmarked.url, mode, ctx);
+  else if (isWebUrl(url)) await openUrl(url, mode, ctx);
+  else await openHistoryUrl(url, mode, ctx);
+}
+
+/**
  * Tells whether a page can sensibly be bookmarked from the palette: it has
  * a URL and is not the New Tab page, a blank page or an extension page.
  */
@@ -332,6 +347,7 @@ async function folderName(folderId: string): Promise<string> {
 async function addBookmarkFromForm(value: string | undefined): Promise<string> {
   const form = parseFormValue(value);
   const url = normalizeUrl(form.url);
+  refuseNeverOpenedUrl(form.url, url);
   await chrome.bookmarks.create({ parentId: form.folderId, title: form.name || toDisplayUrl(url), url });
   await rememberFolder(form.folderId);
   invalidate();
@@ -346,6 +362,7 @@ async function addBookmarkFromForm(value: string | undefined): Promise<string> {
 async function saveBookmarkFromForm(id: string, value: string | undefined): Promise<string> {
   const form = parseFormValue(value);
   const url = normalizeUrl(form.url);
+  refuseNeverOpenedUrl(form.url, url);
   await chrome.bookmarks.update(id, { title: form.name || toDisplayUrl(url), url });
   const [node] = await chrome.bookmarks.get(id);
   const moved = node.parentId !== form.folderId;
@@ -413,7 +430,7 @@ async function folderMenu(folder: FolderNode): Promise<ActionDef[]> {
 async function runFolderAction(folder: FolderNode, actionId: string, value: string | undefined, ctx: OpenContext): Promise<string | void> {
   if (actionId === FOLDER_ACTION.openAll || actionId === FOLDER_ACTION.openAllWindow) {
     const urls = (await getEntries()).filter((e) => e.folderIds.includes(folder.id)).map((e) => e.url);
-    return openUrls(urls, actionId === FOLDER_ACTION.openAll ? "newTab" : "newWindow", ctx);
+    return openBookmarkUrls(urls, actionId === FOLDER_ACTION.openAll ? "newTab" : "newWindow", ctx);
   }
   if (actionId === FOLDER_ACTION.rename) {
     const title = (value ?? "").trim();
@@ -588,20 +605,21 @@ export function createBookmarksProvider(options: BookmarksProviderOptions): Prov
     /**
      * Opens a bookmark by looking its URL up by id in the cache instead of
      * trusting a URL sent from the page, records it as recently opened, then
-     * hands off to the shared opener. A starred page that is not bookmarked
-     * opens only when it still is a favorite.
+     * hands off to the bookmark opener. A starred page that is not
+     * bookmarked opens only when it still is a favorite, and then by the
+     * rules of openFavoritePage.
      */
     async open(item, mode, ctx) {
       const page = favoritePageUrl(item);
       if (page !== undefined) {
         const starred = (await loadFavorites()).some((f) => f.key === urlFavoriteKey(page));
-        if (starred && canBeFavorite(page)) await openUrl(page, mode, ctx);
+        if (starred && canBeFavorite(page)) await openFavoritePage(page, mode, ctx);
         return;
       }
       const entry = (await getEntries()).find((e) => e.id === item.id);
       if (!entry) return;
       if (!(await openedFromIncognito(ctx))) await recordOpen(entry.id);
-      await openUrl(entry.url, mode, ctx);
+      await openBookmarkUrl(entry.url, mode, ctx);
     },
 
     /**

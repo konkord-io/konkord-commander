@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { barFolderId, folderChoices, parseFormValue } from "./bookmark-form";
+import { barFolderId, folderChoices, parseFormValue, refuseNeverOpenedUrl } from "./bookmark-form";
 import { isBookmarkable } from "./providers/bookmarks";
 
 /**
@@ -65,5 +65,19 @@ describe("isBookmarkable", () => {
     expect(isBookmarkable("about:blank")).toBe(false);
     expect(isBookmarkable("chrome-extension://abc/options.html")).toBe(false);
     expect(isBookmarkable(undefined)).toBe(false);
+  });
+});
+
+describe("refuseNeverOpenedUrl", () => {
+  it("refuses javascript: and data: links in any spelling", () => {
+    for (const url of ["javascript:alert(1)", " JavaScript:alert(1)", "java\tscript:alert(1)", "data:text/html,<b>x</b>", "DATA:text/plain,x"]) {
+      expect(() => refuseNeverOpenedUrl(url, url), url).toThrow(/javascript: or data:/);
+    }
+  });
+
+  it("keeps web, chrome:// and file:// bookmarks and bare addresses", () => {
+    for (const url of ["https://acme.test/", "acme.test", "chrome://flags", "file:///Users/octocat/notes.html"]) {
+      expect(() => refuseNeverOpenedUrl(url, url), url).not.toThrow();
+    }
   });
 });

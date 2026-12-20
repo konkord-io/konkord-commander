@@ -1,6 +1,6 @@
 import { quantity } from "./text";
 import { normalizeCommands, type CommandConfig } from "./commands";
-import { normalizeFavorites, type Favorite } from "./favorites";
+import { canImportFavorite, normalizeFavorites, type Favorite } from "./favorites";
 import { normalizeSettings, type Settings } from "./settings";
 
 export const BACKUP_FORMAT = "konkord-commander-settings";
@@ -40,9 +40,10 @@ export function backupFileName(now: Date = new Date()): string {
 /**
  * Reads a settings file, checking that it is one, and cleans every part the
  * same way stored values are cleaned, so a hand-edited file cannot store
- * anything malformed. Tokens in files from older versions are ignored, so
- * tokens never come from a file. Throws a message to show when it cannot be
- * used.
+ * anything malformed. Page favorites with javascript: or data: URLs are
+ * dropped (see canImportFavorite). Tokens in files from older versions are
+ * ignored, so tokens never come from a file. Throws a message to show when
+ * it cannot be used.
  */
 export function parseBackup(text: string): Backup {
   let raw: unknown;
@@ -59,7 +60,7 @@ export function parseBackup(text: string): Backup {
   return {
     settings: normalizeSettings(file.settings),
     commands: normalizeCommands(file.commands),
-    favorites: normalizeFavorites(file.favorites),
+    favorites: normalizeFavorites(file.favorites).filter(canImportFavorite),
   };
 }
 

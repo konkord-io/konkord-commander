@@ -1,3 +1,5 @@
+import { isNeverOpened } from "./link-rules";
+
 const KEY_PREFIX = "fav:";
 
 export interface Favorite {
@@ -118,12 +120,13 @@ export function swapFavorites(favorites: Favorite[], key: string, otherKey: stri
 /**
  * Keeps the extra text a favorite is saved with so it can show without its
  * source, such as a custom source's result: a subtitle and a URL, when they
- * are text, and the URL only when it is short enough to sync.
+ * are text, and the URL only when it is short enough to sync and is no
+ * javascript: or data: URL.
  */
 export function savedInfo(info: { subtitle?: unknown; url?: unknown } | undefined): FavoriteInfo {
   const out: FavoriteInfo = {};
   if (typeof info?.subtitle === "string" && info.subtitle) out.subtitle = info.subtitle.slice(0, 300);
-  if (typeof info?.url === "string" && info.url && info.url.length <= MAX_SAVED_URL) out.url = info.url;
+  if (typeof info?.url === "string" && info.url && info.url.length <= MAX_SAVED_URL && !isNeverOpened(info.url)) out.url = info.url;
   return out;
 }
 
@@ -204,8 +207,23 @@ export async function replaceFavorites(favorites: Favorite[]): Promise<void> {
 
 /**
  * Tells whether a page can be a favorite: not a blank, New Tab, extension
- * or script page, which would only clutter the Favorites group.
+ * or script page, which would only clutter the Favorites group, and never
+ * a javascript: or data: URL, in any spelling (see isNeverOpened). Which
+ * favorites may then open is decided when one is opened, by where its URL
+ * is found: bookmarks, history or the web.
  */
 export function canBeFavorite(url: string): boolean {
+  if (isNeverOpened(url)) return false;
   return /^[a-z][a-z0-9+.-]*:/i.test(url) && !/^(about:|chrome:\/\/newtab|chrome-search:|chrome-extension:|javascript:|data:)/i.test(url);
+}
+
+/**
+ * Tells whether a favorite from a settings file may be imported: a page
+ * favorite only when its URL can be a favorite (see canBeFavorite), so a
+ * file cannot plant javascript: or data: favorites. Other kinds of
+ * favorites, such as repos and custom source results, are kept.
+ */
+export function canImportFavorite(favorite: Favorite): boolean {
+  const url = urlOfFavoriteKey(favorite.key);
+  return url === undefined || canBeFavorite(url);
 }
