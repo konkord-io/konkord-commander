@@ -2,7 +2,7 @@
 title: Custom sources
 ---
 
-# Custom sources
+# Custom sources <span className="kc-badge">Experimental</span>
 
 A custom source lets a `/` command search your own service. You give the command an address and, if needed, a token. Konkord Commander asks the address what the source can do, sends what you type to its search address, and shows the results and their actions.
 
