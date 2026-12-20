@@ -219,8 +219,7 @@
   font-size: 0.75rem;
 }
 
-.kd-footer kbd,
-.kd-caption kbd {
+.kd-footer kbd {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -252,23 +251,16 @@
 }
 
 .kd-caption {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  color: var(--kc-text);
-  font-size: 0.95rem;
-}
-
-.kd-caption kbd {
-  height: 1.9em;
-  font-size: 0.8rem;
-  border-bottom-width: 3px;
-}
-
-.kd-caption span {
-  margin-left: 6px;
   color: var(--kc-text-2);
+  font-size: 0.95rem;
+  transition: opacity 0.35s ease;
 }
+
+.kd-caption.kd-hidden {
+  opacity: 0;
+}
+
+
 
 .kd-progress {
   display: flex;

@@ -37,7 +37,6 @@ interface DemoState {
 }
 
 interface Scene {
-  keys: string[];
   text: string;
   run: (player: DemoPlayer) => Promise<void>;
 }
@@ -86,6 +85,7 @@ const FOOTERS = {
 
 const ARCHIVED_PENALTY = 12;
 const PACE = 1.5;
+const CAPTION_FADE_MS = 350;
 const KEY_MS = 120;
 const KEY_JITTER_MS = 80;
 
@@ -349,29 +349,28 @@ export function initialView(): { list: string; chip: string; footer: string; cap
 }
 
 /**
- * The caption under the palette: the keys pressed and what they show.
+ * The caption under the palette: what the scene shows.
  */
 function captionHtml(scene: Scene): string {
-  const keys = scene.keys.map((k) => `<kbd>${esc(k)}</kbd>`).join("");
-  return `${keys}<span>${esc(scene.text)}</span>`;
+  return `<span>${esc(scene.text)}</span>`;
 }
 
 const SCENES: Scene[] = [
-  { keys: ["⌘", "⇧", "K"], text: "Opens on any page, favorites first", run: async (p) => { p.set({ query: "", stackOpen: false, inOrg: false }); await p.wait(2400); } },
-  { keys: ["pasta rec"], text: "A few letters of a title, address or folder", run: async (p) => { await p.type("pasta rec"); await p.wait(2000); } },
-  { keys: ["BFE"], text: "Capitals are word starts", run: async (p) => { await p.erase(); await p.type("BFE"); await p.wait(1700); } },
-  { keys: ["⌘K"], text: "Actions on anything you find", run: async (p) => { await p.wait(250); p.show(actions(), "Actions", footer("actions")); await p.wait(2300); } },
-  { keys: ["/tabs"], text: "Every tab in every window", run: async (p) => { await p.erase(); await p.type("/tabs "); await p.wait(2300); } },
-  { keys: ["/history"], text: "Runs and pages fold into stacks", run: async (p) => { await p.erase(); await p.type("/history "); await p.wait(1500); await p.type("pipe"); await p.wait(1300); p.set({ stackOpen: true }); await p.wait(2300); p.set({ stackOpen: false }, false); } },
-  { keys: ["/gh"], text: "Every repo in your GitHub orgs", run: async (p) => { await p.erase(); await p.type("/gh "); await p.wait(1300); await p.type("web"); await p.wait(2400); } },
-  { keys: ["→"], text: "Step into an org and search only there", run: async (p) => { await p.erase("/gh "); p.set({ inOrg: true }); await p.wait(2600); p.set({ inOrg: false }, false); } },
+  { text: "Opens on any page, favorites first", run: async (p) => { p.set({ query: "", stackOpen: false, inOrg: false }); await p.wait(2400); } },
+  { text: "A few letters of a title, address or folder", run: async (p) => { await p.type("pasta rec"); await p.wait(2000); } },
+  { text: "Capitals are word starts", run: async (p) => { await p.erase(); await p.type("BFE"); await p.wait(1700); } },
+  { text: "Actions on anything you find", run: async (p) => { await p.wait(250); p.show(actions(), "Actions", footer("actions")); await p.wait(2300); } },
+  { text: "Every tab in every window", run: async (p) => { await p.erase(); await p.type("/tabs "); await p.wait(2300); } },
+  { text: "Runs and pages fold into stacks", run: async (p) => { await p.erase(); await p.type("/history "); await p.wait(1500); await p.type("pipe"); await p.wait(1300); p.set({ stackOpen: true }); await p.wait(2300); p.set({ stackOpen: false }, false); } },
+  { text: "Every repo in your GitHub orgs", run: async (p) => { await p.erase(); await p.type("/gh "); await p.wait(1300); await p.type("web"); await p.wait(2400); } },
+  { text: "Step into an org and search only there", run: async (p) => { await p.erase("/gh "); p.set({ inOrg: true }); await p.wait(2600); p.set({ inOrg: false }, false); } },
 ];
 
 const STOPPED = Symbol("stopped");
 
 /**
  * Plays the scripted demo in the palette mock-up: types queries, shows what
- * the extension would list, and names the keys in a caption. play() starts
+ * the extension would list, and says what each scene shows in a caption. play() starts
  * or resumes from the first scene, stop() halts it at once.
  */
 export class DemoPlayer {
@@ -407,7 +406,7 @@ export class DemoPlayer {
       for (;;) {
         for (let i = 0; i < SCENES.length; i++) {
           if (run !== this.run) return;
-          this.el.caption.innerHTML = captionHtml(SCENES[i]);
+          await this.caption(captionHtml(SCENES[i]));
           this.el.progress.innerHTML = SCENES.map((_, k) => `<i class="${k < i ? "kd-done" : k === i ? "kd-now" : ""}"></i>`).join("");
           await SCENES[i].run(this);
         }
@@ -425,6 +424,19 @@ export class DemoPlayer {
   wait(ms: number): Promise<void> {
     const run = this.run;
     return new Promise((resolve, reject) => setTimeout(() => (run === this.run ? resolve() : reject(STOPPED)), ms * PACE));
+  }
+
+  /**
+   * Fades the caption out, swaps its text and fades it back in. The first
+   * scene of the first loop keeps the caption rendered on the server.
+   */
+  private async caption(html: string): Promise<void> {
+    const el = this.el.caption;
+    if (el.innerHTML === html) return;
+    el.classList.add("kd-hidden");
+    await this.wait(CAPTION_FADE_MS / PACE);
+    el.innerHTML = html;
+    el.classList.remove("kd-hidden");
   }
 
   /**
