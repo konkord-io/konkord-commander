@@ -47,7 +47,8 @@ function hostilePage(): string {
  * Starts a local HTTP server with the hostile page at /hostile (and
  * /hostile-strict with a strict CSP), a plain page with its own icon at
  * /visited, that icon at /icon.png, and a plain red page that declares
- * color-scheme dark at /red-dark-scheme. Returns its base URL and a function
+ * color-scheme dark at /red-dark-scheme, and the same red page without one at
+ * /red-plain. Returns its base URL and a function
  * that stops it.
  */
 export async function startHostileSite(): Promise<{ base: string; close: () => Promise<void> }> {
@@ -56,6 +57,11 @@ export async function startHostileSite(): Promise<{ base: string; close: () => P
     if (url.startsWith("/icon.png")) {
       res.writeHead(200, { "content-type": "image/png" });
       res.end(ICON);
+      return;
+    }
+    if (url.startsWith("/red-plain")) {
+      res.writeHead(200, { "content-type": "text/html" });
+      res.end(`<!doctype html><title>Red</title><body style="margin:0;height:100vh;background:#ff0000">`);
       return;
     }
     if (url.startsWith("/red-dark-scheme")) {
