@@ -7,3 +7,5 @@ release/
 website/build/
 website/.docusaurus/
 website/src/pages/changelog.md
+website/.live-version.json
+website/static/version.json

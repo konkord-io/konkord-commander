@@ -11,3 +11,20 @@ export function formatChangelog(text) {
     .replace(/^(## \[?(\d+\.\d+\.\d+)\]?.*)$/gm, "$1 {#v$2}")
     .replace(/^<!-- draft:.*-->\n\n?/gm, "");
 }
+
+/**
+ * Drops the version sections of CHANGELOG.md text that are newer than
+ * live, the version the Chrome Web Store serves, so a release still in
+ * Google's review stays off the site. compare orders two versions (see
+ * compareVersions in live-version.mjs). Text above the first version and
+ * headings without a version number are kept.
+ */
+export function dropUnreleased(text, live, compare) {
+  const parts = text.split(/^(?=## )/m);
+  return parts
+    .filter((part) => {
+      const version = /^## \[?(\d+\.\d+\.\d+)/.exec(part)?.[1];
+      return !version || compare(version, live) <= 0;
+    })
+    .join("");
+}

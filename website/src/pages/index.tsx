@@ -41,8 +41,9 @@ function Ctas({ onDemo, className }: { onDemo?: () => void; className?: string }
 
 /**
  * The small pill above the headline that names the latest release and links
- * to its section in the changelog. The version comes from the website's
- * package.json, which every release raises.
+ * to its section in the changelog. The version is the one the Chrome Web
+ * Store serves (see scripts/live-version.mjs), so a release still in
+ * Google's review does not show yet.
  */
 function ReleasePill(): ReactNode {
   const version = String(useDocusaurusContext().siteConfig.customFields?.version ?? "");
