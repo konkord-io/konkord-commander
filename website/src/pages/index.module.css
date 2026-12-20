@@ -529,7 +529,7 @@
 
 /*
  * Scroll effects (Rise + depth): cards, text and the privacy band rise
- * into place, showcase screenshots rise in and then drift slower than the
+ * into place and are settled once fully on screen, showcase screenshots rise in and then drift slower than the
  * page. Uses scroll-driven animations, so browsers without them and
  * visitors who ask for reduced motion see the page still. The individual
  * translate and scale properties are animated, so the cards' hover lift
@@ -579,8 +579,6 @@
 
 @media (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) {
-
-
     .showcaseShot {
       animation: riseDrift linear both;
       animation-timeline: view();
@@ -591,22 +589,22 @@
     .sectionText {
       animation: riseText linear both;
       animation-timeline: view();
-      animation-range: entry 10% cover 35%;
+      animation-range: entry 10% entry 100%;
     }
 
     .card,
     .band {
       animation: rise linear both;
       animation-timeline: view();
-      animation-range: entry 0% cover 30%;
+      animation-range: entry 0% entry 100%;
     }
 
-    .card:nth-child(3n + 2) {
-      animation-range: entry 8% cover 36%;
+    .grid .card:nth-child(3n + 2) {
+      animation-range: entry 10% entry 100%;
     }
 
-    .card:nth-child(3n) {
-      animation-range: entry 16% cover 42%;
+    .grid .card:nth-child(3n) {
+      animation-range: entry 20% entry 100%;
     }
   }
 }
