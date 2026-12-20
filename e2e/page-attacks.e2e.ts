@@ -212,3 +212,23 @@ describe("opening from /history", () => {
     expect(error).toMatch(/not in your history/);
   });
 });
+
+describe("swapping the palette frame", () => {
+  it("can't reach the palette frame to replace it with a look-alike", async () => {
+    await openPalette(ext, page);
+    const fake = `${site.base}/visited?fake-palette`;
+    const reach = await page.evaluate((fake) => {
+      const frames = window.frames.length;
+      for (let i = 0; i < window.frames.length; i++) {
+        try {
+          window.frames[i].location.href = fake;
+        } catch {}
+      }
+      return frames;
+    }, fake);
+    await page.waitForTimeout(1000);
+    expect(reach).toBe(0);
+    expect(page.frames().filter((f) => f.url().includes("fake-palette"))).toEqual([]);
+    expect(page.frames().some((f) => f.url().startsWith(`chrome-extension://${ext.id}/palette.html`))).toBe(true);
+  });
+});
