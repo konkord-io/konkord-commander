@@ -219,12 +219,6 @@
   font-size: 1.1rem;
 }
 
-.grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-  gap: 16px;
-  margin-top: 48px;
-}
 
 .card {
   padding: 28px;
@@ -282,12 +276,8 @@
 }
 
 .band {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 40px;
   max-width: 1100px;
-  margin: 120px auto 120px;
+  margin: 72px auto 0;
   padding: 48px 56px;
   border-radius: 24px;
   background:
@@ -325,11 +315,17 @@
   font-weight: 600;
 }
 
-.bandCtas {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+.closing {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 120px 24px;
   text-align: center;
+}
+
+.closing h2 {
+  margin: 0 0 8px;
+  font-size: clamp(1.6rem, 3vw, 2.2rem);
+  letter-spacing: -0.025em;
 }
 
 @media (max-width: 900px) {
@@ -358,7 +354,6 @@
     padding-top: 80px;
   }
 
-  .grid,
   .configLayout {
     margin-top: 32px;
   }
@@ -393,16 +388,12 @@
   }
 
   .band {
-    grid-template-columns: 1fr;
-    gap: 28px;
-    margin: 80px 24px;
+    margin: 48px 24px 0;
     padding: 32px;
   }
 
-  .bandCtas {
-    flex-direction: row;
-    flex-wrap: wrap;
-    justify-content: center;
+  .closing {
+    padding: 88px 24px;
   }
 }
 
@@ -425,7 +416,7 @@
   }
 
   .band {
-    margin: 72px 16px;
+    margin: 40px 16px 0;
     padding: 28px 24px;
   }
 
@@ -599,12 +590,5 @@
       animation-range: entry 0% entry 100%;
     }
 
-    .grid .card:nth-child(3n + 2) {
-      animation-range: entry 10% entry 100%;
-    }
-
-    .grid .card:nth-child(3n) {
-      animation-range: entry 20% entry 100%;
-    }
   }
 }
