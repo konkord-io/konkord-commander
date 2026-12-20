@@ -1,3 +1,4 @@
+import rehypeKeys from "./src/rehype-keys";
 import type * as Preset from "@docusaurus/preset-classic";
 import type { Config, Plugin } from "@docusaurus/types";
 import { readFileSync } from "node:fs";
@@ -71,7 +72,7 @@ const config: Config = {
       {
         docs: {
           sidebarPath: "./sidebars.ts",
-          editUrl: `${REPO}/edit/main/website/`,
+          rehypePlugins: [rehypeKeys],
         },
         blog: false,
         theme: { customCss: "./src/css/custom.css" },

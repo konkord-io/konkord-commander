@@ -211,3 +211,33 @@ kbd {
 .footer .footer__copyright {
   font-size: 0.8rem;
 }
+
+/*
+ * Shortcuts in the docs, as the rehype-keys plugin marks them up: one key
+ * cap per shortcut (an outer kbd.kc-keys around a kbd per key), in the body
+ * font so symbols such as ⌘ and ↵ read clearly.
+ */
+.markdown kbd.kc-keys {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  padding: 0.1em 0.5em;
+  font-family: var(--ifm-font-family-base);
+  font-size: 0.85em;
+  line-height: 1.5;
+  vertical-align: baseline;
+  white-space: nowrap;
+}
+
+.markdown kbd.kc-keys kbd {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+
+.markdown kbd.kc-keys .kc-plus {
+  color: var(--kc-text-3);
+  font-size: 0.85em;
+}
