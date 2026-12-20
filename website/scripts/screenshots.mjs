@@ -12,6 +12,14 @@ const STORE = process.argv.includes("--store");
 const SOURCE_PORT = 8791;
 const MOD = process.platform === "darwin" ? "Meta" : "Control";
 
+const STORE_HEADLINES = {
+  "1-search": ["Find any bookmark in a few keys", "Smart search across bookmarks, folders and favorites"],
+  "2-actions": ["Act on it without the mouse", "<kbd>⌘K</kbd> to open, edit, copy, move or delete"],
+  "3-commands": ["One palette, every source", "Tabs, history, GitHub repos and your own / commands"],
+  "4-tabs": ["Jump to any open tab", "Search every window and tab group"],
+  "5-custom-source": ["Bring your own sources", "Point a / command at any JSON endpoint"],
+};
+
 const SITES = {
   "acme.test": ["Acme — Build faster", "#cc5a36"],
   "dashboard.acme.test": ["Overview · Acme Dashboard", "#0969da"],
@@ -398,13 +406,45 @@ async function shootSettings(ctx, sw) {
 }
 
 /**
- * Takes the five Chrome Web Store screenshots: exactly 1280 × 800 at 1×
- * scale, saved as JPEG so they have no alpha channel, numbered in the order
- * the listing shows them.
+ * Composes one Chrome Web Store screenshot around a palette panel captured
+ * at 2×: the website's dark background with its coral glow, the shot's
+ * headline and subline from STORE_HEADLINES centred on top, and the panel
+ * large below. Saved exactly 1280 × 800 at 1× as JPEG, so it has no alpha
+ * channel.
+ */
+async function composeStoreShot(ctx, panel, name) {
+  const [headline, subline] = STORE_HEADLINES[name];
+  const page = await ctx.newPage();
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.setContent(`<!doctype html><meta charset="utf-8"><style>
+    html,body{margin:0;width:1280px;height:800px;overflow:hidden}
+    body{display:flex;flex-direction:column;align-items:center;padding-top:54px;box-sizing:border-box;
+      background:radial-gradient(ellipse 80% 70% at 50% 70%,rgba(204,90,54,.55),transparent 70%),radial-gradient(ellipse 40% 30% at 50% 8%,rgba(204,90,54,.18),transparent 70%),#0d0d10;
+      font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",system-ui,sans-serif;color:#f2f2f2;text-align:center}
+    h1{margin:0;font-size:46px;font-weight:700;letter-spacing:-.02em}
+    p{margin:12px 0 0;font-size:20px;color:#b9b4ae}
+    kbd{display:inline-block;border:1px solid currentColor;border-radius:6px;padding:0 7px;font:inherit;font-size:.8em;opacity:.8}
+    img{display:block;margin-top:38px;max-width:800px;max-height:530px;object-fit:contain;object-position:top;border-radius:16px;
+      box-shadow:0 30px 80px rgba(0,0,0,.67),0 0 0 1px rgba(255,255,255,.08)}
+  </style><h1>${headline}</h1><p>${subline}</p><img src="data:image/png;base64,${panel.toString("base64")}">`);
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: join(STORE_OUT, `${name}.jpg`), type: "jpeg", quality: 92, scale: "css" });
+  await page.close();
+}
+
+/**
+ * Takes the five Chrome Web Store screenshots, numbered in the order the
+ * listing shows them: captures the palette panel of each scene on its own
+ * at 2× and composes it into a branded 1280 × 800 image with a headline
+ * (see composeStoreShot).
  */
 async function shootStore(ctx, sw) {
   mkdirSync(STORE_OUT, { recursive: true });
-  const save = (page, name) => page.screenshot({ path: join(STORE_OUT, `${name}.jpg`), type: "jpeg", quality: 92 });
+  const save = async (page, name) => {
+    const frame = page.frames().find((f) => f.url().includes("palette.html"));
+    const panel = await frame.locator(".bp-panel").screenshot({ omitBackground: true });
+    await composeStoreShot(ctx, panel, name);
+  };
 
   let page = await openPalette(ctx, sw, "https://acme.test/", "acme", true);
   await save(page, "1-search");
@@ -453,7 +493,7 @@ async function shootPromoTile(ctx) {
       border-radius:8px;background:linear-gradient(180deg,rgba(255,255,255,.1),rgba(255,255,255,.03))}
   </style><img src="data:image/png;base64,${logo}"><h1>Konkord Commander</h1><div class="keys"><kbd>⌘</kbd><kbd>⇧</kbd><kbd>K</kbd></div>`);
   await page.waitForTimeout(300);
-  await page.screenshot({ path: join(STORE_OUT, "promo-tile-440x280.jpg"), type: "jpeg", quality: 95 });
+  await page.screenshot({ path: join(STORE_OUT, "promo-tile-440x280.jpg"), type: "jpeg", quality: 95, scale: "css" });
   await page.close();
 }
 
@@ -480,7 +520,7 @@ async function shootMarquee(ctx) {
       border-radius:16px;background:linear-gradient(180deg,rgba(255,255,255,.1),rgba(255,255,255,.03))}
   </style><img src="data:image/png;base64,${logo}"><div class="text"><h1>Konkord Commander</h1><div class="keys"><kbd>⌘</kbd><kbd>⇧</kbd><kbd>K</kbd></div></div>`);
   await page.waitForTimeout(300);
-  await page.screenshot({ path: join(STORE_OUT, "marquee-1400x560.jpg"), type: "jpeg", quality: 95 });
+  await page.screenshot({ path: join(STORE_OUT, "marquee-1400x560.jpg"), type: "jpeg", quality: 95, scale: "css" });
   await page.close();
 }
 
@@ -528,8 +568,8 @@ async function main() {
       headless: true,
       colorScheme: "dark",
       viewport: STORE ? { width: 1280, height: 800 } : { width: 1280, height: 760 },
-      deviceScaleFactor: STORE ? 1 : 2,
-      args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`, `--force-device-scale-factor=${STORE ? 1 : 2}`],
+      deviceScaleFactor: 2,
+      args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`, "--force-device-scale-factor=2"],
     });
     await ctx.route(/^https:\/\/([a-z]+\.)?(acme|octocat)\.test\//, (route) =>
       route.fulfill({ contentType: "text/html; charset=utf-8", body: samplePage(route.request().url()) }),
