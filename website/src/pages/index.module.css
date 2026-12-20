@@ -513,3 +513,117 @@
 .nowrap {
   white-space: nowrap;
 }
+
+/*
+ * Scroll effects (Rise + depth): cards, text and the privacy band rise
+ * into place, showcase screenshots rise in and then drift slower than the
+ * page, the hero screenshot lies flat as it scrolls in and the hero glow
+ * sinks away. Uses scroll-driven animations, so browsers without them and
+ * visitors who ask for reduced motion see the page still. The individual
+ * translate and scale properties are animated, so the cards' hover lift
+ * (transform) keeps working.
+ */
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 60px;
+    scale: 0.96;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
+}
+
+@keyframes riseText {
+  from {
+    opacity: 0;
+    translate: 0 30px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@keyframes riseDrift {
+  0% {
+    opacity: 0;
+    translate: 0 90px;
+    scale: 0.95;
+  }
+  35% {
+    opacity: 1;
+    translate: 0 20px;
+    scale: 1;
+  }
+  100% {
+    opacity: 1;
+    translate: 0 -40px;
+    scale: 1;
+  }
+}
+
+@keyframes tiltFlat {
+  from {
+    opacity: 0.6;
+    transform: perspective(1400px) rotateX(18deg) scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: perspective(1400px) rotateX(0deg) scale(1);
+  }
+}
+
+@keyframes glowSink {
+  to {
+    opacity: 0.3;
+    translate: 0 260px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .heroShot img {
+      transform-origin: 50% 0;
+      animation: tiltFlat linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 45%;
+    }
+
+    .heroGlow {
+      animation: glowSink linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 900px;
+    }
+
+    .showcaseShot {
+      animation: riseDrift linear both;
+      animation-timeline: view();
+    }
+
+    .showcaseText,
+    .sectionTitle,
+    .sectionText {
+      animation: riseText linear both;
+      animation-timeline: view();
+      animation-range: entry 10% cover 35%;
+    }
+
+    .card,
+    .band {
+      animation: rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 30%;
+    }
+
+    .card:nth-child(3n + 2) {
+      animation-range: entry 8% cover 36%;
+    }
+
+    .card:nth-child(3n) {
+      animation-range: entry 16% cover 42%;
+    }
+  }
+}
