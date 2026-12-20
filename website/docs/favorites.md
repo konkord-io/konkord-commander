@@ -10,6 +10,8 @@ Favorites get a star on their icon and sync with your Chrome profile. Pages are 
 
 ## Before you type
 
+![Favorites on the first screen of the bookmark search](/img/screens/favorites.png)
+
 Commands that list favorites show them under **Favorites**, after their Actions and before **Recents**, as many as set in [Settings → Palette](settings.md#palette), with **All favorites** or a row under **Lists** for the rest (see [Before you type](using-the-palette.md#before-you-type)):
 
 - The bookmark search lists every page you starred, bookmarked or not, so a starred tab is still there after you close it. Repos and custom source results stay in their own command.
