@@ -5,7 +5,7 @@ description: How Konkord Commander matches what you type and decides which resul
 
 # Search
 
-Every search in the palette works the same way: bookmarks, `/tabs`, `/history`, GitHub commands, `/settings`, the command list and the `⌘K` actions. This page explains which results match and in which order they come.
+Every search in the palette works the same way: bookmarks, `/tabs`, `/history`, GitHub commands, `/settings`, the command list and the `⌘K` actions. This page explains which results match and in which order.
 
 ## How words match
 
@@ -19,14 +19,7 @@ The matching letters are marked in every result, so you can see why it is there.
 
 ### Fuzzy, but not letter soup
 
-Classic fuzzy search, as in many code editors, matches any letters in the right order: `bfe` would also find "a**b**out **f**ir**e**". Konkord Commander is forgiving in other ways:
-
-- the order of your words does not matter,
-- case does not matter,
-- a word can match anywhere in a title, URL or folder,
-- capitals let you type just the initials.
-
-It never picks single letters out of the middle of words, though. Every result visibly contains what you typed, and each extra word shortens the list predictably.
+Classic fuzzy search, as in many code editors, matches any letters in the right order: `bfe` would also find "a**b**out **f**ir**e**". Konkord Commander is forgiving in the ways above instead: word order and case don't matter, a word can match anywhere, and capitals let you type just the initials. It never picks single letters out of the middle of words, so every result visibly contains what you typed, and each extra word shortens the list predictably.
 
 ## How results are ranked
 
@@ -42,7 +35,7 @@ A word counts in the field where it scores best, after the field's weight (below
 
 ### Fields and their weights
 
-Each search looks at a few fields and weighs them. A weight of 1 counts in full, 0.5 counts half, so a hit in a title ranks above the same hit in a URL. When two results score the same, the tie-break decides.
+Each search weighs a few fields. A weight of 1 counts in full, 0.5 counts half, so a hit in a title ranks above the same hit in a URL. When two results score the same, the tie-break decides.
 
 | Search | Fields and weights | Ties go to | Also |
 | --- | --- | --- | --- |
@@ -60,11 +53,9 @@ Each search looks at a few fields and weighs them. A weight of 1 counts in full,
 | `⌘K` actions | label | | |
 | Keyboard shortcuts (`⌘I`) | name 1, note 0.5, keys 0.5 | | |
 
-Text you have hidden with **Show details** or **Show info** is still searched.
-
 ### Favorites first
 
-While you type, matching [favorites](favorites.md) come before everything else, best match first, in the bookmark search, folder commands, `/tabs`, GitHub commands and custom sources. In `/history` a starred page keeps its place, because that list is sorted by time or habit.
+While you type, matching favorites come before everything else, except in `/history`. See [Favorites](favorites.md#before-you-type).
 
 ### Habit in /history
 
@@ -75,12 +66,12 @@ With **Sort matches by** set to **Habit** (the default, in [Settings → History
 
 That rating raises the match score by up to 30%. A page you open every day beats a slightly better match you saw once, but a poor match never jumps over a much better one.
 
-`/history` searches the last 30 days first. Older pages that match follow under **Older** as you scroll, ranked the same way.
+Older pages that match, under **Older**, are ranked the same way.
 
 ## Tips
 
 - **Add a word instead of typing more letters.** `acme bill` is often quicker than a long title.
-- **Type a folder's name as one of the words** to stay inside it: `work wiki` finds wiki pages in your Work folder. Or enter the folder with `→` and search only there.
+- **Type a folder's name as one of the words**: `work wiki` finds wiki pages in your Work folder. Or enter the folder with `→` and search only there.
 - **Use capitals for long names.** `GFE` gets to **Gamma Flux Engine** without spelling it out.
 - **Type part of the address** to tell pages with the same title apart: `staging` or `prod`.
 - **Star what you open most.** Favorites always come first.

@@ -28,7 +28,7 @@ Press `⌘⇧K` on a Mac or `Ctrl+Shift+K` elsewhere. Clicking the toolbar icon 
 Chrome gives extension shortcuts to the extension before the page sees them, so `⌘⇧K` opens Konkord Commander everywhere, also on sites that use the key. On github.com, `⌘⇧K` would open GitHub's command palette in command mode; with Konkord Commander installed you get Konkord Commander instead (GitHub's `⌘K` still works). To keep the site's shortcut, choose another key at `chrome://extensions/shortcuts`.
 :::
 
-Start typing to search your bookmarks. `↵` opens the selected result, `⌘K` shows what else you can do with it, and `esc` steps back: it clears what you typed, then closes the palette. `⌘⇧K` closes it at once.
+Start typing to search your bookmarks. `↵` opens the selected result, `⌘K` shows what else you can do with it, and `esc` [steps back](using-the-palette.md#step-back-with-esc), clearing what you typed before it closes the palette.
 
 If you press the shortcut while the cursor is in the address bar or DevTools, the search field shows **Click here to search**, because Chrome never lets a page take focus from its own UI. As soon as the page gets focus back, by a click or the keyboard, the cursor jumps into the search field.
 

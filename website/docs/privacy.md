@@ -6,17 +6,14 @@ title: Privacy and security
 
 Konkord Commander has no account, no server of its own and no analytics. Nothing is sent to the developer or third parties. It can see your bookmarks, tabs and history, so it is built to keep them safe from the web pages you visit.
 
-This page covers what it handles, why it needs each permission, how it stays safe, how that is tested, and the limits.
-
 ## In short
 
-
 - No server, no account, no analytics, and no code loaded from the internet. Everything it runs ships inside the extension.
-- The palette runs in the extension's own frame, so the page under it can't see what you type or what you find.
-- Web pages can't talk to the extension, load its files or use it to find out which sites you have visited.
-- It opens only safe links, and shows every title, address and result as plain text.
-- Tokens stay on your computer, go only to the service they belong to, and are never exported.
-- Every release is attacked from a hostile test page before it goes to the Chrome Web Store.
+- [The page under the palette](#the-page-under-the-palette-cant-see-it) can't see what you type or find.
+- [Web pages can't reach the extension](#web-pages-cant-reach-the-extension), load its files or use it to find out which sites you have visited.
+- [Only safe links open](#only-safe-links-open), and [every title, address and result is shown as plain text](#nothing-is-shown-as-code).
+- [Tokens](#tokens) stay on your computer, go only to the service they belong to, and are never exported.
+- Every release is [attacked from a hostile test page](#how-it-is-tested) before it goes to the Chrome Web Store.
 
 ## What it handles
 
@@ -25,9 +22,7 @@ This page covers what it handles, why it needs each permission, how it stays saf
 - **Recents** (the bookmarks, repos and custom source results you opened through Konkord Commander) stay on this computer. For a custom source result that includes its title, subtitle and address.
 - **Incognito:** if you allow the extension in incognito windows, incognito tabs are left out of `/tabs`, tab switches in them are not noted, and what you open from an incognito tab is not added to Recents.
 - **Tab switches** (which tabs you switched to, and when) are noted on this computer only while **Recents in /tabs** is on, to list them in `/tabs`. They are kept for the browser session only, up to 50, forgotten when a tab closes, and erased when you turn the setting off.
-- **GitHub tokens** stay on this computer and are sent only to GitHub's API.
 - **Custom source commands** send what you type in them, with the token you gave, only to the server you configured.
-- **Exported settings files** never include tokens, and tokens in files from older versions are ignored on import.
 
 Your data is not sold, not used for unrelated purposes, and not used to decide creditworthiness.
 
@@ -56,9 +51,7 @@ The palette is shown over the current page in a frame that belongs to the extens
 - The page can't press keys or send messages to the palette to make it open, run or delete something.
 - The palette is added only when you press the shortcut or click the toolbar button, only in that tab (the `activeTab` permission). It does not read the page.
 
-The frame's address changes every browser session, so a site can't load the palette itself, hide it in its own page, or use it to detect that the extension is installed.
-
-On pages Chrome doesn't let extensions draw on, such as the Chrome Web Store and `chrome://` pages, and on the rare pages that block the frame, the palette opens in its own small window instead.
+The frame's address changes every browser session, so a site can't load the palette itself, hide it in its own page, or use it to detect that the extension is installed. On the rare pages that block the frame, the palette opens in its own small window, as on [pages Chrome keeps to itself](index.md#open-the-palette).
 
 ## Web pages can't reach the extension
 
@@ -81,7 +74,7 @@ Tab titles, bookmark names, history entries, repo names and custom source result
 
 ## Tokens
 
-- **On this computer only.** GitHub and custom source tokens are kept in the extension's local storage, never synced to your Chrome profile, and never shown to the page under the palette. Only the extension's own pages can read that storage. If Chrome can't set that limit, the extension refuses to work.
+- **On this computer only.** GitHub and custom source tokens are kept in the extension's local storage, never synced to your Chrome profile, and never shown to the page under the palette. Only the extension's own pages and service worker can read that storage; the script it runs inside web pages cannot. If Chrome can't set that limit, the extension refuses to work.
 - **Sent only where they belong.** A GitHub token goes only to `api.github.com`; any other address, even one GitHub's API itself points to, is refused. A custom source token goes only to the address you set up for that source.
 - **No redirects.** If a custom source answers with a redirect, the extension doesn't follow it, so the token never leaves the address you set up. It tells you to use the source's final address instead.
 - **Never exported.** Settings files don't include tokens, and tokens in files from older versions are ignored on import.

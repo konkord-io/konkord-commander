@@ -14,15 +14,22 @@ These are always there and are not listed in Settings.
 
 ### /tabs
 
-`⌘⇧E` (`Ctrl+Shift+E`) lists open tabs grouped by window (**This window**, **Window 2**, …, each with a [count badge](using-the-palette.md#group-headers-and-their-counts)), this window first, in the order of the tab bar. Tabs in a Chrome tab group are listed together under the group's name, with a folder in the group's colour. `↵` on the group folds or opens it. Typing searches all tabs by title and URL, keeping matches from one group together.
+`⌘⇧E` (`Ctrl+Shift+E`) lists open tabs grouped by window (**This window**, **Window 2**, …), this window first, in the order of the tab bar. Tabs in a Chrome tab group are listed together under the group's name, with a folder in the group's colour. `↵` on the group folds or opens it. Typing searches all tabs by title and URL, keeping matches from one group together.
 
-Before you type, tabs that show a [favorite](favorites.md) page are listed under **Favorites** on top, and in their window as well. Under it, **Recents** lists the tabs you switched to, in any window, newest first, each with its window and how long ago (such as **This window · 2 min ago**). The tab you are on and favorite tabs are left out of **Recents**. Recents is a [setting](settings.md#palette) (**Recents in /tabs**, on by default).
+Before you type, tabs that show a [favorite](favorites.md) page are listed under **Favorites** on top. Under it, **Recents** lists the tabs you switched to, in any window, newest first, each with its window and how long ago (such as **This window · 2 min ago**). The tab you are on and favorite tabs are left out of **Recents**. Turn it off with **Recents in /tabs** in [Settings → Palette](settings.md#palette).
 
 `↵` switches to the tab and brings its window forward. `⌘K` closes the tab, closes the other unpinned tabs in its window (it asks first, with how many), copies its URL, bookmarks it, or moves it to this window.
 
 `⌘K` on a tab group's row has the group's own actions: **Switch to the group**, **Move group to a new window**, **Rename group…**, **Ungroup** and **Close group**, which says how many tabs it closes and asks first. They act on every tab in the group, even while a search shows only some of them.
 
-To act on several tabs at once, [pick them](using-the-palette.md#pick-several): the footer then shows **Actions for N tabs**, with moving them to a window, grouping, copying their URLs, favorites and **Close N tabs**.
+When you [pick several](using-the-palette.md#pick-several) tabs, `⌘K` offers:
+
+- **Move N tabs to this window**, shown when some are in another window, and moving only those.
+- **Move N tabs to a new window**.
+- **Group N tabs…**, which asks for the group's name; leave it empty for a group without one.
+- **Copy N URLs**.
+- **Add N to favorites**, or **Remove N from favorites**.
+- **Close N tabs**, which asks first.
 
 ![Several tabs picked, with their actions](/img/screens/picks.png)
 
@@ -30,17 +37,17 @@ To act on several tabs at once, [pick them](using-the-palette.md#pick-several): 
 
 ### /history
 
-`⌘⇧Y` (`Ctrl+Shift+Y`) lists recently visited pages grouped by day (Today, Yesterday, …), each day with its number of pages (**50+** while more load as you scroll, the exact number at the end). Typing searches the last 30 days by title and URL, sorted as set on the [History](settings.md#history) settings page. More rows load as you scroll. Before you type, older days follow the last 30. While typing, matches from older history follow under **Older** once the recent ones run out. `↵` opens like a bookmark. `⌘K` adds the page to [favorites](favorites.md), copies the URL, bookmarks the page, creates a stack from it, hides pages like it, or removes it from history.
+`⌘⇧Y` (`Ctrl+Shift+Y`) lists recently visited pages grouped by day (Today, Yesterday, …). Before you type, older days follow the last 30. Typing searches the last 30 days by title and URL, sorted as set on the [History](settings.md#history) settings page, and matches from older history follow under **Older** once the recent ones run out. More rows load as you scroll.
 
-To act on several pages at once, [pick them](using-the-palette.md#pick-several). `⌘K` then removes them all from history (it asks first, since it can't be undone) or adds them to favorites. A [stack](settings.md#history) folds similar pages into one row, such as all pull requests of a repo. `↵` on a stack opens it in place.
+`↵` opens like a bookmark. `⌘K` adds the page to [favorites](favorites.md), copies the URL, bookmarks the page, creates a stack from it, hides pages like it, or removes it from history. [Settings → History](settings.md#history) explains stacks and hidden pages.
 
-`⌘K` on a stack has the stack's own actions: **Open all** its pages in new tabs, **Open all in a new window**, **Copy** their URLs (one per line), **Edit this stack** (opens the [History](settings.md#history) settings with this stack marked) and **Remove all** its pages from history, which asks first. Opening more than 15 pages asks first too. While you type, a stack holds only its matching pages, and its actions act on those. A stack row carries up to 200 pages. For a bigger one, the actions say "the first 200".
+When you [pick several](using-the-palette.md#pick-several) pages, `⌘K` offers **Remove N pages from history**, which asks first since it can't be undone, and **Add N to favorites** (or **Remove N from favorites**).
 
-To keep pages out of `/history` altogether, add exclude filters on the same settings page.
+A [stack](settings.md#history) folds similar pages into one row, such as all pull requests of a repo. `⌘K` on a stack has its own actions: **Open all** its pages in new tabs, **Open all in a new window**, **Copy** their URLs (one per line), **Edit this stack** (opens the History settings with this stack marked) and **Remove all** its pages from history, which asks first. While you type, a stack holds only its matching pages, and its actions act on those. A stack row carries up to 200 pages. For a bigger one, the actions say "the first 200".
 
 ### /settings
 
-Lists the settings pages (Appearance, Palette, Commands, Keyboard, Export/Import, History). `↵` opens the settings on the chosen one. Type to find single settings by name, location or purpose. `/settings glow` lists **Glow** under **Settings**, with **Appearance › More appearance** under it, and pages whose name matches follow under **Pages**. `↵` on a setting opens its page, unfolds its section, scrolls to it and marks it for a moment. These rows have no `⌘K` actions. **Settings** in the gear menu opens the settings from anywhere in the palette (it reads **History settings** in `/history`).
+Lists the settings pages (Appearance, Palette, Commands, Keyboard, Export/Import, History). `↵` opens the settings on the chosen one. Type to find single settings by name, location or purpose: `/settings glow` lists **Glow** under **Settings**, with **Appearance › More appearance** under it, and pages whose name matches follow under **Pages**. `↵` on a setting opens its page, unfolds its section, scrolls to it and marks it for a moment. These rows have no `⌘K` actions.
 
 ### /keys
 
@@ -52,22 +59,20 @@ Lists every keyboard shortcut, grouped by where it works: stacks and tab groups,
 
 Shows the logo, version, license and copyright, with rows that open the manual, the changelog, GitHub Discussions for feedback, the GitHub repository and the MIT License.
 
-The `/tabs` and `/history` shortcuts open the palette with the command filled in. While the palette is open, the other one switches to its command and the same one closes the palette. Change them at `chrome://extensions/shortcuts`.
-
 ## Your own commands
 
-Set them up in **Settings → Commands**. The tab lists your commands, with anything that still needs doing in red, and the built-in ones with their shortcuts. **+ Add command** first asks what the command should search, then shows only what that source needs: which accounts, folders or address, then the keyword and name, with an example of what to type. The keyword and name are suggested from the first account, folder or service. The shortcut and the source's other choices are under **More options**.
+Set them up in **Settings → Commands**, which lists your commands, with anything that still needs doing in red, and the built-in ones with their shortcuts. **+ Add command** first asks what the command should search, then shows only what that source needs: which accounts, folders or address, then the keyword and name, with an example of what to type. The keyword and name are suggested from the first account, folder or service. The shortcut and the source's other choices are under **More options**.
 
-- **Bookmark folders**, such as `/w` for your Work folder. Subfolders are included. The command starts inside its folder: the Actions, the [favorites](favorites.md) and recents from that folder, then what the folder holds. Subfolders work like [anywhere else](using-the-palette.md#folders), with their chips after the command (`/w` **Acme Platform** `›`). `⌫` goes back up, but never above the command's folder. A command with several folders starts with a list of them. You can [pick several bookmarks](using-the-palette.md#pick-several) and open, move, copy, favorite or delete them together.
+- **Bookmark folders**, such as `/w` for your Work folder. Subfolders are included. The command starts inside its folder: the Actions, the [favorites](favorites.md) and recents from that folder, then what the folder holds. Subfolders and [picking several](using-the-palette.md#pick-several) work like [anywhere else](using-the-palette.md#folders), but `⌫` never goes above the command's folder. A command with several folders starts with a list of them.
 - **[GitHub repos](github.md)**, such as `/gha` for `acme` and `acme-labs`, or `/ghl` for your own user. One command can cover several orgs and users, each with its own token. You can [enter an org or user](github.md#orgs-and-users) to see only its repos.
 - **[Custom sources](custom-sources.md)**: your own service, through a small JSON protocol.
 
 ## Command shortcuts
 
-Each command can have its own shortcut, such as `⌘1`, recorded under **More options** in its editor. It works while the palette is open and jumps to the command, so `⌘⇧K` then `⌘1` starts a `/gha` search.
+Each command can have its own shortcut, such as `⌘1`, recorded under **More options** in its editor. It works while the palette is open and jumps to the command, so `⌘⇧K` then `⌘1` starts a `/gha` search. The `/` list shows each command's shortcut.
 
-A shortcut needs ⌘, ⌃ or ⌥ plus a letter or digit. Keys the palette or Chrome already uses (the palette keys set in [Settings → Keyboard](settings.md#keyboard), ⌘T, ⌘W, copy and paste, …) and keys another command has are refused. The `/` list shows each command's shortcut.
+A shortcut needs ⌘, ⌃ or ⌥ plus a letter or digit. Keys the palette or Chrome already uses (the palette keys set in [Settings → Keyboard](settings.md#keyboard), ⌘T, ⌘W, copy and paste, …) and keys another command has are refused.
 
 ## Command prefix
 
-Commands start with `/` by default. To use another symbol, pick it under **Command prefix** in **Settings → Commands**: `/`, `>`, `:`, `;` or `!`. With `>`, you type `>history` and `>gha porter`, and `>` alone lists your commands. The palette and the settings page then write every command with that symbol, and text that starts with `/` is searched like any other.
+To use another symbol than `/`, pick it under **Command prefix** in **Settings → Commands**: `/`, `>`, `:`, `;` or `!`. With `>`, you type `>history` and `>gha porter`, and `>` alone lists your commands. The palette and the settings page then write every command with that symbol, and text that starts with `/` is searched like any other.
