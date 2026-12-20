@@ -21,6 +21,96 @@ const FEATURES: Feature[] = [
   { keys: "⌘⇧S", title: "Favorites", text: "Star what you use most. Favorites rank first and sync with your Chrome profile." },
 ];
 
+interface SearchExample {
+  query: string;
+  icon: string;
+  iconColor: string;
+  title: string;
+  url: string;
+  folder: string;
+  other: string;
+  heading: string;
+  text: string;
+}
+
+const SEARCH_EXAMPLES: SearchExample[] = [
+  {
+    query: "pasta recipes",
+    icon: "🍝",
+    iconColor: "#3f2a1d",
+    title: "Weeknight [pasta]",
+    url: "cooking.example.com/weeknight-pasta",
+    folder: "[Recipes]",
+    other: "~Bread recipes~ · no “pasta”",
+    heading: "Every word counts",
+    text: "Type a few words in any order. Each must be in the title, address or folder, so the list shrinks with every word.",
+  },
+  {
+    query: "BFE",
+    icon: "🛒",
+    iconColor: "#1f3340",
+    title: "[B]lender [F]usion [E]lite",
+    url: "shop.example.com/blender-fusion-elite",
+    folder: "Kitchen",
+    other: "~Buffet ideas~ · b, f, e only inside a word",
+    heading: "Capitals are word starts",
+    text: "Type the initials in capitals. Letters are never picked from the middle of words, so every hit makes sense.",
+  },
+  {
+    query: "wikipedia",
+    icon: "W",
+    iconColor: "#3a3a3a",
+    title: "[Wikipedia]",
+    url: "www.[wikipedia].org",
+    folder: "Bookmarks bar",
+    other: "2nd: [Wikipedia]: Featured articles",
+    heading: "The best match wins",
+    text: "The site before its subpages, titles before addresses, whole words before fragments, and your favorites first.",
+  },
+];
+
+interface ConfigTile {
+  icon: string;
+  title: string;
+  items: ReactNode[];
+}
+
+const CONFIG_TILES: ConfigTile[] = [
+  {
+    icon: "/",
+    title: "Your commands",
+    items: [
+      <><code>/w</code> for a bookmark folder</>,
+      <><code>/gh</code> for your GitHub orgs</>,
+      <><code>/ops</code> for your own services</>,
+      <>Your own prefix: <span className={styles.nowrap}><code>/</code> <code>&gt;</code> <code>:</code> <code>;</code> <code>!</code></span></>,
+    ],
+  },
+  {
+    icon: "⌘",
+    title: "Your keys",
+    items: [
+      <>A shortcut per command, such as <kbd>⌘1</kbd></>,
+      <>Rebind every palette shortcut</>,
+      <>Pick what <kbd>↵</kbd> does: same tab, new tab, window</>,
+    ],
+  },
+  {
+    icon: "◐",
+    title: "Your look",
+    items: [<>Seven accent colour pairs, light and dark</>, <>Width, density, blur, dim, glow</>, <>How much of the page shows through</>],
+  },
+  {
+    icon: "≡",
+    title: "Your results",
+    items: [
+      <>How many favorites and recents</>,
+      <>How <code>/history</code> sorts: habit, match, address, newest</>,
+      <>Stacks and pages to hide</>,
+    ],
+  },
+];
+
 interface Showcase {
   image: string;
   alt: string;
@@ -174,7 +264,7 @@ function Hero(): ReactNode {
           <span className={styles.heroAccent}>for your browser.</span>
         </h1>
         <p className={styles.heroText}>
-          Konkord Commander puts a Spotlight-style palette on top of any page. Search bookmarks, tabs, history, GitHub repos and your own services, and act on them without touching the mouse.
+          Konkord Commander puts a Spotlight-style palette on top of any page. Search bookmarks, tabs, history, GitHub repos and your own services, and act on them without touching the mouse. Then make it yours: your commands, your keys, your look.
         </p>
         <div className={styles.heroKeys}>
           <Keys value="⌘⇧K" large />
@@ -230,6 +320,118 @@ function ShowcaseRow({ item, flip }: { item: Showcase; flip: boolean }): ReactNo
 }
 
 /**
+ * Renders example text where [brackets] mark the matched letters and
+ * ~tildes~ strike through a result that does not match.
+ */
+function Marked({ text }: { text: string }): ReactNode {
+  return (
+    <>
+      {text.split(/(\[[^\]]*\]|~[^~]*~)/).map((part, i) => {
+        if (part.startsWith("[")) return <mark key={i}>{part.slice(1, -1)}</mark>;
+        if (part.startsWith("~")) return <s key={i}>{part.slice(1, -1)}</s>;
+        return part;
+      })}
+    </>
+  );
+}
+
+/**
+ * The smart search section after the hero: three cards, each showing what
+ * was typed, the bookmark that comes first with its matched letters
+ * marked, and a result that ranks lower or does not match.
+ */
+function SmartSearch(): ReactNode {
+  return (
+    <section className={styles.section}>
+      <p className={`${styles.eyebrow} ${styles.center}`}>Smart search</p>
+      <h2 className={styles.sectionTitle}>A few letters is enough</h2>
+      <p className={styles.sectionText}>Type a few letters of any bookmark: its title, its address or the folder it is in. The one you meant comes first.</p>
+      <div className={styles.searchGrid}>
+        {SEARCH_EXAMPLES.map((ex) => (
+          <div key={ex.query} className={styles.card}>
+            <div className={styles.searchQuery}>
+              <SearchIcon />
+              {ex.query}
+            </div>
+            <div className={styles.searchArrow} aria-hidden>
+              ↓
+            </div>
+            <div className={styles.searchResult}>
+              <span className={styles.searchIcon} style={{ background: ex.iconColor }} aria-hidden>
+                {ex.icon}
+              </span>
+              <span className={styles.searchText}>
+                <span className={styles.searchTitle}>
+                  <Marked text={ex.title} />
+                </span>
+                <span className={styles.searchUrl}>
+                  <Marked text={ex.url} />
+                </span>
+              </span>
+              <span className={styles.searchFolder}>
+                <Marked text={ex.folder} />
+              </span>
+            </div>
+            <p className={styles.searchOther}>
+              <Marked text={ex.other} />
+            </p>
+            <h3>{ex.heading}</h3>
+            <p>{ex.text}</p>
+          </div>
+        ))}
+      </div>
+      <p className={styles.sectionLink}>
+        <Link to="/docs/search">How search works →</Link>
+      </p>
+    </section>
+  );
+}
+
+/**
+ * A small magnifying glass for the typed queries in the smart search cards.
+ */
+function SearchIcon(): ReactNode {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden>
+      <circle cx="11" cy="11" r="7" />
+      <path d="m20 20-3.5-3.5" />
+    </svg>
+  );
+}
+
+/**
+ * The section that shows how much can be set up: four tiles for commands,
+ * keys, look and results, with a link to all settings.
+ */
+function Configure(): ReactNode {
+  return (
+    <section className={styles.sectionBottom}>
+      <p className={`${styles.eyebrow} ${styles.center}`}>Configurable</p>
+      <h2 className={styles.sectionTitle}>Set it up your way</h2>
+      <p className={styles.sectionText}>Your commands, your keys, your look. Almost everything in the palette is a setting, and they all sync with your Chrome profile.</p>
+      <div className={styles.configGrid}>
+        {CONFIG_TILES.map((tile) => (
+          <div key={tile.title} className={styles.card}>
+            <span className={styles.configIcon} aria-hidden>
+              {tile.icon}
+            </span>
+            <h3>{tile.title}</h3>
+            <ul className={styles.configList}>
+              {tile.items.map((item, i) => (
+                <li key={i}>{item}</li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+      <p className={styles.sectionLink}>
+        Settle in once, take it anywhere: export and import everything. <Link to="/docs/settings">All settings →</Link>
+      </p>
+    </section>
+  );
+}
+
+/**
  * The privacy promise, short, with a link to the full Privacy page.
  */
 function PrivacyBand(): ReactNode {
@@ -260,12 +462,14 @@ export default function Home(): ReactNode {
     <Layout title="Efficiency tools for your browser" description="A keyboard-first command palette for Chrome, Edge and other Chromium browsers: search bookmarks, tabs, history, GitHub repos and your own services.">
       <main className={styles.page}>
         <Hero />
+        <SmartSearch />
         <FeatureGrid />
         <section className={styles.section}>
           {SHOWCASES.map((item, i) => (
             <ShowcaseRow key={item.title} item={item} flip={i % 2 === 1} />
           ))}
         </section>
+        <Configure />
         <PrivacyBand />
         <section className={styles.finalCta}>
           <Ctas />
