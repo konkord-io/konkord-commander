@@ -2,6 +2,25 @@
 
 What is new in each version of Konkord Commander.
 
+## [1.1.2](https://github.com/konkord-io/konkord-commander/compare/v1.1.1...v1.1.2) (2026-12-20)
+
+
+### Bug Fixes
+
+* keep typed palette text out of the page ([7a8e78b](https://github.com/konkord-io/konkord-commander/commit/7a8e78bb74daeec70404f484936a7112090df76d))
+* leave incognito tabs out of /tabs and Recents ([bc6e254](https://github.com/konkord-io/konkord-commander/commit/bc6e254d8388ddb1e5d803604181f0840c671287))
+* never follow a redirect from a custom source ([10c72a6](https://github.com/konkord-io/konkord-commander/commit/10c72a6c86e21726df19e19560cbc967fb445c4c))
+* never put tokens in exported settings files ([c89d634](https://github.com/konkord-io/konkord-commander/commit/c89d63422ad185a96d7b878cb72a638d4ea3d0f2))
+* no white flash when the palette opens ([0182d3c](https://github.com/konkord-io/konkord-commander/commit/0182d3c85cbf383b9b596981af7aa4b72cb4a6e8))
+* only send the GitHub token to api.github.com ([46cceff](https://github.com/konkord-io/konkord-commander/commit/46cceff9aa429c54c26bd5d9a871eaed3d047175))
+* open links only from trusted sources and schemes ([c8d6f71](https://github.com/konkord-io/konkord-commander/commit/c8d6f71c3ce1cf15cff85a0122f5a39ae8bcfb13))
+* refuse requests when the storage lock could not be set ([e652911](https://github.com/konkord-io/konkord-commander/commit/e652911e3f4a03f0716f60c01779a17d48d6c358))
+* remove the unused GitHub device sign-in ([57d21ee](https://github.com/konkord-io/konkord-commander/commit/57d21eea3c05cc51ca96f2e44c8c19d6100224d9))
+* security hardening from the extension review ([bf0f110](https://github.com/konkord-io/konkord-commander/commit/bf0f110687025af166b9359ecf4c4b0a3daddd27))
+* settings no longer suggest a classic GitHub token ([0b01198](https://github.com/konkord-io/konkord-commander/commit/0b01198f676dde3e71129b71fb47e2726cfa7bf9))
+* the bookmark form refuses javascript: and data: links ([47e9670](https://github.com/konkord-io/konkord-commander/commit/47e9670ef0307ed0083bd7e2e3046084d6c70e81))
+* the palette shows why a history page did not open ([83d9528](https://github.com/konkord-io/konkord-commander/commit/83d952810640d69c4a77a5020cc817a89763e787))
+
 ## [1.1.1](https://github.com/konkord-io/konkord-commander/compare/v1.1.0...v1.1.1) (2026-12-20)
 
 A privacy fix.
