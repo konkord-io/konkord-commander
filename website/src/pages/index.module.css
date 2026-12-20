@@ -24,6 +24,38 @@
   margin: 0 auto;
 }
 
+.releasePill {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 26px;
+  padding: 5px 14px 5px 5px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--kc-text);
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-decoration: none;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.releasePill:hover {
+  border-color: rgba(232, 131, 95, 0.6);
+  background: rgba(232, 131, 95, 0.08);
+  color: var(--kc-text);
+  text-decoration: none;
+}
+
+.releaseTag {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--kc-coral);
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
 .eyebrow {
   margin: 0 0 14px;
   color: var(--kc-coral-soft);

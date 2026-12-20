@@ -141,6 +141,23 @@ function Ctas(): ReactNode {
 }
 
 /**
+ * The small pill above the headline that names the latest release and links
+ * to its section in the changelog. The version comes from the website's
+ * package.json, which every release raises.
+ */
+function ReleasePill(): ReactNode {
+  const version = String(useDocusaurusContext().siteConfig.customFields?.version ?? "");
+  if (!version) return null;
+  return (
+    <Link className={styles.releasePill} to={`/changelog#v${version}`}>
+      <span className={styles.releaseTag}>New</span>
+      What's new in {version}
+      <span aria-hidden> →</span>
+    </Link>
+  );
+}
+
+/**
  * The opening section: headline, the palette shortcut, the two calls to
  * action and the main screenshot with its coral glow.
  */
@@ -149,6 +166,7 @@ function Hero(): ReactNode {
     <header className={styles.hero}>
       <div className={styles.heroGlow} aria-hidden />
       <div className={styles.heroInner}>
+        <ReleasePill />
         <p className={styles.eyebrow}>Command palette for Chromium browsers</p>
         <h1 className={styles.heroTitle}>
           Efficiency tools

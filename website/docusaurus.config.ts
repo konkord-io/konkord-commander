@@ -1,8 +1,10 @@
 import type * as Preset from "@docusaurus/preset-classic";
 import type { Config } from "@docusaurus/types";
+import { readFileSync } from "node:fs";
 import { themes as prismThemes } from "prism-react-renderer";
 
 const REPO = "https://github.com/konkord-io/konkord-commander";
+const VERSION: string = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8")).version;
 const STORE_URL = "https://chromewebstore.google.com/detail/konkord-commander/hgagoalnpidlmhjikbblhbaoenmllnjf";
 
 const config: Config = {
@@ -17,7 +19,7 @@ const config: Config = {
   onBrokenLinks: "throw",
   markdown: { format: "detect", hooks: { onBrokenMarkdownLinks: "throw" } },
   i18n: { defaultLocale: "en", locales: ["en"] },
-  customFields: { storeUrl: STORE_URL },
+  customFields: { storeUrl: STORE_URL, version: VERSION },
   presets: [
     [
       "classic",
