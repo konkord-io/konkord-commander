@@ -15,6 +15,19 @@ describe("pickRuns", () => {
     ]);
   });
 
+  it("joins rows with the 2px row gap between them, but not across a stack's gap", () => {
+    const boxes = [
+      { top: 0, bottom: 54 },
+      { top: 56, bottom: 110 },
+      { top: 112, bottom: 166 },
+      { top: 174, bottom: 228 },
+    ];
+    expect(pickRuns(boxes)).toEqual([
+      [0, 2],
+      [3, 3],
+    ]);
+  });
+
   it("is empty with nothing picked", () => {
     expect(pickRuns([])).toEqual([]);
   });
