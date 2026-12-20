@@ -61,6 +61,8 @@ export interface StackInfo {
   items: ResultItem[];
   startOpen?: boolean;
   color?: string;
+  opens?: boolean;
+  noun?: string;
 }
 
 export interface OpenContext {

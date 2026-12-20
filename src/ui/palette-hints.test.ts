@@ -28,6 +28,9 @@ describe("rowKind", () => {
     expect(rowKind(row({ noOpen: true }), 0, () => false)).toBe("no-open");
     expect(rowKind(stack, 0, () => false)).toBe("stack");
     expect(rowKind(stack, 0, () => true)).toBe("stack-open");
+    const opens = row({ stack: { name: "s", count: 2, items: [], opens: true } });
+    expect(rowKind(opens, 0, () => false)).toBe("opens-stack");
+    expect(rowKind(opens, 0, () => true)).toBe("opens-stack-open");
     expect(rowKind(row(), 0, () => true)).toBe("");
     expect(rowKind(row({ folder: true }), 0, () => false)).toBe("folder");
     expect(rowKind(row({ folderId: "f" }), 0, () => false)).toBe("goto");
@@ -82,6 +85,8 @@ describe("hintsFor", () => {
     expect(hintsFor(ctx({ row: "action:Run" }))).toEqual([["↵", "Run"], ["esc", "Close"]]);
     expect(hintsFor(ctx({ row: "stack" }))).toEqual([["↵", "Expand stack"], [`${ALT_LABEL}→`, "Open all"], ["⌘K", "Actions"], ["esc", "Close"]]);
     expect(hintsFor(ctx({ row: "stack-open" }))).toEqual([["↵", "Fold stack"], [`${ALT_LABEL}←`, "Fold all"], ["⌘K", "Actions"], ["esc", "Close"]]);
+    expect(hintsFor(ctx({ row: "opens-stack", enterLabel: "Switch to tab" }))).toEqual([["↵", "Switch to tab"], ["→", "Show all"], ["⌘K", "Actions"], ["esc", "Close"]]);
+    expect(hintsFor(ctx({ row: "opens-stack-open" }))).toEqual([["↵", "Open"], ["←", "Hide all"], ["⌘K", "Actions"], ["esc", "Close"]]);
   });
 
   it("shows ⌘K Actions on stacks, tab groups and folders, but not on lists such as Favorites", () => {
