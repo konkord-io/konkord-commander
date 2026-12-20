@@ -192,7 +192,7 @@ function Hero(): ReactNode {
           <br />
           <span className={styles.heroAccent}>for your browser.</span>
         </h1>
-        <p className={styles.heroText}>A command palette on top of any page. Find any bookmark, tab, page or repo in a few keystrokes, and act on it without the mouse.</p>
+        <p className={styles.heroText}>A command palette on top of any page. Find any bookmark, tab, page or repo in a few keystrokes, and act on it without the mouse. And that's just the start: stack your history, search your GitHub orgs, plug in your own services.</p>
         <Ctas onDemo={() => setDemoOpen(true)} className={styles.heroCtas} />
         <p className={styles.heroHint}>
           Then press <Keys value="⌘⇧K" /> on any page
