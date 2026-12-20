@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 // @ts-expect-error plain .mjs script without types
-import { formatChangelog } from "../scripts/changelog-format.mjs";
+import { dropUnreleased, formatChangelog } from "../scripts/changelog-format.mjs";
+// @ts-expect-error plain .mjs script without types
+import { compareVersions } from "../scripts/live-version.mjs";
 
 const format = formatChangelog as (text: string) => string;
 
@@ -26,5 +28,23 @@ describe("formatChangelog", () => {
     expect(out).not.toContain("draft");
     expect(out).toContain("### Fixed\n");
     expect(out.match(/\{#v/g)).toHaveLength(1);
+  });
+});
+
+describe("dropUnreleased", () => {
+  const drop = (text: string, live: string) => (dropUnreleased as (t: string, l: string, c: unknown) => string)(text, live, compareVersions);
+  const text = "# Changelog\n\nIntro.\n\n## [1.2.0](https://x/compare) (2026-12-20)\n\n* new\n\n## [1.1.2](https://x/compare) (2026-12-20)\n\n* old\n\n## 1.0.0 — 2026-12-09\n\n* first\n";
+
+  it("leaves out versions newer than the one the store serves", () => {
+    const out = drop(text, "1.1.2");
+    expect(out).not.toContain("1.2.0");
+    expect(out).not.toContain("* new");
+    expect(out).toContain("Intro.");
+    expect(out).toContain("## [1.1.2]");
+    expect(out).toContain("## 1.0.0");
+  });
+
+  it("keeps everything once the newest version is served", () => {
+    expect(drop(text, "1.2.0")).toBe(text);
   });
 });

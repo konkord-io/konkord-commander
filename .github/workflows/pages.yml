@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths: ['website/**', 'src/**', 'public/manifest.json', 'CHANGELOG.md', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', '.github/workflows/pages.yml']
   workflow_dispatch:
+  schedule:
+    - cron: '17 * * * *'
 
 permissions:
   contents: read
@@ -16,8 +18,30 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  check:
+    name: Compare the store's version with the site's
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.compare.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: website/scripts
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - id: compare
+        run: |
+          store=$(node website/scripts/live-version.mjs --print)
+          site=$(curl -fsS https://commander.konkord.io/version.json | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s).version))' || echo none)
+          echo "Store serves $store, the site shows $site"
+          echo "changed=$([ "$store" != "$site" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
   build:
     name: Build website/
+    needs: check
+    if: ${{ !cancelled() && (github.event_name != 'schedule' || needs.check.outputs.changed == 'true') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -38,6 +62,7 @@ jobs:
   deploy:
     name: Deploy to GitHub Pages
     needs: build
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
     runs-on: ubuntu-latest
     environment:
       name: github-pages

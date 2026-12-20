@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { themes as prismThemes } from "prism-react-renderer";
 
 const REPO = "https://github.com/konkord-io/konkord-commander";
-const VERSION: string = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8")).version;
+const VERSION: string = JSON.parse(readFileSync(new URL("./.live-version.json", import.meta.url), "utf8")).version;
 const FAVICON_SRC = fileURLToPath(new URL("../src/shared/favicon.ts", import.meta.url));
 const FAVICON_DEMO = fileURLToPath(new URL("./src/components/HeroDemo/real/favicon.ts", import.meta.url));
 
