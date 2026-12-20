@@ -78,14 +78,28 @@ const ROW_LAYOUTS: { showUrl: boolean; showFolder: boolean; label: string }[] = 
 
 /**
  * Steps Show details and Show info to the next of the four row layouts, in
- * the order the ⌘. shortcut cycles them, and names the new layout.
+ * the order the row style shortcut cycles them, and names the new layout.
+ * shown says whether the list on screen has any description lines and any
+ * info on the right; layouts that would look the same there as now are
+ * skipped, so inside a bookmark folder (no info) each press visibly
+ * toggles the description line. When no layout would look different, it
+ * simply steps to the next one.
  */
-export function nextRowLayout(settings: Pick<Settings, "showUrl" | "showFolder">): {
+export function nextRowLayout(
+  settings: Pick<Settings, "showUrl" | "showFolder">,
+  shown: { details: boolean; info: boolean } = { details: true, info: true },
+): {
   change: Pick<Settings, "showUrl" | "showFolder">;
   label: string;
 } {
   const at = ROW_LAYOUTS.findIndex((l) => l.showUrl === settings.showUrl && l.showFolder === settings.showFolder);
-  const next = ROW_LAYOUTS[(at + 1) % ROW_LAYOUTS.length];
+  /**
+   * Describes what a layout shows in this list, to compare layouts by.
+   */
+  const look = (l: { showUrl: boolean; showFolder: boolean }): string => `${l.showUrl && shown.details}/${l.showFolder && shown.info}`;
+  const now = look(settings);
+  const order = [1, 2, 3].map((step) => ROW_LAYOUTS[(at + step) % ROW_LAYOUTS.length]);
+  const next = order.find((l) => look(l) !== now) ?? order[0];
   return { change: { showUrl: next.showUrl, showFolder: next.showFolder }, label: next.label };
 }
 

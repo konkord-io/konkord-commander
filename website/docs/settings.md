@@ -37,7 +37,7 @@ The preview at the top shows the palette over a sample page with your choices. A
 
 - **Open with ↵:** same tab, new tab (the default) or new window. `⌘↵` and `⇧↵` [follow it](using-the-palette.md#open), and the palette footer shows what each key does.
 - **Show details:** the line under each title, such as the URL or a description. Off by default.
-- **Show info:** the info on the right, such as folder, window, time or Private. On by default. For a bookmark it is the full path of its folder, also when you are inside that folder; a path that does not fit drops "Bookmarks bar /" first, then is cut short.
+- **Show info:** the info on the right, such as folder, window, time or Private. On by default.
 
 `⌘U` (`Ctrl+U`) in the palette [cycles](using-the-palette.md#change-what-each-row-shows) between the four combinations.
 
