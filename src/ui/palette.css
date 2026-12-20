@@ -361,6 +361,7 @@
 }
 
 .bp-results {
+  position: relative;
   list-style: none;
   margin: 0;
   padding: 8px;
@@ -651,6 +652,44 @@
 
 .bp-row.bp-picked:not([aria-selected="true"]) {
   background: var(--bp-soft);
+}
+
+.bp-row.bp-pick-up {
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+
+.bp-row.bp-pick-down {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.bp-pick-outline {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.bp-pick-outline rect {
+  fill: none;
+  stroke: var(--bp-accent-text);
+  stroke-width: 1.5;
+  animation: bp-dots 0.9s linear infinite;
+}
+
+@keyframes bp-dots {
+  to {
+    stroke-dashoffset: calc(-1 * var(--bp-dot-step));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bp-pick-outline rect {
+    animation: none;
+  }
 }
 
 .bp-more {
