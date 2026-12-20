@@ -8,19 +8,23 @@ let site: Awaited<ReturnType<typeof startHostileSite>>;
 let page: Page;
 
 /**
- * Does what the shortcut does on the New Tab page: loads Commander's
- * takeover page into that tab, as the background does when the overlay is
- * not allowed there (Chrome's command shortcuts can't be pressed from a
- * test). Waits until the palette has taken focus.
+ * Does what the shortcut does on the New Tab page: opens Commander's
+ * takeover page in a new tab in the New Tab tab's place and closes that
+ * one, as the background does (Chrome's command shortcuts can't be pressed
+ * from a test). Returns the takeover page once the palette has focus.
  */
-async function takeOver(p: Page): Promise<void> {
+async function takeOver(p: Page): Promise<Page> {
+  const opened = ext.context.waitForEvent("page");
   await ext.worker.evaluate(async () => {
     const [tab] = await chrome.tabs.query({ url: "chrome://newtab/" });
-    await chrome.tabs.update(tab.id!, { url: `${chrome.runtime.getURL("palette.html")}?mode=tab` });
+    await chrome.tabs.create({ url: `chrome-extension://${chrome.runtime.id}/palette.html?mode=tab`, index: tab.index, windowId: tab.windowId });
+    await chrome.tabs.remove(tab.id!);
   });
-  await p.waitForURL(/palette\.html\?mode=tab/);
-  await p.waitForSelector("input.bp-input");
-  await p.waitForTimeout(300);
+  const next = await opened;
+  await next.waitForSelector("input.bp-input");
+  await next.waitForTimeout(300);
+  page = next;
+  return next;
 }
 
 /**
@@ -54,18 +58,18 @@ beforeEach(async () => {
 
 describe("the New Tab takeover page", () => {
   it("looks like an unchanged New Tab", async () => {
-    await takeOver(page);
+    page = await takeOver(page);
     expect(await page.title()).toBe("New Tab");
   });
 
   it("goes back to the New Tab page on Esc", async () => {
-    await takeOver(page);
+    page = await takeOver(page);
     await page.keyboard.press("Escape");
     await waitForNewTab(page);
   });
 
   it("does not come back with Back after Esc", async () => {
-    await takeOver(page);
+    page = await takeOver(page);
     await page.keyboard.press("Escape");
     await waitForNewTab(page);
     await page.goBack().catch(() => null);
@@ -74,7 +78,7 @@ describe("the New Tab takeover page", () => {
   });
 
   it("opens a result in the same tab, and Back from there returns to the New Tab page", async () => {
-    await takeOver(page);
+    page = await takeOver(page);
     await page.keyboard.type("Takeover target", { delay: 10 });
     await page.waitForTimeout(400);
     await page.keyboard.press("Enter");
