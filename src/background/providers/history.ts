@@ -3,7 +3,7 @@ import { BUILTIN_ID, type BuiltinType } from "../../shared/commands";
 import { splitTerms } from "../../shared/fuzzy";
 import { rankHistory } from "../../shared/history-rank";
 import { compileExcludes, excludePatternFor, excludeTest, HISTORY_DAYS, HISTORY_POOL_SIZE, MAX_EXCLUDE_LENGTH, MAX_HISTORY_EXCLUDES } from "../../shared/history-filters";
-import { compileStackRules, foldIntoStacks, MAX_HISTORY_STACKS, normalizeStackRules, STACK_FOLD_MIN, stackOf, type Folded, type HistoryStackMode } from "../../shared/history-stacks";
+import { AUTOSTACK_KEY, compileStackRules, foldIntoStacks, MAX_AUTOSTACK_SKIP, MAX_HISTORY_STACKS, normalizeStackRules, STACK_FOLD_MIN, stackOf, type Autostack, type Folded, type HistoryStackMode } from "../../shared/history-stacks";
 import { loadSettings, saveSettings } from "../../shared/settings";
 import { STACK_ACTION, STACK_SETTING_PREFIX, dangerQuestion, stackActions, stackRuleIndex } from "../../shared/container-actions";
 import type { ActionDef, OpenContext, Provider, ResultItem, SearchResult } from "../../shared/types";
@@ -275,6 +275,29 @@ function stackUrls(item: ResultItem): string[] {
 }
 
 /**
+ * Gives the site of an autostack row from its id
+ * ("stack:<day>|auto:<host>"), or undefined for a stack made by a rule.
+ */
+function autostackHostOf(item: ResultItem): string | undefined {
+  const at = item.id.lastIndexOf(`|${AUTOSTACK_KEY}`);
+  return item.id.startsWith(STACK_ID_PREFIX) && at >= 0 ? item.id.slice(at + 1 + AUTOSTACK_KEY.length) : undefined;
+}
+
+/**
+ * Keeps a site out of autostacking (Don't autostack this site): adds it to
+ * the sites the History settings list under Never autostack, once, and
+ * says so.
+ */
+async function skipAutostackSite(host: string): Promise<string> {
+  const settings = await loadSettings();
+  if (!settings.historyAutostackSkip.includes(host)) {
+    if (settings.historyAutostackSkip.length >= MAX_AUTOSTACK_SKIP) throw new Error(`You already keep ${MAX_AUTOSTACK_SKIP} sites out of autostacking, the most there can be.`);
+    await saveSettings({ historyAutostackSkip: [...settings.historyAutostackSkip, host] });
+  }
+  return `${host} won't be autostacked`;
+}
+
+/**
  * Opens the History settings on the stack rule that made a stack row,
  * which the page then shows and marks for a moment, or just the History
  * settings when the rule is gone.
@@ -290,16 +313,20 @@ async function editStack(item: ResultItem): Promise<void> {
  * Runs an action from a stack's ⌘K menu: opens all its pages in new tabs
  * or a new window (only those still in history, saying how many were
  * left out), opens the History settings on its rule, or removes
- * every visit to its pages from Chrome's history. Returns the
- * confirmation to show, if any.
+ * every visit to its pages from Chrome's history. On an autostack it also
+ * saves the Make this a stack form as a stack of your own, or keeps the
+ * site out of autostacking. Returns the confirmation to show, if any.
  */
-async function runStackAction(item: ResultItem, actionId: string, ctx: OpenContext): Promise<string | void> {
+async function runStackAction(item: ResultItem, actionId: string, value: string | undefined, ctx: OpenContext): Promise<string | void> {
   const urls = stackUrls(item);
   if (actionId === STACK_ACTION.openAll || actionId === STACK_ACTION.openAllWindow) {
     const skipped = await openHistoryUrls(urls, actionId === STACK_ACTION.openAll ? "newTab" : "newWindow", ctx);
     return skipped ? notInHistoryNote(skipped) : undefined;
   }
   if (actionId === STACK_ACTION.edit) return editStack(item);
+  const autoHost = autostackHostOf(item);
+  if (autoHost && actionId === STACK_ACTION.makeStack) return createStack(value);
+  if (autoHost && actionId === STACK_ACTION.skipSite) return skipAutostackSite(autoHost);
   if (actionId === STACK_ACTION.remove) {
     await Promise.all(urls.map((url) => chrome.history.deleteUrl({ url })));
     forgetPages(urls);
@@ -314,7 +341,9 @@ async function runStackAction(item: ResultItem, actionId: string, ctx: OpenConte
  * (Frecency, Best match, URL first or Most recent). Pages whose URL
  * matches one of the History exclude filters are left out, and pages
  * matching a History stack fold into one row per stack (per day, before
- * you type), placed where its first page would be.
+ * you type), placed where its first page would be. With Autostack on,
+ * enough pages from one site fold the same way into a stack named after
+ * the site (see foldIntoStacks). Fold stacks set to Never turns both off.
  *
  * Returns up to `limit` rows and whether there are more, so the palette
  * can load more as you scroll. Past the last 30 days it loads older
@@ -326,12 +355,16 @@ async function search(query: string, limit: number): Promise<SearchResult> {
   const [recent, settings] = await Promise.all([recentPages(), loadSettings()]);
   const excluded = excludeTest(settings.historyExcludes);
   const rules = settings.historyStackMode === "never" ? [] : compileStackRules(settings.historyStacks).filter((r) => r.matcher);
+  const auto: Autostack | null =
+    settings.historyAutostack && settings.historyStackMode !== "never"
+      ? { min: settings.historyAutostackMin, skip: new Set(settings.historyAutostackSkip) }
+      : null;
   const own = chrome.runtime.getURL("");
   const keep = (p: chrome.history.HistoryItem): boolean => !!p.url && !p.url.startsWith(own) && !excluded(p.url);
   const terms = splitTerms(query);
   const label = dayLabels(Date.now());
   const fold = (entries: Entry[]): Folded<Entry>[] =>
-    foldIntoStacks(entries, (e) => e.page.url ?? "", (e) => e.group, rules);
+    foldIntoStacks(entries, (e) => e.page.url ?? "", (e) => e.group, rules, auto);
   const rows = (folded: Folded<Entry>[], toRow: (e: Entry) => ResultItem): ResultItem[] =>
     stackRows(folded, limit, terms.length > 0, settings.historyStackMode, toRow);
 
@@ -412,10 +445,11 @@ export const historyProvider: Provider = {
 
   /**
    * Lists the page actions for the ⌘K menu, or a stack's actions (see
-   * stackActions) for a stack row.
+   * stackActions) for a stack row, with the autostack ones for a stack
+   * gathered by site.
    */
   async actions(item): Promise<ActionDef[]> {
-    if (item.stack) return stackActions(stackUrls(item), item.stack.count);
+    if (item.stack) return stackActions(stackUrls(item), item.stack.count, autostackHostOf(item));
     return [
       copyUrlAction(item.id),
       await bookmarkPageAction("Bookmark page", item.title, item.id),
@@ -467,7 +501,7 @@ export const historyProvider: Provider = {
    * runStackAction). Returns the confirmation to show.
    */
   async runAction(item, actionId, value, _mode, ctx) {
-    if (item.stack) return runStackAction(item, actionId, ctx);
+    if (item.stack) return runStackAction(item, actionId, value, ctx);
     const bookmarked = await runBookmarkPageAction(actionId, value, item.id);
     if (bookmarked) return bookmarked;
     if (actionId === "stack") return createStack(value);

@@ -62,7 +62,15 @@ The **History** page sets how `/history` sorts matches, which pages it stacks to
 
 ### Stacks
 
-A stack folds pages whose addresses match into one row in `/history`. Under **Stacks**, each stack shows its name, what it matches and how many pages from your last 30 days it gathers. Click one to change or delete it.
+A stack folds pages whose addresses match into one row in `/history`. The **Stacks** part of the page has three pieces: **Fold stacks**, **Your stacks** and [**Autostack**](#autostack).
+
+**Fold stacks** sets when stacks fold:
+
+- **Always** (the default): every stack with two or more pages starts folded.
+- **Over 3 pages**: stacks with up to three pages start open, so you see the pages right away; bigger stacks start folded.
+- **Never**: every page is its own row, and autostacking stops too. Your stacks and the Autostack settings are kept, greyed out, for when you turn stacks back on.
+
+Under **Your stacks**, each stack shows its name, what it matches and how many pages from your last 30 days it gathers. Click one to change or delete it.
 
 **+ Add stack** asks for a name and the start of the addresses to stack, and lists a few recent pages that would go into it, with the matching part marked. **Use a regular expression instead** switches the pattern to a regular expression. From the palette, `⌘K` → **Create stack** on a page in `/history` opens a form with the page's URL as the pattern and its host name as the name. Shorten the URL to the part the pages share, then press `⌘↵` (`Ctrl+↵`) to create it. On a stack's own row, `⌘K` → **Edit this stack** opens this page with that stack marked.
 
@@ -73,18 +81,28 @@ There are two ways to match, both ignoring case:
 
 The stack's row is titled with its name, says how many pages it holds (while you type, how many match) and which page is on top, with card edges beneath it. `↵` or `→` opens the stack in place, with its pages indented below, and `↵` on a page opens it. `↵` on the stack's row, or `←` anywhere in it, folds it again. `→` and `←` act only when the cursor is at the end or start of the search text, so they still move the cursor while you edit. `⌥→` (`Alt+→`) opens every stack in the list and `⌥←` (`Alt+←`) folds them all, wherever the cursor is.
 
-**Fold stacks** sets when stacks fold:
-
-- **Always** (the default): every stack with two or more pages starts folded.
-- **Over 3 pages**: stacks with up to three pages start open, so you see the pages right away; bigger stacks start folded.
-- **Never**: every page is its own row. Your stacks are kept, greyed out, for when you turn them back on.
-
 More about how stacks behave:
 
 - Before you type, each day gets its own stacks, so a stack under **Today** only holds pages from today. While you type, the pages that match fold into their stacks the same way.
 - In a regular expression, a part in parentheses makes one stack per value. With `github\.com/([^/]+/[^/]+)/pull/` named "Pull requests", you get "Pull requests · acme/porter" and "Pull requests · acme/api".
 - A page goes into the first stack it matches, and a stack with only one page shows as a plain page.
 - A stack whose expression is not valid says so and is ignored.
+
+### Autostack
+
+Autostack makes stacks for you: when you visit enough pages on one site, `/history` folds them into a stack named after the site, such as `docs.acme.test`, without a stack of your own. It is off by default; turn on the **Autostack** switch under **Stacks** to use it.
+
+**Pages from one site, per day** sets how many pages a site needs before they fold: 5 by default, from 2 to 50. Fewer stay as plain rows.
+
+- **Your stacks come first.** A page that matches one of your stacks goes there, and only the pages left over are counted for autostacking.
+- **One site is one host,** as the address shows it, without `www.`: `docs.acme.test` and `acme.test` stack apart.
+- **Per day:** before you type, each day counts its own pages, so a site with 6 pages today and 2 yesterday autostacks under **Today** only. While you type, all the pages that match count together.
+- An autostack behaves like any other stack: the count, `↵` or `→` to open it in place, and `⌘K` for **Open all**, **Open all in a new window**, **Copy** URLs and **Remove all** from history.
+
+Two more actions in an autostack's `⌘K` menu:
+
+- **Make this a stack** opens the **Create stack** form with the site filled in, such as `docs.acme.test/`, so you can rename it or narrow it down to a part of the site. It then becomes one of your stacks.
+- **Don't autostack this site** keeps that site's pages as plain rows from now on. Such sites are listed under **Never autostack**, below the Autostack settings, each with **Remove** to let it autostack again. The list only shows once it holds a site.
 
 ### Hidden pages
 

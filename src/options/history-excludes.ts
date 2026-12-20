@@ -107,7 +107,7 @@ export function initExcludes(settings: Settings): (next: Settings) => void {
     if (form) children.push(form);
     if (!children.length) {
       const empty = el("div", "opt-row");
-      empty.append(el("span", "opt-note", "Nothing is hidden. Every page in your history can show up."));
+      empty.append(el("span", "opt-note", "Nothing is hidden."));
       children.push(empty);
     }
     card.replaceChildren(...children);

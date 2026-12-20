@@ -1,6 +1,6 @@
 .opt-desc {
   margin: -6px 0 0;
-  padding: 0 14px 12px;
+  padding: 0 var(--opt-row-x) 14px;
   font-size: 12px;
   color: var(--opt-text-2);
 }
@@ -22,7 +22,7 @@
 }
 
 .opt-matches {
-  margin: 0 14px 12px;
+  margin: 0 var(--opt-row-x) 12px;
   padding: 6px 0;
   border-radius: 9px;
   background: var(--opt-bg);
@@ -57,7 +57,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 6px 14px;
+  padding: 6px var(--opt-row-x);
   cursor: pointer;
 }
 

@@ -33,6 +33,23 @@ describe("stackActions", () => {
     expect(big[1].ask).toBe("Open all 16 pages in a new window?");
   });
 
+  it("offers Make this a stack and Don't autostack this site on an autostack, not Edit", () => {
+    const actions = stackActions(urls(5), 5, "wiki.acme.test");
+    expect(actions.map((a) => a.label)).toEqual([
+      "Open all 5 pages",
+      "Open all in a new window",
+      "Copy the 5 URLs",
+      "Make this a stack",
+      "Don't autostack this site",
+      "Remove all 5 from history",
+    ]);
+    expect(actions[3].stackForm).toEqual({ title: "Make this a stack", name: "wiki.acme.test", pattern: "wiki.acme.test/", match: "prefix" });
+  });
+
+  it("names no stack rule for an autostack's row", () => {
+    expect(stackRuleIndex("stack:Today|auto:wiki.acme.test", [true, true])).toBeUndefined();
+  });
+
   it("says 'the first' when the stack holds more pages than its row carries", () => {
     const labels = stackActions(urls(200), 450).map((a) => a.label);
     expect(labels).toEqual(["Open the first 200 pages", "Open all in a new window", "Copy the first 200 URLs", "Edit this stack", "Remove the first 200 from history"]);

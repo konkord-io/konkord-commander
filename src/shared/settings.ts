@@ -1,6 +1,6 @@
 import { MAX_HISTORY_EXCLUDES, MAX_EXCLUDE_LENGTH } from "./history-filters";
 import { HISTORY_SORTS, type HistorySort } from "./history-rank";
-import { HISTORY_STACK_MODES, normalizeStackRules, type HistoryStackMode, type StackRule } from "./history-stacks";
+import { AUTOSTACK_DEFAULT_MIN, HISTORY_STACK_MODES, normalizeAutostackMin, normalizeAutostackSkip, normalizeStackRules, type HistoryStackMode, type StackRule } from "./history-stacks";
 import { DEFAULT_PALETTE_KEYS, normalizePaletteKeys, type PaletteKeys } from "./palette-keys";
 import { COMMAND_PREFIXES, DEFAULT_COMMAND_PREFIX, type CommandPrefix } from "./query";
 import { syncStore } from "./storage";
@@ -49,6 +49,9 @@ export interface Settings {
   historySort: HistorySort;
   historyStacks: StackRule[];
   historyStackMode: HistoryStackMode;
+  historyAutostack: boolean;
+  historyAutostackMin: number;
+  historyAutostackSkip: string[];
   commandPrefix: CommandPrefix;
   paletteKeys: PaletteKeys;
   favoritesShown: ShownCount;
@@ -107,6 +110,9 @@ export const DEFAULT_SETTINGS: Settings = {
   historySort: "frecency",
   historyStacks: [],
   historyStackMode: "always",
+  historyAutostack: false,
+  historyAutostackMin: AUTOSTACK_DEFAULT_MIN,
+  historyAutostackSkip: [],
   commandPrefix: DEFAULT_COMMAND_PREFIX,
   paletteKeys: DEFAULT_PALETTE_KEYS,
   favoritesShown: "5",
@@ -223,6 +229,9 @@ export function normalizeSettings(raw: unknown): Settings {
     historySort: oneOf(r.historySort, HISTORY_SORTS, DEFAULT_SETTINGS.historySort),
     historyStacks: normalizeStackRules(r.historyStacks),
     historyStackMode: oneOf(r.historyStackMode, HISTORY_STACK_MODES, DEFAULT_SETTINGS.historyStackMode),
+    historyAutostack: typeof r.historyAutostack === "boolean" ? r.historyAutostack : DEFAULT_SETTINGS.historyAutostack,
+    historyAutostackMin: normalizeAutostackMin(r.historyAutostackMin),
+    historyAutostackSkip: normalizeAutostackSkip(r.historyAutostackSkip),
     commandPrefix: oneOf(r.commandPrefix, COMMAND_PREFIXES, DEFAULT_SETTINGS.commandPrefix),
     paletteKeys: normalizePaletteKeys(r.paletteKeys),
     favoritesShown: oneOf(r.favoritesShown, SHOWN_COUNTS, DEFAULT_SETTINGS.favoritesShown),
