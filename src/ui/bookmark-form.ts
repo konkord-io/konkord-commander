@@ -70,9 +70,12 @@ export function createBookmarkForm(spec: BookmarkFormSpec, callbacks: BookmarkFo
   };
 
   /**
-   * Opens the folder list in the palette and, when one is picked, makes it
-   * the chosen folder; the New folder row makes the folder it offers the
-   * chosen one instead. Focus comes back to the Folder field either way.
+   * Opens the folder list in the palette with the chosen folder selected,
+   * or, when a new folder is waiting to be created, the folder that will
+   * hold it, since that is where a typed name goes. When one is picked, it
+   * becomes the chosen folder; the New folder row makes the folder it
+   * offers the chosen one instead. Focus comes back to the Folder field
+   * either way.
    */
   const openFolders = (): void => {
     let offered: NewFolder | null = null;
@@ -80,7 +83,7 @@ export function createBookmarkForm(spec: BookmarkFormSpec, callbacks: BookmarkFo
       placeholder: "Search, or type a new folder like work/clients",
       tag: "Folder",
       enterLabel: "Choose folder",
-      selectedId: created ? undefined : chosen,
+      selectedId: created ? created.parentId : chosen,
       options: spec.folders.map((f) => {
         const { name: own, parent } = splitFolderPath(f.path);
         return { id: f.id, title: own, detail: parent };
