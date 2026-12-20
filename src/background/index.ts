@@ -1,5 +1,5 @@
-import type { ActionsResponse, CommandsResponse, FaviconResponse, OpenContext, RequestMessage, RunActionResponse, SearchResponse, WhatsNewResponse } from "../shared/types";
-import { CLOSE_OVERLAY, QUERY_KEY } from "../shared/messaging";
+import type { ActionsResponse, CommandsResponse, OpenContext, RequestMessage, RunActionResponse, SearchResponse, WhatsNewResponse } from "../shared/types";
+import { CLOSE_OVERLAY, FRAME_READY, QUERY_KEY, SET_FRAME_QUERY } from "../shared/messaging";
 import { readKey } from "../shared/storage";
 import { loadSettings, PALETTE_WIDTH_PX } from "../shared/settings";
 import { commandText } from "../shared/query";
@@ -14,7 +14,6 @@ import { warmHistory, watchHistory } from "./providers/history";
 import { getProvider, listCommands, queryForCommand, resolveQuery } from "./providers/index";
 import { openOptionsPage } from "./options-page";
 import { takeUpdateNotice, watchUpdates } from "./updates";
-import { faviconDataUrl } from "./favicon-data";
 
 const RESULT_LIMIT = 50;
 const MAX_RESULT_LIMIT = 20000;
@@ -123,6 +122,25 @@ async function closeOverlaysExcept(activeTabId: number): Promise<void> {
 }
 
 /**
+ * Passes a message between the palette frame and the content script that
+ * hosts it, both of which live in the sender's tab: the frame's "ready" and
+ * "close" go to the content script in the tab's top frame, and a query a
+ * shortcut hands over goes to the frame. Nothing typed into the palette is
+ * ever part of these messages, and the page itself cannot see them.
+ */
+async function relayToTab(
+  sender: chrome.runtime.MessageSender,
+  msg: Extract<RequestMessage, { type: "frameReady" | "closeFrame" | "frameQuery" }>,
+): Promise<void> {
+  const tabId = sender.tab?.id;
+  if (tabId == null) return;
+  const send = msg.type === "frameQuery"
+    ? chrome.tabs.sendMessage(tabId, { type: SET_FRAME_QUERY, query: msg.query })
+    : chrome.tabs.sendMessage(tabId, { type: msg.type === "frameReady" ? FRAME_READY : CLOSE_OVERLAY }, { frameId: 0 });
+  await send.catch(() => {});
+}
+
+/**
  * Makes chrome.storage.local, which holds the GitHub tokens, readable only
  * by the extension's own pages and service worker. Chrome's default also
  * lets content scripts read it, and those run inside web pages; the
@@ -137,7 +155,9 @@ async function lockLocalStorage(): Promise<void> {
 }
 
 /**
- * Handles one message from the overlay or the fallback window: runs a search
+ * Handles one message from the overlay frame, the content script that hosts
+ * it, or the fallback window: passes messages between the frame and its
+ * content script, opens the fallback window when the frame cannot load, runs a search
  * through the provider the query routes to (inside the bookmark folder the
  * palette entered, if any), opens a chosen result, lists or
  * runs a result's ⌘K actions (with favorites first, and marking favorites
@@ -148,7 +168,7 @@ async function lockLocalStorage(): Promise<void> {
 async function handleMessage(
   msg: RequestMessage,
   sender: chrome.runtime.MessageSender,
-): Promise<SearchResponse | ActionsResponse | CommandsResponse | RunActionResponse | WhatsNewResponse | FaviconResponse> {
+): Promise<SearchResponse | ActionsResponse | CommandsResponse | RunActionResponse | WhatsNewResponse> {
   const ctx: OpenContext = ("ctx" in msg && msg.ctx) || { tabId: sender.tab?.id };
   if (msg.type === "openOptions") {
     await openOptionsPage(msg.tab);
@@ -164,8 +184,13 @@ async function handleMessage(
   if (msg.type === "whatsNew") {
     return { version: await takeUpdateNotice() };
   }
-  if (msg.type === "favicon") {
-    return { dataUrl: await faviconDataUrl(msg.url) };
+  if (msg.type === "frameReady" || msg.type === "closeFrame" || msg.type === "frameQuery") {
+    await relayToTab(sender, msg);
+    return { ok: true };
+  }
+  if (msg.type === "openFallback") {
+    await openFallbackWindow(sender.tab, msg.query);
+    return { ok: true };
   }
   if (msg.type === "actions") {
     const provider = await getProvider(msg.item.providerId);
