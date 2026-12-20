@@ -17,7 +17,8 @@ Work between releases goes on a dev branch, so nothing reaches main before it is
 - Branch features and fixes from the dev branch, and open their PRs (as drafts) against it, never against main.
 - Squash-merge feature and fix PRs into the dev branch, and give each PR a conventional title such as `feat: …`, since the squashed commit takes the PR's title. A merge commit would carry the PR title too, and Release Please would list the change twice: once for the merge commit, once for the commit inside it. GitHub has no merge setting that leaves the title out.
 - Merge the dev branch into main only when it is time to release, with a merge commit (not squash), so Release Please still sees each squashed commit's `feat:` or `fix:` prefix. Give that PR a title without a prefix, such as `Release dev-2`, so the merge commit itself is not counted.
-- After the release, start the next dev branch from main.
+- When a dev branch is started, open its release PR against main right away, as a draft titled `Release dev-N`, so the coming release is always in view. Keep it a draft until it is time to release.
+- After the release, start the next dev branch from main, with its draft release PR.
 
 ## Releasing
 
