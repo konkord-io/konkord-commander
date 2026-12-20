@@ -52,7 +52,7 @@ export async function mountDemoPalette(host: HTMLElement, version: string, accen
     variant: "demo",
     settings,
     ...backgroundHost({ tabId: DEMO_TAB_ID }),
-    whatsNew: async () => null,
+    notice: async () => null,
     openSettings: () => {},
     onClose: () => {},
   });

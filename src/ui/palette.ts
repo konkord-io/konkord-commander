@@ -4,7 +4,7 @@ import { el } from "../shared/dom";
 import { IS_MAC, isPrimaryMod } from "../shared/platform";
 import { formatShortcut } from "../shared/shortcut";
 import { applySettingsTo, nextRowLayout, resolveOpenMode, saveSettings, type Settings } from "../shared/settings";
-import type { ActionDef, FolderCrumb, InfoCard, OpenMode, ResultItem, SearchResponse } from "../shared/types";
+import type { ActionDef, FolderCrumb, InfoCard, Notice, OpenMode, ResultItem, SearchResponse } from "../shared/types";
 import logoUrl from "./logo.png?inline";
 import { createBookmarkForm, splitFolderPath, type BookmarkFormHandle } from "./bookmark-form";
 import type { SettingsTab } from "../shared/settings-tabs";
@@ -17,6 +17,7 @@ import { watchScrollEdges } from "./scroll-edges";
 import { loadKeyboardLayout } from "./key-match";
 import { formatChord, type PaletteKeyId } from "../shared/palette-keys";
 import { createViewMenu, type MenuLink } from "./view-menu";
+import { createNoticeCard, noticeContent, type NoticeContent, type NoticeTarget } from "./notice-card";
 import { createStackState, stackBox, stackEnd } from "./palette-stacks";
 import { createPicks } from "./palette-picks";
 import { createSheet, isKeysProvider, keysView } from "./palette-sheet";
@@ -39,7 +40,8 @@ export interface PaletteHost {
   actions?(item: ResultItem): Promise<ActionDef[]>;
   runAction?(item: ResultItem, actionId: string, value?: string, mode?: OpenMode): Promise<string | void>;
   commands?(): Promise<CommandInfo[]>;
-  whatsNew?(): Promise<string | null>;
+  notice?(): Promise<Notice | null>;
+  dismissNotice?(id: string): Promise<void>;
 }
 
 export interface PaletteHandle {
@@ -137,13 +139,17 @@ function renderCard(card: InfoCard): HTMLLIElement {
 }
 
 /**
- * Keeps each folder name of a path such as "Projects / Styx platform" on
- * one line by joining its words with non-breaking spaces, so a long path
- * only wraps between folders. The length stays the same, so highlight
- * positions still match.
+ * Keeps each folder name of a path such as "Projects / Styx platform", and
+ * each part of info such as "Group Launch · Tab 2 · just now", on one line
+ * by joining its words with non-breaking spaces, so long info only wraps
+ * between folders or between parts. The length stays the same, so
+ * highlight positions still match.
  */
 function keepFolderNamesWhole(text: string): string {
-  return text.split(" / ").map((part) => part.replace(/ /g, " ")).join(" / ");
+  return text
+    .split(" / ")
+    .map((folder) => folder.split(" · ").map((part) => part.replace(/ /g, "\u00a0")).join(" · "))
+    .join(" / ");
 }
 
 /**
@@ -183,7 +189,8 @@ function baseRow(index: number, className = "bp-row"): HTMLLIElement {
  * stack and a folder, or the line icon of a list such as Favorites; a
  * folder row with its own icon, such as a GitHub org, keeps that icon),
  * highlighted title, the details line under it (URL or description) and
- * the info on the right (folder, window, time, flags). A folder or list
+ * the info on the right (folder, window, time, flags; on a stack only when
+ * its ↵ opens its own row, before the count). A folder or list
  * ends with a › to show it can be entered. The Show details and Show info
  * settings hide the details and the info.
  */
@@ -191,7 +198,7 @@ function renderRow(item: ResultItem, index: number, expanded: boolean): HTMLLIEl
   const li = baseRow(index, "bp-row");
   if (item.inStack) li.classList.add("bp-in-stack");
   let icon: HTMLElement;
-  if (item.stack) {
+  if (item.stack && !item.stack.opens) {
     icon = folderIcon(expanded, item.stack.color);
   } else if (item.folder && !item.lineIcon && !item.iconUrl) {
     icon = folderIcon(false);
@@ -225,6 +232,11 @@ function renderRow(item: ResultItem, index: number, expanded: boolean): HTMLLIEl
     li.classList.add("bp-stack");
     li.classList.toggle("bp-stack-open", expanded);
     li.setAttribute("aria-expanded", String(expanded));
+    if (item.stack.opens && item.detail) {
+      const detail = el("div", "bp-detail", item.detail);
+      detail.title = item.detail;
+      li.append(detail);
+    }
     const tag = el("div", "bp-stack-tag");
     if (item.stack.items.length < item.stack.count) tag.title = `Opens the first ${item.stack.items.length}`;
     tag.append(el("span", "bp-stack-count", String(item.stack.count)));
@@ -548,22 +560,19 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     settingsLabel: () => (settingsTab === "history" ? "History settings" : "Settings"),
   });
   footer.append(menu.button);
-  if (live && host.whatsNew) {
-    void host.whatsNew().then((version) => {
-      if (!version || closed) return;
-      const news = el("button", "bp-news");
-      news.type = "button";
-      news.append(el("span", "bp-news-dot"), `Updated to ${version} · What's new`);
-      news.title = "Open the changelog";
-      news.addEventListener("mousedown", (e) => e.preventDefault());
-      news.addEventListener("click", () => void openLink("changelog"));
-      footer.insertBefore(news, menu.button);
-    });
-  }
 
   const formHost = el("div", "bp-form-host");
   formHost.hidden = true;
   panel.append(bar, formHost, list, status, footer, menu.element);
+  let notice: { id: string; content: NoticeContent; card: HTMLElement } | undefined;
+  if (live && host.notice) {
+    void host
+      .notice()
+      .then((found) => {
+        if (found && !closed) showNotice(found);
+      })
+      .catch(() => {});
+  }
   panel.addEventListener("mousedown", (e) => {
     const target = e.target as Node;
     if (!menu.element.contains(target) && !menu.button.contains(target)) menu.close();
@@ -1017,6 +1026,63 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   }
 
   /**
+   * Puts the welcome or update card the background handed out between the
+   * search field and the results, and shows or hides it for the current
+   * view.
+   */
+  function showNotice(found: Notice): void {
+    const content = noticeContent(found, !!host.openSettings);
+    const card = createNoticeCard(content, actionIcon, (target) => runNotice(target), () => dismissNotice());
+    notice = { id: found.id, content, card };
+    panel.insertBefore(card, formHost);
+    syncNotice();
+  }
+
+  /**
+   * Tells whether the notice card belongs on screen now: only on the
+   * palette's own start, the results view with nothing typed and outside
+   * bookmark folders, so typing a search hides it and clearing the field
+   * brings it back.
+   */
+  function noticeShows(): boolean {
+    return !!notice && view.kind === "results" && query() === "" && !inFolder();
+  }
+
+  /**
+   * Shows or hides the notice card for the current view.
+   */
+  function syncNotice(): void {
+    if (notice) notice.card.hidden = !noticeShows();
+  }
+
+  /**
+   * Retires the notice card for good on every computer (the background
+   * keeps the dismissal in sync storage) and takes it away.
+   */
+  function dismissNotice(): void {
+    if (!notice) return;
+    const { id, card } = notice;
+    notice = undefined;
+    card.remove();
+    void host.dismissNotice?.(id).catch(() => {});
+  }
+
+  /**
+   * Runs one of the notice card's buttons, which also retires the card:
+   * Settings opens the options page and closes the palette, the manual and
+   * the changelog open in a new tab.
+   */
+  function runNotice(target: NoticeTarget): void {
+    dismissNotice();
+    if (target === "settings") {
+      host.openSettings?.();
+      close();
+    } else {
+      void openLink(target);
+    }
+  }
+
+  /**
    * Shows the key hints for the current view in the footer. Results show
    * the open-mode keys, unless the source has its own ↵ action (such as
    * /tabs switching to a tab), which then is the only ↵ hint. An action
@@ -1026,6 +1092,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
    * what ↵ does in a pick list.
    */
   function setHints(kind: ViewKind, confirmHint = "Confirm"): void {
+    syncNotice();
     hintsBox.textContent = "";
     hintsForRow = rowKind();
     renderCrumbs();
@@ -1102,9 +1169,12 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   /**
    * Moves the selection highlight to a row and scrolls it into view. In
    * the results, which can grow as you scroll, it stops at the first and
-   * last row; the shorter lists (actions, commands) wrap around.
+   * last row; the shorter lists (actions, commands) wrap around. With
+   * reveal false (the mouse hovering a row) the list stays where it is, so
+   * a half-hidden row the pointer passes over on its way to the footer
+   * does not scroll the list under it.
    */
-  function select(index: number): void {
+  function select(index: number, reveal = true): void {
     const count = rowCount();
     if (count === 0) {
       if (view.kind === "results" && rowKind() !== hintsForRow) setHints("results");
@@ -1116,9 +1186,11 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     const row = rows[selected];
     if (row) {
       row.setAttribute("aria-selected", "true");
-      const header = row.previousElementSibling;
-      if (header instanceof HTMLElement && header.classList.contains("bp-group")) revealInList(list, header);
-      revealInList(list, row);
+      if (reveal) {
+        const header = row.previousElementSibling;
+        if (header instanceof HTMLElement && header.classList.contains("bp-group")) revealInList(list, header);
+        revealInList(list, row);
+      }
       input.setAttribute("aria-activedescendant", row.id);
     }
     if (view.kind === "results" && rowKind() !== hintsForRow) setHints("results");
@@ -1969,7 +2041,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   function activate(index: number, e: KeyboardEvent | MouseEvent): void {
     if (isSheet()) return;
     if (view.kind === "results" && picks.size > 0 && picksToActions()) void showActions(picks.bulk(currentPickNoun()));
-    else if (view.kind === "results" && items[index]?.stack) toggleStack(index);
+    else if (view.kind === "results" && items[index]?.stack && !items[index].stack?.opens) toggleStack(index);
     else if (view.kind === "results" && opensFolderRow(items[index], e)) void openItem(index, modeFromEvent(e, settings.openMode));
     else if (view.kind === "results" && items[index]?.folder) enterFolder(items[index].id);
     else if (view.kind === "results" && items[index]?.actionId) void startRowAction(items[index], modeFromEvent(e, settings.openMode));
@@ -1995,7 +2067,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
    */
   async function openItem(index: number, mode: OpenMode): Promise<void> {
     const item = items[index];
-    if (!item || item.actionId || item.stack || (item.folder && !item.folderKeys?.openLabel) || closed || !live) return;
+    if (!item || item.actionId || (item.stack && !item.stack.opens) || (item.folder && !item.folderKeys?.openLabel) || closed || !live) return;
     const target = picks.size > 0 && view.kind === "results" ? { ...item, bulk: picks.pages() } : item;
     await handOff(() => host.open(target, mode));
   }
@@ -2016,6 +2088,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   }
 
   input.addEventListener("input", () => {
+    syncNotice();
     if (view.kind === "results") clearPicks();
     if (view.kind === "results" || view.kind === "commands") onQueryInput();
     else if (view.kind === "actions") renderActions();
@@ -2039,6 +2112,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
       inFolder: view.kind === "results" && inFolder(),
       typed: !isEmptyQuery(query(), settings.commandPrefix),
       reorder: view.kind === "results" && reorderable,
+      notice: noticeShows(),
     });
     if (intent.kind === "composing") return;
     if (intent.kind === "toggle-menu") {
@@ -2126,6 +2200,12 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
       case "complete":
         if (view.kind === "commands") completeCommand(view.shown[selected]);
         break;
+      case "notice-run":
+        if (notice?.content.buttons[0]) runNotice(notice.content.buttons[0].target);
+        break;
+      case "notice-dismiss":
+        dismissNotice();
+        break;
       case "enter":
         if (view.kind === "prompt") void submitAction();
         else activate(selected, e);
@@ -2139,7 +2219,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   list.addEventListener("mousemove", (e) => {
     if (view.kind === "actions" && view.asking) return;
     const row = (e.target as HTMLElement).closest<HTMLElement>(".bp-row");
-    if (row && Number(row.dataset.index) !== selected) select(Number(row.dataset.index));
+    if (row && Number(row.dataset.index) !== selected) select(Number(row.dataset.index), false);
   });
 
   list.addEventListener("mousedown", (e) => e.preventDefault());
@@ -2207,7 +2287,9 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
    * page and other tabs follow.
    */
   function cycleRowLayout(): void {
-    const { change, label } = nextRowLayout(settings);
+    const rows = view.kind === "results" ? items : [];
+    const shown = rows.length ? { details: rows.some((i) => !!i.subtitle), info: rows.some((i) => !!i.detail) } : undefined;
+    const { change, label } = nextRowLayout(settings, shown);
     applySettings({ ...settings, ...change });
     setStatus(label);
     window.setTimeout(() => {

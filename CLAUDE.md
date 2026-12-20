@@ -9,6 +9,15 @@ Releases are made by Release Please from the commit subjects, so every commit ne
 - `docs:`, `chore:`, `ci:`, `test:` and `refactor:` are for everything else. They stay out of the changelog.
 - No attribution lines such as Co-Authored-By.
 
+## Branches
+
+Work between releases goes on a dev branch, so nothing reaches main before it is released: a push to main deploys the website and updates the Release Please PR.
+
+- The dev branches are numbered: `dev-1`, `dev-2` and so on. Use the newest one that has not been merged to main yet. If there is none, start the next number from main.
+- Branch features and fixes from the dev branch, and open their PRs (as drafts) against it, never against main.
+- Merge the dev branch into main only when it is time to release, with a merge commit (not squash), so Release Please still sees each commit's `feat:` or `fix:` prefix.
+- After the release, start the next dev branch from main.
+
 ## Releasing
 
 Read `RELEASE.md` before doing any release work. In short:

@@ -32,6 +32,7 @@ While the palette is open, the `/tabs` or `/history` key switches to the other c
 | `⌥→` on a bookmark | Go to the folder it is in, with the bookmark selected |
 | `⌫` / `←` inside a folder, org or list | Go up one level, when nothing is typed (`←` with the cursor at the start) |
 | `⌥↑` / `⌥↓` in **All favorites** | Move the selected favorite up or down in your order, when nothing is typed |
+| `⌥↵` / `⌥⌫` while the [welcome or update card](using-the-palette.md#welcome-and-update-card) shows | Run its first button / dismiss it |
 | `↵` / `→` on a history stack | Open the stack in place; `↵` on its row or `←` inside it folds it again |
 | `⌥→` / `⌥←` in `/tabs` and `/history` | Open or fold every stack in the list |
 | `⌘K` | Actions for the selected result, also for a history stack, a tab group or a bookmark folder (*changeable*) |

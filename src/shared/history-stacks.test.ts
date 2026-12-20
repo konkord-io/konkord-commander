@@ -97,9 +97,9 @@ describe("autostack settings", () => {
     expect(normalizeAutostackSkip("wiki.acme.test")).toEqual([]);
   });
 
-  it("starts off, at 5 pages, with no sites kept out", () => {
+  it("starts on, at 5 pages, with no sites kept out", () => {
     const settings = normalizeSettings({});
-    expect([settings.historyAutostack, settings.historyAutostackMin, settings.historyAutostackSkip]).toEqual([false, 5, []]);
+    expect([settings.historyAutostack, settings.historyAutostackMin, settings.historyAutostackSkip]).toEqual([true, 5, []]);
   });
 });
 

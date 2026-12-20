@@ -89,6 +89,8 @@ export function shortcutGroups(input: ShortcutListInput): KeyGroup[] {
       { label: "Go up one folder or list", keys: ["⌫", "←"], note: "With nothing typed" },
       { label: "Actions for the selected folder", keys: [own("actions")], note: "Open all, new bookmark here, rename, delete" },
       { label: "Move the selected favorite up or down", keys: [k(["alt"], "↑"), k(["alt"], "↓")], note: "In All favorites, with nothing typed" },
+      { label: "Run the first button of the welcome or update card", keys: [k(["alt"], "↵")], note: "While the card shows" },
+      { label: "Dismiss the welcome or update card", keys: [k(["alt"], "⌫")], note: "While the card shows" },
       { label: "Clear the search, then leave the folders and lists, then close", keys: ["esc"], note: "Each press takes one step" },
       { label: "Actions", keys: [own("actions")] },
       { label: "Add to or remove from favorites", keys: [own("favorite")] },

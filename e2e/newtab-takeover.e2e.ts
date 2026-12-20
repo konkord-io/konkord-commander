@@ -13,7 +13,7 @@ let page: Page;
  * one, as the background does (Chrome's command shortcuts can't be pressed
  * from a test). Returns the takeover page once the palette has focus.
  */
-async function takeOver(p: Page): Promise<Page> {
+async function takeOver(): Promise<Page> {
   const opened = ext.context.waitForEvent("page");
   await ext.worker.evaluate(async () => {
     const [tab] = await chrome.tabs.query({ url: "chrome://newtab/" });
@@ -58,18 +58,18 @@ beforeEach(async () => {
 
 describe("the New Tab takeover page", () => {
   it("looks like an unchanged New Tab", async () => {
-    page = await takeOver(page);
+    page = await takeOver();
     expect(await page.title()).toBe("New Tab");
   });
 
   it("goes back to the New Tab page on Esc", async () => {
-    page = await takeOver(page);
+    page = await takeOver();
     await page.keyboard.press("Escape");
     await waitForNewTab(page);
   });
 
   it("does not come back with Back after Esc", async () => {
-    page = await takeOver(page);
+    page = await takeOver();
     await page.keyboard.press("Escape");
     await waitForNewTab(page);
     await page.goBack().catch(() => null);
@@ -78,7 +78,7 @@ describe("the New Tab takeover page", () => {
   });
 
   it("opens a result in the same tab, and Back from there returns to the New Tab page", async () => {
-    page = await takeOver(page);
+    page = await takeOver();
     await page.keyboard.type("Takeover target", { delay: 10 });
     await page.waitForTimeout(400);
     await page.keyboard.press("Enter");

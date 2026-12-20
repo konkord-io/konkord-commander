@@ -64,7 +64,9 @@ export function resultHints(base: OpenMode, actionsKey = `${MOD_LABEL}K`): Hint[
 /**
  * Names the kind of the selected result for the footer hints: "picked:N"
  * while N pages are picked, an action row (with what ↵ does on it), a
- * folded or an open history stack, a list such as Favorites, a folder, a
+ * folded or an open history stack, a folded or an open stack whose ↵
+ * opens its own row (such as a favorite page open in several tabs), a
+ * list such as Favorites, a folder, a
  * folder row with its own keys (such as a GitHub org, "folder:" and its
  * key labels), a row whose folder ⌥→ goes to ("goto"), a row with nothing
  * to open, "none" when no row is selected (such as while a folder
@@ -76,6 +78,7 @@ export function rowKind(item: ResultItem | undefined, picked: number, isOpen: (i
   if (picked > 0) return `picked:${picked}`;
   if (!item) return "none";
   if (item?.actionId) return `action:${item.enterLabel ?? ""}`;
+  if (item?.stack?.opens) return isOpen(item) ? "opens-stack-open" : "opens-stack";
   if (item?.stack) return isOpen(item) ? "stack-open" : "stack";
   if (item?.list) return "list";
   if (item?.folder && item.folderKeys) return `folder:${[item.folderKeys.enterLabel, item.folderKeys.openLabel, item.folderKeys.actionsLabel].join("|")}`;
@@ -201,7 +204,8 @@ function pickedHints(ctx: HintContext): Hint[] {
  * pickedHints); only ↵ and esc on an action row, with what ↵ does on
  * it (such as opening the bookmark form, or running a custom source's
  * action); expand or fold, and the actions, on a history stack or tab
- * group; open on a list such as Favorites; open and the actions on a
+ * group; open (with the source's own ↵ label) and → or ← to show or hide
+ * the rows, on a stack whose ↵ opens its own row; open on a list such as Favorites; open and the actions on a
  * folder (see folderHints); only the actions on a row with nothing to
  * open; the source's own ↵ action (such as /tabs switching to a tab, or
  * /settings opening the settings) when it has one; otherwise the
@@ -217,6 +221,8 @@ function resultsHints(ctx: HintContext): Hint[] {
   if (ctx.row.startsWith("action:")) return [["↵", ctx.row.slice(7) || "Open"], ...leave];
   if (ctx.row === "stack") return [["↵", "Expand stack"], [`${ALT_LABEL}→`, "Open all"], ...actionsHint(ctx), ...leave];
   if (ctx.row === "stack-open") return [["↵", "Fold stack"], [`${ALT_LABEL}←`, "Fold all"], ...actionsHint(ctx), ...leave];
+  if (ctx.row === "opens-stack") return [["↵", ctx.enterLabel ?? "Open"], ["→", "Show all"], ...actionsHint(ctx), ...leave];
+  if (ctx.row === "opens-stack-open") return [["↵", ctx.enterLabel ?? "Open"], ["←", "Hide all"], ...actionsHint(ctx), ...leave];
   if (ctx.row === "list") return [["↵ / →", "Open"], ...leave];
   if (ctx.row === "folder" || ctx.row.startsWith("folder:")) return [...folderHints(ctx), ...leave];
   if (ctx.row === "no-open") return [...actionsHint(ctx), ...leave];
