@@ -18,6 +18,47 @@ export const FRAME_MODE_PARAM = "mode";
 export const FRAME_MODE_OVERLAY = "overlay";
 
 /**
+ * Query parameter value that makes palette.html run as the page that takes
+ * over an empty New Tab tab, where Chrome forbids the overlay.
+ */
+export const FRAME_MODE_TAB = "tab";
+
+/**
+ * Builds the address of the palette page that takes over a New Tab tab,
+ * from its base URL (chrome.runtime.getURL("palette.html")), starting with
+ * the query a shortcut handed over, if any.
+ */
+export function tabPageUrl(base: string, query: string | undefined): string {
+  const url = new URL(base);
+  url.searchParams.set(FRAME_MODE_PARAM, FRAME_MODE_TAB);
+  if (query) url.searchParams.set("q", query);
+  return url.toString();
+}
+
+/**
+ * Tells whether palette.html was opened as the page that takes over a New
+ * Tab tab, from its query string.
+ */
+export function isTabMode(search: string): boolean {
+  return new URLSearchParams(search).get(FRAME_MODE_PARAM) === FRAME_MODE_TAB;
+}
+
+/**
+ * Tells whether a tab's address is Commander's own New Tab takeover page,
+ * given the base URL of palette.html, so the shortcut there closes it
+ * instead of trying to inject the overlay.
+ */
+export function isTabPageAddress(url: string | undefined, base: string): boolean {
+  if (!url) return false;
+  try {
+    const page = new URL(url);
+    return page.origin + page.pathname === new URL(base).origin + new URL(base).pathname && isTabMode(page.search);
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Builds the address of the palette page in overlay mode from its base URL
  * (chrome.runtime.getURL("palette.html"), which content scripts get as the
  * session's dynamic URL), starting with the query a shortcut handed over,

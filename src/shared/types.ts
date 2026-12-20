@@ -214,4 +214,5 @@ export type RequestMessage =
   | { type: "frameReady" }
   | { type: "closeFrame" }
   | { type: "frameQuery"; query: string }
-  | { type: "openFallback"; query?: string };
+  | { type: "openFallback"; query?: string }
+  | { type: "leaveTabPage" };

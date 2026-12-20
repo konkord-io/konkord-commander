@@ -1,8 +1,9 @@
 import type { ActionsResponse, CommandsResponse, OpenContext, RequestMessage, RunActionResponse, SearchResponse, WhatsNewResponse } from "../shared/types";
-import { CLOSE_OVERLAY, FRAME_READY, QUERY_KEY, SET_FRAME_QUERY } from "../shared/messaging";
+import { CLOSE_OVERLAY, FRAME_READY, isTabPageAddress, QUERY_KEY, SET_FRAME_QUERY, tabPageUrl } from "../shared/messaging";
 import { readKey } from "../shared/storage";
 import { loadSettings, PALETTE_WIDTH_PX } from "../shared/settings";
 import { fallbackWindowBounds } from "./window-bounds";
+import { isNewTabPage } from "./new-tab";
 import { commandText } from "../shared/query";
 import { commandSymbol } from "./live-settings";
 import { clearRepoCache } from "./github/repos";
@@ -65,9 +66,39 @@ async function openFallbackWindow(tab: chrome.tabs.Tab | undefined, query?: stri
 }
 
 /**
+ * Gives the address of palette.html under the extension's fixed id. A tab
+ * shows the page there even when it was opened through the dynamic address
+ * chrome.runtime.getURL returns (palette.html is web-accessible with
+ * use_dynamic_url), so this is the one to recognise the takeover page by.
+ */
+function tabPageBase(): string {
+  return `chrome-extension://${chrome.runtime.id}/palette.html`;
+}
+
+/**
+ * Sends a tab showing Commander's New Tab takeover page back to the New Tab
+ * page, unless the tab is already on its way to a result opened there. It
+ * loads the New Tab page afresh rather than going back, since Chrome skips
+ * the New Tab page's history entry once an extension has navigated away
+ * from it.
+ */
+async function leaveTabPage(tabId: number | undefined): Promise<void> {
+  if (tabId == null) return;
+  const tab = await chrome.tabs.get(tabId).catch(() => null);
+  const base = tabPageBase();
+  if (!tab || !isTabPageAddress(tab.url, base)) return;
+  if (tab.pendingUrl && !isTabPageAddress(tab.pendingUrl, base)) return;
+  await chrome.tabs.update(tabId, { url: "chrome://newtab/" }).catch(() => {});
+}
+
+/**
  * Shows or hides the palette for a tab: injects the overlay content script,
  * which toggles itself if already present, and falls back to the popup
- * window when injection is not allowed. A query, such as "/tabs " from the
+ * window when injection is not allowed. On the New Tab page, where the
+ * overlay is not allowed either but the tab is empty, the tab loads
+ * Commander's own page with the overlay look instead (not in incognito,
+ * where the extension's pages cannot load); on that page the shortcut
+ * closes it again, or shows the query it hands over. A query, such as "/tabs " from the
  * open-tabs shortcut, is handed to the overlay first so it opens with that
  * command filled in. Starts loading recent history at the same time, so
  * /history is quick once asked for.
@@ -77,6 +108,16 @@ async function togglePalette(tab: chrome.tabs.Tab | undefined, query?: string): 
   const target = tab ?? (await chrome.tabs.query({ active: true, lastFocusedWindow: true }))[0];
   if (target?.id == null) {
     await openFallbackWindow(undefined, query);
+    return;
+  }
+  const base = tabPageBase();
+  if (isTabPageAddress(target.url, base)) {
+    if (query) await chrome.tabs.update(target.id, { url: tabPageUrl(base, query) });
+    else await leaveTabPage(target.id);
+    return;
+  }
+  if (!target.incognito && isNewTabPage(target.url ?? target.pendingUrl)) {
+    await chrome.tabs.update(target.id, { url: tabPageUrl(base, query) });
     return;
   }
   try {
@@ -157,7 +198,8 @@ async function lockLocalStorage(): Promise<void> {
 /**
  * Handles one message from the overlay frame, the content script that hosts
  * it, or the fallback window: passes messages between the frame and its
- * content script, opens the fallback window when the frame cannot load, runs a search
+ * content script, opens the fallback window when the frame cannot load,
+ * sends the New Tab takeover page back when it closes, runs a search
  * through the provider the query routes to (inside the bookmark folder the
  * palette entered, if any), opens a chosen result, lists or
  * runs a result's ⌘K actions (with favorites first, and marking favorites
@@ -186,6 +228,10 @@ async function handleMessage(
   }
   if (msg.type === "frameReady" || msg.type === "closeFrame" || msg.type === "frameQuery") {
     await relayToTab(sender, msg);
+    return { ok: true };
+  }
+  if (msg.type === "leaveTabPage") {
+    await leaveTabPage(sender.tab?.id);
     return { ok: true };
   }
   if (msg.type === "openFallback") {
@@ -296,3 +342,4 @@ chrome.runtime.onMessage.addListener((msg: RequestMessage, sender, sendResponse)
     });
   return true;
 });
+
