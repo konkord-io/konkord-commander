@@ -2287,7 +2287,9 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
    * page and other tabs follow.
    */
   function cycleRowLayout(): void {
-    const { change, label } = nextRowLayout(settings);
+    const rows = view.kind === "results" ? items : [];
+    const shown = rows.length ? { details: rows.some((i) => !!i.subtitle), info: rows.some((i) => !!i.detail) } : undefined;
+    const { change, label } = nextRowLayout(settings, shown);
     applySettings({ ...settings, ...change });
     setStatus(label);
     window.setTimeout(() => {

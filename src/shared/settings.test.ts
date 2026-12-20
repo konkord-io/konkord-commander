@@ -110,6 +110,22 @@ describe("nextRowLayout", () => {
     expect(labels).toEqual(["Title and description", "Title, description and info", "Title and info", "Title only"]);
     expect(state).toEqual({ showUrl: false, showFolder: false });
   });
+
+  it("skips the styles that look the same in a list with no info, such as inside a folder", () => {
+    const shown = { details: true, info: false };
+    expect(nextRowLayout({ showUrl: false, showFolder: true }, shown)).toEqual({ change: { showUrl: true, showFolder: false }, label: "Title and description" });
+    expect(nextRowLayout({ showUrl: true, showFolder: false }, shown)).toEqual({ change: { showUrl: false, showFolder: true }, label: "Title and info" });
+  });
+
+  it("skips the styles that look the same in a list with no description line", () => {
+    const shown = { details: false, info: true };
+    expect(nextRowLayout({ showUrl: false, showFolder: true }, shown).label).toBe("Title only");
+    expect(nextRowLayout({ showUrl: false, showFolder: false }, shown).label).toBe("Title, description and info");
+  });
+
+  it("just steps on when nothing in the list would change", () => {
+    expect(nextRowLayout({ showUrl: false, showFolder: false }, { details: false, info: false }).label).toBe("Title and description");
+  });
 });
 
 describe("appearanceDefaults", () => {
