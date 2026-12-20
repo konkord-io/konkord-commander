@@ -455,6 +455,16 @@ async function copyText(text: string, scratch: HTMLElement): Promise<void> {
 export function createPalette(container: HTMLElement | ShadowRoot, host: PaletteHost): PaletteHandle {
   const live = host.variant !== "preview";
   const takesFocus = live && host.variant !== "demo";
+  const mayFocus = host.variant !== "demo";
+
+  /**
+   * Moves focus to the search field. The website's demo never takes focus,
+   * so a page that runs it keeps its own keyboard, and so does the real
+   * palette when it is open over that page.
+   */
+  function focusInput(): void {
+    if (mayFocus) input.focus({ preventScroll: true });
+  }
   if (live) loadKeyboardLayout();
   const root = el("div", `bp-root bp-${host.variant}`);
   if (host.variant === "overlay") {
@@ -894,7 +904,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     input.readOnly = false;
     setInput(`${commandText(settings.commandPrefix, prefix)} `);
     leaveCommands();
-    input.focus({ preventScroll: true });
+    focusInput();
   }
 
   /**
@@ -967,7 +977,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     input.readOnly = false;
     setInput(`${commandText(settings.commandPrefix, BUILTIN_PREFIXES[4])} `);
     leaveCommands();
-    input.focus({ preventScroll: true });
+    focusInput();
   }
 
   /**
@@ -1053,7 +1063,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
    */
   function onWindowFocus(): void {
     if (closed) return;
-    input.focus({ preventScroll: true });
+    focusInput();
     syncFocusHint();
   }
 
@@ -1506,7 +1516,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     scope.textContent = "Actions";
     setHints("actions");
     renderActions();
-    input.focus({ preventScroll: true });
+    focusInput();
   }
 
   /**
@@ -1568,7 +1578,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
       scope.textContent = action.label;
       setHints("prompt");
       setStatus("");
-      input.focus({ preventScroll: true });
+      focusInput();
       input.select();
       return;
     }
@@ -1604,7 +1614,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     formHost.hidden = false;
     setHints("form");
     setStatus("");
-    form.focus();
+    if (mayFocus) form.focus();
   }
 
   /**
@@ -1658,7 +1668,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     setInput("");
     input.placeholder = request.placeholder;
     scope.textContent = request.tag;
-    input.focus({ preventScroll: true });
+    focusInput();
     renderPick(request.selectedId);
   }
 
@@ -1755,7 +1765,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
       pending: "Saving…",
       beforeShow: () => {
         clearForm();
-        input.focus({ preventScroll: true });
+        focusInput();
       },
     });
   }
@@ -1768,7 +1778,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   async function toggleFavorite(item: ResultItem): Promise<void> {
     if (busy || !host.runAction) return;
     if (view.kind === "results") savedQuery = query();
-    await runThenShowResults(() => host.runAction!(item, "favorite"), item.id, { beforeShow: () => input.focus({ preventScroll: true }) });
+    await runThenShowResults(() => host.runAction!(item, "favorite"), item.id, { beforeShow: () => focusInput() });
   }
 
   /**
@@ -1851,7 +1861,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
       finishPick(null);
     } else if (view.kind === "form") {
       clearForm();
-      input.focus({ preventScroll: true });
+      focusInput();
       if (view.actions) void showActions(view.item, view.actions);
       else showResults(view.item.id);
     } else if (view.kind === "actions" && view.asking) {
@@ -2135,7 +2145,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
 
   setHints("results");
   if (takesFocus) {
-    bar.addEventListener("click", () => input.focus({ preventScroll: true }));
+    bar.addEventListener("click", () => focusInput());
     window.addEventListener("focus", onWindowFocus);
     window.addEventListener("blur", syncFocusHint);
     input.focus();
