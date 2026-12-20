@@ -80,11 +80,15 @@ export function parseNextLink(link: string | null): string | null {
 }
 
 /**
- * Turns an API path such as "/user" into a full GitHub API URL, leaving a
- * full URL (such as a Link header's next page) as it is.
+ * Turns an API path such as "/user" into a full GitHub API URL. A full URL
+ * (such as a Link header's next page) is accepted only when its origin is
+ * exactly https://api.github.com, so the token can never be sent anywhere
+ * else; any other origin throws.
  */
-function apiUrl(pathOrUrl: string): string {
-  return pathOrUrl.startsWith("http") ? pathOrUrl : `${GITHUB_API}${pathOrUrl}`;
+export function apiUrl(pathOrUrl: string): string {
+  const url = new URL(pathOrUrl, `${GITHUB_API}/`);
+  if (url.origin !== GITHUB_API) throw new Error(`Refusing to send the GitHub token to ${url.origin}.`);
+  return url.toString();
 }
 
 /**
