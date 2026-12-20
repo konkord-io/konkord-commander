@@ -1,9 +1,21 @@
+import useDocusaurusContext from "@docusaurus/useDocusaurusContext";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { DemoPlayer, initialView } from "./demo-script";
+import type { DemoPalette } from "./real/boot";
+import type { Driver } from "./real/script";
 import "./demo.css";
 
 const SMALL = "(max-width: 900px)";
 const REDUCED = "(prefers-reduced-motion: reduce)";
+
+const THEMES: { id: string; name: string; sh: number; sc: number; hh: number; hc: number }[] = [
+  { id: "graphite", name: "Graphite", sh: 285, sc: 0.12, hh: 40, hc: 1 },
+  { id: "konkord", name: "Konkord", sh: 45, sc: 1.3, hh: 55, hc: 1 },
+  { id: "ocean", name: "Ocean", sh: 255, sc: 1.4, hh: 195, hc: 0.9 },
+  { id: "forest", name: "Forest", sh: 160, sc: 1.3, hh: 75, hc: 1 },
+  { id: "dusk", name: "Dusk", sh: 285, sc: 1.4, hh: 350, hc: 1 },
+  { id: "wine", name: "Wine", sh: 10, sc: 1.3, hh: 85, hc: 0.9 },
+  { id: "nordic", name: "Nordic", sh: 240, sc: 0.6, hh: 165, hc: 0.9 },
+];
 
 /**
  * Follows a media query, false during the server render.
@@ -21,27 +33,35 @@ function useMedia(query: string): boolean {
 }
 
 /**
- * A mock-up of the palette that plays a scripted loop: bookmarks, smart
- * search, ⌘K actions, /tabs, stacked /history and a GitHub command. On wide
- * screens it sits in the hero; on small screens it is hidden until open is
- * set, and then fills the screen as an overlay that onClose closes (✕, esc
- * or a click outside). The loop runs only while the demo is on screen and
- * the tab is visible; with reduced motion it shows the first scene still.
+ * The extension's own palette, running on the page with sample bookmarks,
+ * tabs, history, GitHub repos and an /ops service, played by a script that
+ * types and presses keys: smart search, ⌘K actions, /tabs with several
+ * picked, stacked /history, /gh and /ops. The palette code loads the first
+ * time the demo comes on screen. On wide screens it sits in the hero; on
+ * small screens it is hidden until open is set, and then fills the screen
+ * as an overlay that onClose closes (✕, esc or a click outside). The loop
+ * runs only while the demo is on screen and the tab is visible; with
+ * reduced motion the palette shows its first view and stays still. Next to
+ * it, a theme picker switches the palette between the extension's seven
+ * accent pairs, in dark or light.
  */
 export default function HeroDemo({ open, onClose }: { open: boolean; onClose: () => void }): ReactNode {
+  const version = String(useDocusaurusContext().siteConfig.customFields?.version ?? "");
   const small = useMedia(SMALL);
   const reduced = useMedia(REDUCED);
   const stage = useRef<HTMLDivElement>(null);
-  const query = useRef<HTMLSpanElement>(null);
-  const chip = useRef<HTMLSpanElement>(null);
-  const list = useRef<HTMLDivElement>(null);
-  const footer = useRef<HTMLDivElement>(null);
+  const host = useRef<HTMLDivElement>(null);
   const caption = useRef<HTMLDivElement>(null);
-  const progress = useRef<HTMLDivElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
+  const palette = useRef<DemoPalette | null>(null);
+  const [ready, setReady] = useState(false);
+  const [failed, setFailed] = useState(false);
   const [onScreen, setOnScreen] = useState(false);
   const [tabVisible, setTabVisible] = useState(true);
-  const first = initialView();
+  const [accent, setAccent] = useState("konkord");
+  const [mode, setMode] = useState<"dark" | "light">("dark");
+  const theme = useRef({ accent, mode });
+  theme.current = { accent, mode };
 
   useEffect(() => {
     const el = stage.current;
@@ -57,16 +77,48 @@ export default function HeroDemo({ open, onClose }: { open: boolean; onClose: ()
   }, []);
 
   const shown = small ? open : onScreen;
-  const playing = shown && tabVisible && !reduced;
 
   useEffect(() => {
-    if (!playing) return;
-    const [q, c, l, f, cap, prog] = [query.current, chip.current, list.current, footer.current, caption.current, progress.current];
-    if (!q || !c || !l || !f || !cap || !prog) return;
-    const player = new DemoPlayer({ query: q, chip: c, list: l, footer: f, caption: cap, progress: prog });
-    player.play();
-    return () => player.stop();
-  }, [playing]);
+    const visible = window.matchMedia(SMALL).matches ? open : onScreen;
+    if (!visible || palette.current || !host.current) return;
+    let cancelled = false;
+    void import("./real/boot")
+      .then(({ mountDemoPalette }) => mountDemoPalette(host.current as HTMLDivElement, version, theme.current.accent, theme.current.mode))
+      .then((p) => {
+        if (cancelled) return p.destroy();
+        palette.current = p;
+        setReady(true);
+      })
+      .catch((err: unknown) => {
+        console.error("Konkord demo failed to start", err);
+        setFailed(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, onScreen, version]);
+
+  useEffect(() => {
+    palette.current?.setTheme(accent, mode);
+  }, [accent, mode, ready]);
+
+  const playing = ready && shown && tabVisible && !reduced;
+
+  useEffect(() => {
+    const visible = window.matchMedia(SMALL).matches ? open : onScreen;
+    if (!playing || !visible || !palette.current) return;
+    let driver: Driver | null = null;
+    let stopped = false;
+    void import("./real/script").then(({ Driver: D }) => {
+      if (stopped || !palette.current) return;
+      driver = new D(palette.current, caption.current);
+      driver.play();
+    });
+    return () => {
+      stopped = true;
+      driver?.stop();
+    };
+  }, [playing, open, onScreen]);
 
   useEffect(() => {
     if (!(small && open)) return;
@@ -99,26 +151,35 @@ export default function HeroDemo({ open, onClose }: { open: boolean; onClose: ()
         </button>
       )}
       <div className="kd-frame">
-        <div className="kd-palette" aria-hidden>
-          <div className="kd-input">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-              <circle cx="11" cy="11" r="7" />
-              <path d="m20 20-3.5-3.5" />
-            </svg>
-            <span className="kd-field">
-              <span ref={query} />
-              <span className="kd-caret" />
-            </span>
-            <span ref={chip} className="kd-chip">
-              {first.chip}
-            </span>
-          </div>
-          <div ref={list} className="kd-list" dangerouslySetInnerHTML={{ __html: first.list }} />
-          <div ref={footer} className="kd-footer" dangerouslySetInnerHTML={{ __html: first.footer }} />
+        <div ref={host} className={`kd-host${ready ? " kd-ready" : ""}`} aria-hidden>
+          {failed && <p className="kd-failed">The demo could not start in this browser.</p>}
         </div>
         <div className="kd-captionRow">
-          <div ref={caption} className="kd-caption" dangerouslySetInnerHTML={{ __html: first.caption }} />
-          <div ref={progress} className="kd-progress" />
+          <div ref={caption} className="kd-caption" />
+          <div className="kd-themes" role="group" aria-label="Theme">
+            {THEMES.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                className="kd-swatch"
+                title={t.name}
+                aria-label={t.name}
+                aria-pressed={accent === t.id}
+                onClick={() => setAccent(t.id)}
+                style={{ ["--sh" as string]: t.sh, ["--sc" as string]: t.sc, ["--hh" as string]: t.hh, ["--hc" as string]: t.hc }}
+              >
+                <span />
+              </button>
+            ))}
+            <span className="kd-mode">
+              <button type="button" aria-pressed={mode === "dark"} onClick={() => setMode("dark")}>
+                Dark
+              </button>
+              <button type="button" aria-pressed={mode === "light"} onClick={() => setMode("light")}>
+                Light
+              </button>
+            </span>
+          </div>
         </div>
       </div>
     </div>

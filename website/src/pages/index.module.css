@@ -59,15 +59,6 @@
   font-weight: 600;
 }
 
-.eyebrow {
-  margin: 0 0 14px;
-  color: var(--kc-coral-soft);
-  font-size: 0.8rem;
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-}
-
 .heroTitle {
   margin: 0;
   font-size: clamp(2.4rem, 4.6vw, 4rem);
@@ -191,90 +182,6 @@
   background: rgba(255, 255, 255, 0.09);
 }
 
-.showcaseShot img {
-  display: block;
-  width: 100%;
-  border-radius: 16px;
-  border: 1px solid var(--kc-line-strong);
-  box-shadow: 0 40px 120px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(0, 0, 0, 0.4);
-}
-
-.section {
-  max-width: 1100px;
-  margin: 0 auto;
-  padding: 120px 24px 0;
-}
-
-.sectionTitle {
-  margin: 0;
-  text-align: center;
-  font-size: clamp(2rem, 4vw, 2.8rem);
-  letter-spacing: -0.03em;
-}
-
-.sectionText {
-  margin: 12px 0 0;
-  text-align: center;
-  color: var(--kc-text-2);
-  font-size: 1.1rem;
-}
-
-
-.card {
-  padding: 28px;
-  border-radius: 16px;
-  background:
-    radial-gradient(ellipse 90% 70% at 0% 0%, rgba(204, 90, 54, 0.13), transparent 70%),
-    linear-gradient(180deg, rgba(252, 185, 143, 0.05), rgba(255, 255, 255, 0.015));
-  border: 1px solid rgba(232, 131, 95, 0.16);
-  transition: border-color 0.2s ease, transform 0.2s ease;
-}
-
-.card:hover {
-  border-color: rgba(232, 131, 95, 0.4);
-  transform: translateY(-2px);
-}
-
-.card h3 {
-  margin: 20px 0 8px;
-  font-size: 1.1rem;
-}
-
-.card p {
-  margin: 0;
-  color: var(--kc-text-2);
-  line-height: 1.55;
-}
-
-.showcase {
-  display: grid;
-  grid-template-columns: 1.4fr 1fr;
-  align-items: center;
-  gap: 56px;
-  margin-bottom: 120px;
-}
-
-.showcaseFlip .showcaseShot {
-  order: 2;
-}
-
-.showcaseText h2 {
-  margin: 0 0 16px;
-  font-size: clamp(1.6rem, 3vw, 2.2rem);
-  letter-spacing: -0.025em;
-  line-height: 1.15;
-}
-
-.showcaseText p:not(.eyebrow) {
-  color: var(--kc-text-2);
-  font-size: 1.05rem;
-  line-height: 1.6;
-}
-
-.showcaseText a {
-  font-weight: 600;
-}
-
 .band {
   max-width: 1100px;
   margin: 72px auto 0;
@@ -315,19 +222,6 @@
   font-weight: 600;
 }
 
-.closing {
-  max-width: 1100px;
-  margin: 0 auto;
-  padding: 120px 24px;
-  text-align: center;
-}
-
-.closing h2 {
-  margin: 0 0 8px;
-  font-size: clamp(1.6rem, 3vw, 2.2rem);
-  letter-spacing: -0.025em;
-}
-
 @media (max-width: 900px) {
   .hero {
     grid-template-columns: 1fr;
@@ -350,69 +244,16 @@
     display: inline-block;
   }
 
-  .section {
-    padding-top: 80px;
-  }
-
-  .configLayout {
-    margin-top: 32px;
-  }
-
-  .configLayout {
-    grid-template-columns: 1fr;
-  }
-
-  .showcase {
-    grid-template-columns: 1fr;
-    gap: 24px;
-    margin-bottom: 72px;
-  }
-
-  .showcaseFlip .showcaseShot {
-    order: 0;
-  }
-
-  .showcaseShot {
-    overflow: hidden;
-    border: 1px solid var(--kc-line-strong);
-    border-radius: 14px;
-    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
-  }
-
-  .showcaseShot img {
-    border: 0;
-    border-radius: 0;
-    box-shadow: none;
-    scale: 1.3;
-    transform-origin: 50% 30%;
-  }
-
   .band {
     margin: 48px 24px 0;
     padding: 32px;
   }
-
-  .closing {
-    padding: 88px 24px;
-  }
 }
 
 @media (max-width: 560px) {
-  .eyebrow {
-    font-size: 0.7rem;
-    letter-spacing: 0.1em;
-  }
 
   .heroTitle {
     font-size: 2.5rem;
-  }
-
-  .configGrid {
-    grid-template-columns: 1fr;
-  }
-
-  .card {
-    padding: 22px;
   }
 
   .band {
@@ -420,111 +261,16 @@
     padding: 28px 24px;
   }
 
-  .section,
   .hero {
     padding-right: 16px;
     padding-left: 16px;
   }
 }
 
-.center {
-  text-align: center;
-}
-
-.sectionLink {
-  margin: 28px 0 0;
-  text-align: center;
-  color: var(--kc-text-2);
-}
-
-.sectionLink a {
-  font-weight: 600;
-}
-
-.configLayout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
-  align-items: center;
-  gap: 40px;
-  margin-top: 48px;
-}
-
-.configGrid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
-}
-
-.configGrid .card {
-  padding: 22px;
-}
-
-.configGrid h3 {
-  margin: 0 0 12px;
-  font-size: 1.02rem;
-}
-
-.configShot {
-  margin: 0;
-}
-
-.configShot img {
-  display: block;
-  width: 100%;
-  border: 1px solid var(--kc-line-strong);
-  border-radius: 16px;
-  box-shadow: 0 40px 120px rgba(0, 0, 0, 0.6);
-}
-
-.configShot figcaption {
-  margin-top: 12px;
-  color: var(--kc-text-3);
-  font-size: 0.85rem;
-  text-align: center;
-}
-
-.configList {
-  display: grid;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.configList li {
-  position: relative;
-  padding-left: 14px;
-  color: var(--kc-text-2);
-  font-size: 0.92rem;
-  line-height: 1.45;
-}
-
-.configList li::before {
-  content: "";
-  position: absolute;
-  top: 0.6em;
-  left: 0;
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: var(--ifm-color-primary);
-}
-
-.configList kbd {
-  font-size: 0.75rem;
-}
-
-.nowrap {
-  white-space: nowrap;
-}
-
 /*
- * Scroll effects (Rise + depth): cards, text and the privacy band rise
- * into place and are settled once fully on screen, showcase screenshots rise in and then drift slower than the
- * page. Uses scroll-driven animations, so browsers without them and
- * visitors who ask for reduced motion see the page still. The individual
- * translate and scale properties are animated, so the cards' hover lift
- * (transform) keeps working.
+ * Scroll effect: the privacy band rises into place and is settled once
+ * fully on screen. Uses a scroll-driven animation, so browsers without them
+ * and visitors who ask for reduced motion see it still.
  */
 @keyframes rise {
   from {
@@ -539,56 +285,12 @@
   }
 }
 
-@keyframes riseText {
-  from {
-    opacity: 0;
-    translate: 0 50px;
-  }
-  to {
-    opacity: 1;
-    translate: 0 0;
-  }
-}
-
-@keyframes riseDrift {
-  0% {
-    opacity: 0;
-    translate: 0 140px;
-    scale: 0.9;
-  }
-  35% {
-    opacity: 1;
-    translate: 0 30px;
-    scale: 1;
-  }
-  100% {
-    opacity: 1;
-    translate: 0 -80px;
-    scale: 1;
-  }
-}
-
 @media (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) {
-    .showcaseShot {
-      animation: riseDrift linear both;
-      animation-timeline: view();
-    }
-
-    .showcaseText,
-    .sectionTitle,
-    .sectionText {
-      animation: riseText linear both;
-      animation-timeline: view();
-      animation-range: entry 10% entry 100%;
-    }
-
-    .card,
     .band {
       animation: rise linear both;
       animation-timeline: view();
       animation-range: entry 0% entry 100%;
     }
-
   }
 }

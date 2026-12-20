@@ -1,81 +1,10 @@
 import Link from "@docusaurus/Link";
 import useDocusaurusContext from "@docusaurus/useDocusaurusContext";
-import useBaseUrl from "@docusaurus/useBaseUrl";
 import Layout from "@theme/Layout";
 import { useCallback, useState, type ReactNode } from "react";
 import HeroDemo from "../components/HeroDemo";
 import styles from "./index.module.css";
 import { useInstallLabel } from "../lib/install-label";
-
-interface ConfigTile {
-  icon: string;
-  title: string;
-  items: ReactNode[];
-}
-
-const CONFIG_TILES: ConfigTile[] = [
-  {
-    icon: "/",
-    title: "Your commands",
-    items: [
-      <><code>/w</code> for a bookmark folder</>,
-      <><code>/gh</code> for your GitHub orgs</>,
-      <><code>/ops</code> for your own services</>,
-      <>Your own prefix: <span className={styles.nowrap}><code>/</code> <code>&gt;</code> <code>:</code> <code>;</code> <code>!</code></span></>,
-    ],
-  },
-  {
-    icon: "⌘",
-    title: "Your keys",
-    items: [
-      <>A shortcut per command, such as <kbd>⌘1</kbd></>,
-      <>Rebind every palette shortcut</>,
-      <>Pick what <kbd>↵</kbd> does</>,
-    ],
-  },
-  {
-    icon: "◐",
-    title: "Your look",
-    items: [<>Seven accent colour pairs, light and dark</>, <>Width, density, blur, dim, glow</>],
-  },
-  {
-    icon: "≡",
-    title: "Your results",
-    items: [
-      <>How many favorites and recents</>,
-      <>How <code>/history</code> sorts</>,
-      <>Stacks and pages to hide</>,
-    ],
-  },
-];
-
-interface Showcase {
-  image: string;
-  alt: string;
-  eyebrow: string;
-  title: string;
-  text: string;
-  link: { to: string; label: string };
-}
-
-const SHOWCASES: Showcase[] = [
-  {
-    image: "/img/screens/picks.png",
-    alt: "Three tabs picked, with Actions for 3 tabs in the footer",
-    eyebrow: "Actions · Pick several",
-    title: "Act on one, or on many",
-    text: "Press ⌘K on any result for what you can do with it: edit or move a bookmark, copy a clone URL, close a tab, add a favorite. Pick several rows with ⇧↑↓ or ⌘-click and do it to all of them at once. Anything that can't easily be undone asks first.",
-    link: { to: "/docs/using-the-palette#actions-with-k", label: "Using the palette" },
-  },
-  {
-    image: "/img/screens/custom-source.png",
-    alt: "A custom source with grouped results and status",
-    eyebrow: "Custom sources",
-    title: "Bring your own backend",
-    text: "Give a command an address and a token. Your service returns results, groups and actions: open a dashboard, copy an ID, or restart a service after a confirmation.",
-    link: { to: "/docs/custom-sources", label: "Read the protocol" },
-  },
-];
 
 /**
  * Renders a shortcut such as "⌘⇧K" as one key cap per symbol, or a "/command"
@@ -173,62 +102,6 @@ function Hero(): ReactNode {
 }
 
 /**
- * One wide row pairing a screenshot with its explanation; every other row
- * puts the image on the right.
- */
-function ShowcaseRow({ item, flip }: { item: Showcase; flip: boolean }): ReactNode {
-  return (
-    <div className={flip ? `${styles.showcase} ${styles.showcaseFlip}` : styles.showcase}>
-      <div className={styles.showcaseShot}>
-        <img src={useBaseUrl(item.image)} alt={item.alt} loading="lazy" />
-      </div>
-      <div className={styles.showcaseText}>
-        <p className={styles.eyebrow}>{item.eyebrow}</p>
-        <h2>{item.title}</h2>
-        <p>{item.text}</p>
-        <Link to={item.link.to}>{item.link.label} →</Link>
-      </div>
-    </div>
-  );
-}
-
-/**
- * The section that shows how much can be set up: four tiles for commands,
- * keys, look and results next to the palette in several accent colours,
- * with a link to all settings.
- */
-function Configure(): ReactNode {
-  return (
-    <section className={styles.section}>
-      <p className={`${styles.eyebrow} ${styles.center}`}>Configurable</p>
-      <h2 className={styles.sectionTitle}>Set it up your way</h2>
-      <p className={styles.sectionText}>Your commands, your keys, your look. Almost everything in the palette is a setting, and they all sync with your Chrome profile.</p>
-      <div className={styles.configLayout}>
-        <div className={styles.configGrid}>
-          {CONFIG_TILES.map((tile) => (
-            <div key={tile.title} className={styles.card}>
-              <h3>{tile.title}</h3>
-              <ul className={styles.configList}>
-                {tile.items.map((item, i) => (
-                  <li key={i}>{item}</li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </div>
-        <figure className={styles.configShot}>
-          <img src={useBaseUrl("/img/screens/accents.png")} alt="The palette in several accent colours" loading="lazy" />
-          <figcaption>Seven accent colour pairs, in light and dark</figcaption>
-        </figure>
-      </div>
-      <p className={styles.sectionLink}>
-        Settle in once, take it anywhere: export and import everything. <Link to="/docs/settings">All settings →</Link>
-      </p>
-    </section>
-  );
-}
-
-/**
  * The privacy promise, short, with a link to the full Privacy page.
  */
 function PrivacyBand(): ReactNode {
@@ -252,18 +125,6 @@ function PrivacyBand(): ReactNode {
 }
 
 /**
- * The end of the page: a short line and the calls to action once more.
- */
-function ClosingCta(): ReactNode {
-  return (
-    <section className={styles.closing}>
-      <h2>Try it on your next page</h2>
-      <Ctas />
-    </section>
-  );
-}
-
-/**
  * The product front page of the site.
  */
 export default function Home(): ReactNode {
@@ -273,13 +134,6 @@ export default function Home(): ReactNode {
       <main className={styles.page}>
         <Hero />
         <PrivacyBand />
-        <section className={styles.section}>
-          {SHOWCASES.map((item, i) => (
-            <ShowcaseRow key={item.title} item={item} flip={i % 2 === 1} />
-          ))}
-        </section>
-        <Configure />
-        <ClosingCta />
       </main>
     </Layout>
   );

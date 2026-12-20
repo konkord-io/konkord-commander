@@ -1,244 +1,29 @@
 /*
- * The hero's palette mock-up. Class names start with kd- because the demo
- * script writes its rows as HTML.
+ * The hero demo around the extension's own palette: its box, the caption
+ * row with the theme picker, and the overlay on small screens.
  */
 .kd-stage {
   position: relative;
   text-align: left;
 }
 
-.kd-palette {
-  overflow: hidden;
-  border: 1px solid var(--kc-line-strong);
-  border-radius: 16px;
-  background: rgba(22, 22, 28, 0.94);
-  box-shadow: 0 40px 120px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(0, 0, 0, 0.4), 0 0 90px rgba(204, 90, 54, 0.14);
-  font-size: 14px;
-}
-
-.kd-input {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  height: 58px;
-  padding: 0 18px;
-  border-bottom: 1px solid var(--kc-line);
-}
-
-.kd-input svg {
-  flex: none;
-  opacity: 0.55;
-}
-
-.kd-field {
-  flex: 1;
-  overflow: hidden;
-  font-size: 1.15rem;
-  white-space: nowrap;
-}
-
-.kd-caret {
-  display: inline-block;
-  width: 2px;
-  height: 1.2em;
-  margin-left: 1px;
-  vertical-align: -3px;
-  background: var(--ifm-color-primary);
-  animation: kd-blink 1s steps(1) infinite;
-}
-
-@keyframes kd-blink {
-  50% {
-    opacity: 0;
-  }
-}
-
-.kd-chip {
-  padding: 4px 9px;
-  border-radius: 6px;
-  background: rgba(204, 90, 54, 0.2);
-  color: var(--kc-coral-soft);
-  font-size: 0.72rem;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.kd-cmd {
-  color: var(--kc-coral-soft);
-  font-weight: 600;
-}
-
-.kd-list {
-  height: 404px;
-  overflow: hidden;
-  padding: 6px 8px;
-}
-
-.kd-group {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 12px 10px 6px;
-  color: var(--kc-text-3);
-  font-size: 0.68rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.kd-group span {
-  display: inline-grid;
-  place-items: center;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.08);
-  font-size: 0.65rem;
-  letter-spacing: 0;
-}
-
-.kd-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  height: 48px;
-  padding: 0 10px;
-  border: 1px solid transparent;
-  border-radius: 9px;
-}
-
-.kd-row.kd-sel {
-  border-color: rgba(232, 131, 95, 0.6);
-  background: rgba(204, 90, 54, 0.2);
-}
-
-.kd-row.kd-indent {
-  margin-left: 26px;
-}
-
-.kd-row.kd-stack {
-  box-shadow: 0 3px 0 -1px rgba(255, 255, 255, 0.06), 0 6px 0 -2px rgba(255, 255, 255, 0.04);
-}
-
-.kd-row.kd-danger .kd-title {
-  color: #f07a6a;
-}
-
-.kd-row b {
-  color: #fff;
-  font-weight: 700;
-}
-
-.kd-icon {
+.kd-host {
   position: relative;
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 20px;
-  height: 20px;
-  border-radius: 6px;
+  display: block;
+  height: 520px;
+  border-radius: 16px;
+  pointer-events: none;
 }
 
-.kd-site::after {
-  content: "";
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #fff;
-  opacity: 0.9;
+.kd-host:not(.kd-ready) {
+  border: 1px solid var(--kc-line);
+  background: rgba(22, 22, 28, 0.6);
 }
 
-.kd-star {
-  position: absolute;
-  right: -5px;
-  bottom: -5px;
-  color: #f5c542;
-  font-size: 10px;
-  line-height: 1;
-}
-
-.kd-glyph {
-  color: var(--kc-coral-soft);
-  font-size: 14px;
-}
-
-.kd-text {
-  flex: 1;
-  min-width: 0;
-}
-
-.kd-title,
-.kd-sub {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.kd-sub {
-  margin-top: 1px;
-  color: var(--kc-text-3);
-  font-size: 0.76rem;
-}
-
-.kd-sub b,
-.kd-info b {
-  color: var(--kc-text-2);
-}
-
-.kd-info {
-  color: var(--kc-text-3);
-  font-size: 0.74rem;
-  white-space: nowrap;
-}
-
-.kd-tag {
-  margin-left: 6px;
-  padding: 1px 6px;
-  border-radius: 5px;
-  background: rgba(255, 255, 255, 0.08);
-  color: var(--kc-text-3);
-  font-size: 0.65rem;
-  font-weight: 600;
-}
-
-.kd-empty {
-  padding: 60px 0;
+.kd-failed {
+  padding: 120px 24px;
   color: var(--kc-text-3);
   text-align: center;
-}
-
-.kd-footer {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  height: 44px;
-  padding: 0 16px;
-  border-top: 1px solid var(--kc-line);
-  color: var(--kc-text-3);
-  font-size: 0.75rem;
-}
-
-.kd-footer kbd {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 1.7em;
-  height: 1.65em;
-  margin-right: 5px;
-  padding: 0 0.35em;
-  border: 1px solid var(--kc-line-strong);
-  border-bottom-width: 2px;
-  border-radius: 5px;
-  background: rgba(255, 255, 255, 0.05);
-  color: var(--kc-text);
-  font-family: var(--ifm-font-family-base);
-  font-size: 0.68rem;
-  font-weight: 600;
-}
-
-.kd-gear {
-  margin-left: auto;
 }
 
 .kd-captionRow {
@@ -253,35 +38,80 @@
 .kd-caption {
   color: var(--kc-text-2);
   font-size: 0.95rem;
-  transition: opacity 0.35s ease;
-}
-
-.kd-caption.kd-hidden {
-  opacity: 0;
 }
 
 
+/* The caption is hidden for now; the scenes still set its text. */
+.kd-caption {
+  display: none;
+}
 
-.kd-progress {
+.kd-captionRow {
+  justify-content: flex-end;
+}
+
+/*
+ * The theme picker next to the caption: the extension's seven accent pairs,
+ * drawn like the swatches on its settings page, and dark or light.
+ */
+.kd-themes {
   display: flex;
-  gap: 6px;
+  flex: none;
+  align-items: center;
+  gap: 2px;
 }
 
-.kd-progress i {
-  position: relative;
-  overflow: hidden;
-  width: 22px;
-  height: 4px;
-  border-radius: 2px;
-  background: rgba(255, 255, 255, 0.12);
+.kd-swatch {
+  display: inline-grid;
+  place-items: center;
+  padding: 3px;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
 }
 
-.kd-progress i.kd-done {
-  background: rgba(232, 131, 95, 0.6);
+.kd-swatch span {
+  display: block;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, oklch(0.3 calc(0.05 * var(--sc)) var(--sh)) 0 50%, oklch(0.66 calc(0.17 * var(--hc)) var(--hh)) 50% 100%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
 }
 
-.kd-progress i.kd-now {
-  background: var(--ifm-color-primary);
+.kd-swatch[aria-pressed="true"] {
+  border-color: oklch(0.78 calc(0.13 * var(--hc)) var(--hh));
+}
+
+.kd-swatch:focus-visible,
+.kd-mode button:focus-visible {
+  outline: 2px solid var(--ifm-color-primary);
+  outline-offset: 2px;
+}
+
+.kd-mode {
+  display: inline-flex;
+  margin-left: 8px;
+  padding: 2px;
+  border: 1px solid var(--kc-line-strong);
+  border-radius: 999px;
+}
+
+.kd-mode button {
+  padding: 3px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--kc-text-3);
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.kd-mode button[aria-pressed="true"] {
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--kc-text);
 }
 
 .kd-close {
@@ -323,18 +153,11 @@
     cursor: pointer;
   }
 
-  .kd-palette {
-    font-size: 12.5px;
+
+  .kd-host {
+    height: 460px;
   }
 
-  .kd-list {
-    height: 360px;
-  }
-
-  .kd-info,
-  .kd-footer span:nth-child(n + 3):not(.kd-gear) {
-    display: none;
-  }
 
   .kd-captionRow {
     flex-direction: column;

@@ -1,10 +1,55 @@
 import type * as Preset from "@docusaurus/preset-classic";
-import type { Config } from "@docusaurus/types";
+import type { Config, Plugin } from "@docusaurus/types";
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { themes as prismThemes } from "prism-react-renderer";
 
 const REPO = "https://github.com/konkord-io/konkord-commander";
 const VERSION: string = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8")).version;
+const FAVICON_SRC = fileURLToPath(new URL("../src/shared/favicon.ts", import.meta.url));
+const FAVICON_DEMO = fileURLToPath(new URL("./src/components/HeroDemo/real/favicon.ts", import.meta.url));
+
+/**
+ * Lets the front page run the extension's own palette and background code:
+ * imports ending in ?inline (the palette stylesheet as text, the logo as a
+ * data URL) load the way Vite loads them for the extension, and the
+ * extension's favicon helper, which needs the extension's favicon service,
+ * is swapped for the demo's coloured icons.
+ */
+function extensionCode(): Plugin {
+  return {
+    name: "konkord-extension-code",
+    configureWebpack(config) {
+      for (const rule of config.module?.rules ?? []) {
+        if (rule && typeof rule === "object" && rule.test instanceof RegExp && (rule.test.test("a.css") || rule.test.test("a.png"))) {
+          rule.resourceQuery = { not: [/inline/] };
+        }
+      }
+      return {
+        module: {
+          rules: [
+            { test: /\.css$/, resourceQuery: /inline/, type: "asset/source" },
+            { test: /\.png$/, resourceQuery: /inline/, type: "asset/inline" },
+          ],
+        },
+        resolve: {
+          plugins: [
+            {
+              apply(resolver: any) {
+                const target = resolver.ensureHook("resolved");
+                resolver.getHook("resolved").tapAsync("KonkordFavicon", (request: any, ctx: any, done: any) => {
+                  if (request.path !== FAVICON_SRC) return done();
+                  resolver.doResolve(target, { ...request, path: FAVICON_DEMO }, "demo favicon", ctx, done);
+                });
+              },
+            },
+          ],
+        },
+      };
+    },
+  };
+}
+
 const STORE_URL = "https://chromewebstore.google.com/detail/konkord-commander/hgagoalnpidlmhjikbblhbaoenmllnjf";
 
 const config: Config = {
@@ -33,6 +78,7 @@ const config: Config = {
       } satisfies Preset.Options,
     ],
   ],
+  plugins: [extensionCode],
   themes: [
     [
       "@easyops-cn/docusaurus-search-local",
