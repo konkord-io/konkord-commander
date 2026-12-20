@@ -1,6 +1,7 @@
 import { quantity, timeAgo } from "../../shared/text";
 import { loadSettings } from "../../shared/settings";
 import { loadTabSwitches } from "../recent-tabs";
+import { dropIncognito } from "../incognito";
 import { BUILTIN_ID, type BuiltinType } from "../../shared/commands";
 import { urlOfFavoriteKey, type Favorite } from "../../shared/favorites";
 import { rankByFields, splitTerms, TITLE_WEIGHT, URL_WEIGHT } from "../../shared/fuzzy";
@@ -139,7 +140,8 @@ function groupRows(rows: { tab: chrome.tabs.Tab; item: ResultItem }[], groups: M
  * together under an open, foldable header for the group.
  */
 async function search(query: string, limit: number, ctx: OpenContext): Promise<SearchResult> {
-  const [tabs, currentId, groups] = await Promise.all([chrome.tabs.query({ windowType: "normal" }), currentWindowId(ctx), loadTabGroups()]);
+  const [allTabs, currentId, groups] = await Promise.all([chrome.tabs.query({ windowType: "normal" }), currentWindowId(ctx), loadTabGroups()]);
+  const tabs = dropIncognito(allTabs);
   const windows = labelWindows(tabs, currentId);
   const currentTab = tabs.find((t) => t.windowId === currentId && t.active)?.id;
   const terms = splitTerms(query);
@@ -183,7 +185,8 @@ async function search(query: string, limit: number, ctx: OpenContext): Promise<S
 async function favorites(favs: Favorite[], limit: number, ctx: OpenContext): Promise<ResultItem[]> {
   const urls = new Set(favs.map((f) => urlOfFavoriteKey(f.key)).filter(Boolean));
   if (urls.size === 0) return [];
-  const [tabs, currentId] = await Promise.all([chrome.tabs.query({ windowType: "normal" }), currentWindowId(ctx)]);
+  const [allTabs, currentId] = await Promise.all([chrome.tabs.query({ windowType: "normal" }), currentWindowId(ctx)]);
+  const tabs = dropIncognito(allTabs);
   const windows = labelWindows(tabs, currentId);
   const currentTab = tabs.find((t) => t.windowId === currentId && t.active)?.id;
   return tabs
@@ -204,7 +207,8 @@ async function favorites(favs: Favorite[], limit: number, ctx: OpenContext): Pro
  */
 async function recents(limit: number, ctx: OpenContext): Promise<ResultItem[] | undefined> {
   if (!(await loadSettings()).recentTabs) return undefined;
-  const [switches, tabs, currentId] = await Promise.all([loadTabSwitches(), chrome.tabs.query({ windowType: "normal" }), currentWindowId(ctx)]);
+  const [switches, allTabs, currentId] = await Promise.all([loadTabSwitches(), chrome.tabs.query({ windowType: "normal" }), currentWindowId(ctx)]);
+  const tabs = dropIncognito(allTabs);
   const windows = labelWindows(tabs, currentId);
   const currentTab = tabs.find((t) => t.windowId === currentId && t.active)?.id;
   const byId = new Map(tabs.map((t) => [t.id, t]));

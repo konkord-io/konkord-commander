@@ -1,6 +1,7 @@
 import { GROUP_ACTION, groupActions } from "../../shared/container-actions";
 import { quantity } from "../../shared/text";
 import type { ActionDef, ResultItem } from "../../shared/types";
+import { dropIncognito } from "../incognito";
 import { unknownAction } from "./rows";
 
 const GROUP_ID_PREFIX = "group:";
@@ -17,11 +18,11 @@ export function groupIdOf(item: ResultItem): number | undefined {
 
 /**
  * Reads a tab group and its tabs in tab-bar order, or throws when the
- * group was closed or ungrouped meanwhile.
+ * group was closed or ungrouped meanwhile. Incognito tabs are left out.
  */
 async function loadGroup(groupId: number): Promise<{ group: chrome.tabGroups.TabGroup; tabs: chrome.tabs.Tab[] }> {
   const group = await chrome.tabGroups.get(groupId).catch(() => null);
-  const tabs = group ? (await chrome.tabs.query({ groupId })).sort((a, b) => a.index - b.index) : [];
+  const tabs = group ? dropIncognito(await chrome.tabs.query({ groupId })).sort((a, b) => a.index - b.index) : [];
   if (!group || tabs.length === 0) throw new Error("This tab group is gone.");
   return { group, tabs };
 }

@@ -6,7 +6,8 @@ import { sourceFavoriteKey, sourceItemOfFavoriteKey, loadFavorites, type Favorit
 import { rankByFields, splitTerms } from "../../shared/fuzzy";
 import { loadSourceRecents, recordSourceOpen } from "../../shared/source-recents";
 import { loadCommandTokens } from "../../shared/tokens";
-import type { ActionDef, Provider, ResultItem } from "../../shared/types";
+import type { ActionDef, OpenContext, Provider, ResultItem } from "../../shared/types";
+import { openedFromIncognito } from "../incognito";
 import { openUrl } from "../open";
 import { resultItem, unknownAction } from "../providers/rows";
 import { parseDiscovery, parseSearch, sameOrigin, type SourceAction, type SourceDiscovery, type SourceItem } from "./protocol";
@@ -309,9 +310,10 @@ export function createCustomSourceProvider(cmd: CommandConfig): Provider {
 
   /**
    * Records a result as recently opened in this command, with the address
-   * that was opened.
+   * that was opened, unless the palette was opened from an incognito tab.
    */
-  async function recordOpened(item: SourceItem, url: string): Promise<void> {
+  async function recordOpened(item: SourceItem, url: string, ctx: OpenContext): Promise<void> {
+    if (await openedFromIncognito(ctx)) return;
     await recordSourceOpen(cmd.id, { id: item.id, title: item.title, subtitle: item.subtitle, url }).catch(() => {});
   }
 
@@ -380,7 +382,7 @@ export function createCustomSourceProvider(cmd: CommandConfig): Provider {
       const url = item ? openUrlOf(item) : undefined;
       if (!item || !url) throw new Error(`This result has nothing to open. Press ${actionsKeyLabel()} for its actions.`);
       await openUrl(url, mode, ctx);
-      await recordOpened(item, url);
+      await recordOpened(item, url, ctx);
     },
 
     /**
@@ -405,7 +407,7 @@ export function createCustomSourceProvider(cmd: CommandConfig): Provider {
       const { action, item } = await findAction(row, actionId);
       if (action.type === "open" && action.url) {
         await openUrl(action.url, mode ?? "newTab", ctx);
-        if (item) await recordOpened(item, action.url);
+        if (item) await recordOpened(item, action.url, ctx);
         return;
       }
       if (action.type !== "call" || !action.url || !sameOrigin(action.url, sourceUrl)) throw unknownAction(actionId);

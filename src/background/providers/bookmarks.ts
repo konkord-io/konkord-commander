@@ -3,6 +3,7 @@ import type { ActionDef, OpenContext, Provider, ResultItem, SearchResult } from 
 import { faviconUrl } from "../../shared/favicon";
 import { canBeFavorite, loadFavorites, urlFavoriteKey, urlOfFavoriteKey, type Favorite } from "../../shared/favorites";
 import { editBookmarkForm, folderChoices, newBookmarkForm, parseFormValue, rememberFolder } from "../bookmark-form";
+import { openedFromIncognito } from "../incognito";
 import { getTab, openUrl, openUrls } from "../open";
 import { FOLDER_ACTION, dangerQuestion, folderActions } from "../../shared/container-actions";
 import { pickedBookmarkActions, runPickedBookmarkAction } from "./bookmark-picks";
@@ -599,7 +600,7 @@ export function createBookmarksProvider(options: BookmarksProviderOptions): Prov
       }
       const entry = (await getEntries()).find((e) => e.id === item.id);
       if (!entry) return;
-      await recordOpen(entry.id);
+      if (!(await openedFromIncognito(ctx))) await recordOpen(entry.id);
       await openUrl(entry.url, mode, ctx);
     },
 
