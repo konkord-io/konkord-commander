@@ -8,6 +8,9 @@
       "release-type": "node",
       "package-name": "konkord-commander",
       "changelog-path": "CHANGELOG.md",
+      "exclude-paths": [
+        "website"
+      ],
       "changelog-sections": [
         {
           "type": "feat",
