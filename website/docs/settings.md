@@ -90,7 +90,7 @@ More about how stacks behave:
 
 ### Autostack
 
-Autostack makes stacks for you: when you visit enough pages on one site, `/history` folds them into a stack named after the site, such as `docs.acme.test`, without a stack of your own. It is off by default; turn on the **Autostack** switch under **Stacks** to use it.
+Autostack makes stacks for you: when you visit enough pages on one site, `/history` folds them into a stack named after the site, such as `docs.acme.test`, without a stack of your own. It is on by default; turn off the **Autostack** switch under **Stacks** to stop it.
 
 **Pages from one site, per day** sets how many pages a site needs before they fold: 5 by default, from 2 to 50. Fewer stay as plain rows.
 
