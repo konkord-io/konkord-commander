@@ -9,12 +9,16 @@ export interface Extension {
 /**
  * Starts Chromium with the built extension loaded, in a throwaway profile,
  * and waits for its service worker so tests can read the extension id.
+ * With darkSystem the browser runs with a real dark system preference
+ * instead of Playwright's emulated light one, so frames inherit it the way
+ * they do on a computer set to dark.
  */
-export async function launchExtension(extensionDir: string): Promise<Extension> {
+export async function launchExtension(extensionDir: string, { darkSystem = false } = {}): Promise<Extension> {
   const context = await chromium.launchPersistentContext("", {
     channel: "chromium",
     headless: true,
-    args: [`--disable-extensions-except=${extensionDir}`, `--load-extension=${extensionDir}`],
+    ...(darkSystem ? { colorScheme: null } : {}),
+    args: [`--disable-extensions-except=${extensionDir}`, `--load-extension=${extensionDir}`, ...(darkSystem ? ["--force-dark-mode"] : [])],
   });
   const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent("serviceworker"));
   return { context, worker, id: new URL(worker.url()).host };

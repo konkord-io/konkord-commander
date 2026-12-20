@@ -1,7 +1,7 @@
 import { CLOSE_KEY, CLOSE_OVERLAY, FRAME_READY, frameUrl, QUERY_KEY, request, SET_QUERY_KEY } from "../shared/messaging";
 
 const READY_TIMEOUT_MS = 2500;
-const FRAME_CSS = "display: block; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; background: transparent; color-scheme: light; opacity: 0;";
+const FRAME_CSS = "display: block; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; background: transparent; color-scheme: light dark; opacity: 0;";
 
 type PaletteGlobal = typeof globalThis & {
   [CLOSE_KEY]?: () => void;

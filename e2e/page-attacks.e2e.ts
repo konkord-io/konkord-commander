@@ -251,6 +251,22 @@ async function pixel(p: Page, x: number, y: number): Promise<[number, number, nu
   return [raw[1], raw[2], raw[3]];
 }
 
+/**
+ * Checks that the open palette's panel is drawn in the given theme and that
+ * the red test page still shows through the frame around it.
+ */
+async function expectPanel(p: Page, theme: "light" | "dark"): Promise<void> {
+  await p.waitForTimeout(400);
+  const viewport = p.viewportSize()!;
+  const [pr, pg, pb] = await pixel(p, Math.round(viewport.width / 2), Math.round(viewport.height * 0.1) + 30);
+  const brightness = (pr + pg + pb) / 3;
+  if (theme === "dark") expect(brightness, `panel pixel ${pr},${pg},${pb}`).toBeLessThan(90);
+  else expect(brightness, `panel pixel ${pr},${pg},${pb}`).toBeGreaterThan(170);
+  const [r, g, b] = await pixel(p, 10, viewport.height - 10);
+  expect(r, `backdrop pixel ${r},${g},${b}`).toBeGreaterThan(g * 2 + 5);
+  expect(r).toBeGreaterThan(b * 2 + 5);
+}
+
 describe("the palette frame", () => {
   it("stays see-through on a page that declares a dark color scheme", async () => {
     await page.goto(`${site.base}/red-dark-scheme`);
@@ -260,4 +276,32 @@ describe("the palette frame", () => {
     expect(r, `backdrop pixel ${r},${g},${b}`).toBeGreaterThan(g * 2 + 5);
     expect(r).toBeGreaterThan(b * 2 + 5);
   });
+
+  it("is light on a light system, also over a page that declares dark", async () => {
+    await page.goto(`${site.base}/red-dark-scheme`);
+    await openPalette(ext, page);
+    await expectPanel(page, "light");
+  });
+});
+
+describe("the palette frame on a dark system", () => {
+  let dark: Extension;
+  let darkPage: Page;
+
+  beforeAll(async () => {
+    dark = await launchExtension(inject("extensionDir"), { darkSystem: true });
+    darkPage = await dark.context.newPage();
+  });
+
+  afterAll(async () => {
+    await dark?.context.close();
+  });
+
+  for (const path of ["red-plain", "red-dark-scheme"]) {
+    it(`follows the system theme and stays see-through on /${path}`, async () => {
+      await darkPage.goto(`${site.base}/${path}`);
+      await openPalette(dark, darkPage);
+      await expectPanel(darkPage, "dark");
+    });
+  }
 });
