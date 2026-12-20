@@ -14,9 +14,9 @@ We use Konkord Commander ourselves as developers, and we missed a quick way to f
 
 `↵` opens the repo page. `⌘K` opens its issues, pull requests or Actions, or copies its SSH or HTTPS clone URL, repo URL or `owner/name`.
 
-Before you type, a command lists your favorite repos under **Favorites**, then the repos you recently opened through it under **Recents** (only repos you opened; a favorite is not repeated there), then its orgs and users under **Orgs and users**. How many favorites and recents show is set in [Settings → Palette](settings.md#palette), with **All favorites** and **All recents** for the rest.
+Before you type, a command lists your favorite repos under **Favorites**, then the repos you recently opened through it under **Recents** (a favorite is not repeated there), then its orgs and users under **Orgs and users**. How many favorites and recents show is set in [Settings → Palette](settings.md#palette), with **All favorites** and **All recents** for the rest.
 
-Typing searches every repo of the command's orgs and users, and more load as you scroll. Your favorite repos rank first. Orgs and users whose name matches come first, under **Orgs and users**, with the repos below them under **Repos**.
+Typing searches every repo of the command's orgs and users, and more load as you scroll. Favorite repos rank first. Orgs and users whose name matches come next, under **Orgs and users**, with the repos below them under **Repos**.
 
 ## Orgs and users
 
@@ -35,11 +35,11 @@ An org or user row ends with `›` and says what it is and, once its repo list i
 
 A recent repo that isn't in the cached repo list yet shows when you opened it, such as **Opened 5 min ago**, until the list loads and its description takes its place.
 
-Showing an org's repos doesn't add anything to **Recents**. Only repos you open are listed there.
+Showing an org's repos doesn't add anything to **Recents**.
 
 ## Repo lists
 
-Repo lists are cached on this computer. Each GitHub command has a **Refresh repo list** setting under **More options**: every hour (the default), every day, or every week. Once the cached list is older than that, the next search fetches a fresh one in the background. `⌘K` on an org or user → **Refresh repo list for /gha** downloads the lists again right away. Saving a command clears its cache.
+Repo lists are cached on this computer. Each GitHub command has a **Refresh repo list** setting under **More options**: every hour (the default), every day, or every week. When the cached list is older, the next search fetches a fresh one in the background. `⌘K` on an org or user → **Refresh repo list for /gha** downloads the lists again right away. Saving a command clears its cache.
 
 Archived repos are left out unless the command has **Include archived repos** turned on.
 
@@ -50,4 +50,4 @@ Each org or user in a GitHub command has its own token, so orgs that need differ
 - **Connect:** opens two steps. **Create a token on GitHub** opens GitHub's new fine-grained token page with the org, read access to repository metadata and a one-year lifetime filled in; choose **All repositories** and generate it. Then paste it and press **Check**.
 - **Paste a token:** a fine-grained token with read-only access to repository metadata. For orgs with SAML single sign-on, authorize the token for each org on GitHub. If you don't, the palette shows the link to do it.
 
-Tokens are kept in the extension's local storage, which only the extension's own pages and service worker can read; the palette script running inside web pages cannot. They are never synced: your commands sync to your other computers, and there the list in Settings shows which orgs still need a token. Tokens are sent only to GitHub's API.
+Tokens are kept in the extension's local storage, which only the extension's own pages and service worker can read. The palette script running inside web pages cannot. They are never synced: your commands sync to your other computers, where the list in Settings shows which orgs still need a token. Tokens are sent only to GitHub's API.

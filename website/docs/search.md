@@ -5,13 +5,13 @@ description: How Konkord Commander matches what you type and decides which resul
 
 # Search
 
-Every search in the palette works the same way: bookmarks, `/tabs`, `/history`, GitHub commands, `/settings`, the command list and the `⌘K` actions. This page explains which results match what you type, and in which order they come.
+Every search in the palette works the same way: bookmarks, `/tabs`, `/history`, GitHub commands, `/settings`, the command list and the `⌘K` actions. This page explains which results match and in which order they come.
 
 ## How words match
 
 Type one or more words, separated by spaces.
 
-- **Every word must match.** Each word has to appear somewhere in the result: in the title, the URL, the folder path or whatever else that search looks at. The words can be in any order and in different places, so `acme web` finds **acme/web** and `bill dash` finds **Billing dashboard**.
+- **Every word must match.** Each word must appear somewhere in the result: the title, the URL, the folder path or whatever else that search looks at. The words can be in any order and in different places, so `acme web` finds **acme/web** and `bill dash` finds **Billing dashboard**.
 - **A word in lowercase appears as typed**, with case ignored. `vg.no` finds `www.vg.no` and nothing else, and `api` finds **Acme API reference**.
 - **A word with capitals also matches word starts.** Each capital begins a new word part: `BFE` finds **B**lender **F**usion **E**lite, and `BuCa` finds ID. **Bu**zz **Ca**rgo. A part counts when it starts a word or a camelCase hump, such as the **H** in GitHub. A word with capitals still matches as typed too, so `VG` finds **Forsiden - VG**.
 
@@ -19,14 +19,14 @@ The matching letters are marked in every result, so you can see why it is there.
 
 ### Fuzzy, but not letter soup
 
-Classic fuzzy search, as in many code editors, matches any letters in the right order, wherever they are: `bfe` would also find "a**b**out **f**ir**e**". Konkord Commander is forgiving in other ways:
+Classic fuzzy search, as in many code editors, matches any letters in the right order: `bfe` would also find "a**b**out **f**ir**e**". Konkord Commander is forgiving in other ways:
 
 - the order of your words does not matter,
 - case does not matter,
 - a word can match anywhere in a title, URL or folder,
 - capitals let you type just the initials.
 
-It never picks single letters out of the middle of words, though. Every result visibly contains what you typed, and each extra word makes the list shorter in a way you can predict.
+It never picks single letters out of the middle of words, though. Every result visibly contains what you typed, and each extra word shortens the list predictably.
 
 ## How results are ranked
 
@@ -38,11 +38,11 @@ Each word gets a score from where it matches. Better places score higher:
 - **Less text after the match** beats more. The shortest text that ends where your typing ends wins, so a site's own address comes before its subpages, and **acme/web** before **acme/web-legacy**.
 - When everything else is equal, **shorter text** wins.
 
-A word counts in the field where it scores best, after the field's weight (below). The result's score is the sum of its words' scores, and the best score comes first.
+A word counts in the field where it scores best, after the field's weight (below). A result's score is the sum of its words' scores. The best score comes first.
 
 ### Fields and their weights
 
-Each search looks at a few fields and weighs them. A weight of 1 counts in full, 0.5 counts half. That is why a hit in a title ranks above the same hit in a URL. When two results score the same, the tie-break decides.
+Each search looks at a few fields and weighs them. A weight of 1 counts in full, 0.5 counts half, so a hit in a title ranks above the same hit in a URL. When two results score the same, the tie-break decides.
 
 | Search | Fields and weights | Ties go to | Also |
 | --- | --- | --- | --- |
@@ -73,7 +73,7 @@ With **Sort matches by** set to **Habit** (the default, in [Settings → History
 - half comes from **how often** you visited it, on a sliding scale that is full at 32 visits,
 - half comes from **how recently**: full today, nothing after 30 days.
 
-That rating raises the match score by up to 30%. A page you open every day therefore beats a slightly better match you saw once, but a poor match never jumps over a much better one.
+That rating raises the match score by up to 30%. A page you open every day beats a slightly better match you saw once, but a poor match never jumps over a much better one.
 
 `/history` searches the last 30 days first. Older pages that match follow under **Older** as you scroll, ranked the same way.
 

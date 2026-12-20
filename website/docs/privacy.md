@@ -6,7 +6,7 @@ title: Privacy and security
 
 Konkord Commander has no account, no server of its own and no analytics. Nothing is sent to the developer or third parties. It can see your bookmarks, tabs and history, so it is built to keep them safe from the web pages you visit.
 
-This page covers what it handles and why it needs each permission, then what it does to stay safe, how that is tested, and the limits.
+This page covers what it handles, why it needs each permission, how it stays safe, how that is tested, and the limits.
 
 ## In short
 
@@ -49,12 +49,12 @@ Konkord Commander's use of the data it handles complies with the [Chrome Web Sto
 
 ## The page under the palette can't see it
 
-When you press the shortcut, Konkord Commander shows the palette over the current page in a frame that belongs to the extension, not to the page. What you type there, and the results it shows, stay inside that frame:
+The palette is shown over the current page in a frame that belongs to the extension, not to the page. What you type there, and the results, stay inside that frame:
 
 - The page receives none of your keys, not even with listeners that try to catch every key first.
 - The page can't read the search box, the results or the frame's contents.
 - The page can't press keys or send messages to the palette to make it open, run or delete something.
-- The palette is added only when you press the shortcut or click the toolbar button, only in that tab (the `activeTab` permission), and it does not read the page.
+- The palette is added only when you press the shortcut or click the toolbar button, only in that tab (the `activeTab` permission). It does not read the page.
 
 The frame's address changes every browser session, so a site can't load the palette itself, hide it in its own page, or use it to detect that the extension is installed.
 
@@ -62,9 +62,9 @@ On pages Chrome doesn't let extensions draw on, such as the Chrome Web Store and
 
 ## Web pages can't reach the extension
 
-- **No messages from sites.** The extension accepts messages only from its own parts. It does not offer any way for a website to talk to it.
-- **No files for sites.** Its pages, scripts and settings can't be loaded by websites. The only exception is the palette frame, at its changing address.
-- **No history probing.** Site icons are loaded only inside the extension's own frame, and Chrome's icon service can't be reached from websites, so a site can't load an icon to test whether you have visited another site.
+- **No messages from sites.** The extension accepts messages only from its own parts. A website has no way to talk to it.
+- **No files for sites.** Websites can't load its pages, scripts and settings. The only exception is the palette frame, at its changing address.
+- **No history probing.** Site icons are loaded only inside the extension's own frame, and Chrome's icon service can't be reached from websites. A site can't load an icon to test whether you have visited another site.
 
 ## Only safe links open
 
@@ -77,19 +77,19 @@ What opens depends on where the link comes from:
 
 ## Nothing is shown as code
 
-Tab titles, bookmark names, history entries, repo names and custom source results are always shown as plain text, never as HTML. A page with a title such as `<img onerror=…>` shows exactly that text in `/tabs`, and nothing runs.
+Tab titles, bookmark names, history entries, repo names and custom source results are always shown as plain text, never as HTML. A page titled `<img onerror=…>` shows exactly that text in `/tabs`, and nothing runs.
 
 ## Tokens
 
-- **On this computer only.** GitHub and custom source tokens are kept in the extension's local storage, never synced to your Chrome profile, and never shown to the page under the palette. Only the extension's own pages can read that storage; if Chrome can't set that limit, the extension refuses to work instead of carrying on.
+- **On this computer only.** GitHub and custom source tokens are kept in the extension's local storage, never synced to your Chrome profile, and never shown to the page under the palette. Only the extension's own pages can read that storage. If Chrome can't set that limit, the extension refuses to work.
 - **Sent only where they belong.** A GitHub token goes only to `api.github.com`; any other address, even one GitHub's API itself points to, is refused. A custom source token goes only to the address you set up for that source.
-- **No redirects.** If a custom source answers with a redirect to another address, the extension doesn't follow it, so the token never leaves the address you set up. It tells you to use the source's final address instead.
+- **No redirects.** If a custom source answers with a redirect, the extension doesn't follow it, so the token never leaves the address you set up. It tells you to use the source's final address instead.
 - **Never exported.** Settings files don't include tokens, and tokens in files from older versions are ignored on import.
 - **Read-only GitHub tokens.** The setup asks for a fine-grained token with read-only access to repository metadata, which can't change anything on GitHub.
 
 ## Custom sources
 
-A [custom source](custom-sources.md) is a server you choose, so the extension limits what it can do:
+A [custom source](custom-sources.md) is a server you choose, so its powers are limited:
 
 - `https` only, except `http://localhost` for testing.
 - Chrome asks you for access to that one site when you add the source, and the access is checked before every request. No cookies are sent.
@@ -111,7 +111,7 @@ Every release runs these checks before it can be uploaded to the Chrome Web Stor
 
 ## What it can't protect against
 
-- **A page pretending to be the palette.** Any website can draw something that looks like Konkord Commander. The real palette only appears when you press your shortcut or click the toolbar button; if a palette shows up by itself, don't type into it.
+- **A page pretending to be the palette.** Any website can draw something that looks like Konkord Commander. The real palette appears only when you press your shortcut or click the toolbar button. If a palette shows up by itself, don't type into it.
 - **Custom sources you add.** A source can show any titles and links in its results (only `http` and `https` ones open). Add only sources you trust.
 - **A compromised computer or browser.** If malware controls your computer or Chrome itself, no extension can protect your data.
 

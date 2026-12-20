@@ -6,7 +6,7 @@ title: Keyboard shortcuts
 
 On Windows and Linux, use `Ctrl` where a Mac uses `⌘`.
 
-The palette's own keys use letters, which every keyboard layout has, and follow your layout: on AZERTY or Dvorak, `⌘B` is the key that types B. The five below marked *changeable* can be changed in [Settings → Keyboard](settings.md#keyboard), for example if another app uses them.
+The palette's own keys follow your keyboard layout: on AZERTY or Dvorak, `⌘B` is the key that types B. The five below marked *changeable* can be changed in [Settings → Keyboard](settings.md#keyboard), for example if another app uses them.
 
 ## Anywhere in Chrome
 
@@ -16,7 +16,7 @@ The palette's own keys use letters, which every keyboard layout has, and follow 
 | `⌘⇧E` | Open `/tabs` |
 | `⌘⇧Y` | Open `/history` |
 
-Change these at `chrome://extensions/shortcuts`. They take priority over a page's own shortcuts: on github.com, for example, `⌘⇧K` opens Konkord Commander instead of GitHub's command palette in command mode. If you use that key on a site, give Konkord Commander another one.
+Change these at `chrome://extensions/shortcuts`. They take priority over a page's own shortcuts: on github.com, `⌘⇧K` opens Konkord Commander instead of GitHub's command palette in command mode. If you use that key on a site, give Konkord Commander another one.
 
 ## In the palette
 
