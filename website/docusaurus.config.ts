@@ -120,6 +120,7 @@ const config: Config = {
         {
           title: "Project",
           items: [
+            { label: "Changelog", to: "/changelog" },
             { label: "GitHub", href: REPO },
             { label: "Privacy and security", to: "/docs/privacy" },
             { label: "MIT License", href: `${REPO}/blob/main/LICENSE` },
