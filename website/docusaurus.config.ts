@@ -101,7 +101,6 @@ const config: Config = {
       logo: { alt: "Konkord Commander", src: "img/logo.png" },
       items: [
         { type: "docSidebar", sidebarId: "docs", position: "left", label: "Docs" },
-        { to: "/changelog", label: "Changelog", position: "right" },
         { href: REPO, label: "GitHub", position: "right" },
         { type: "search", position: "right" },
       ],
