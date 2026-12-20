@@ -26,7 +26,8 @@ describe("newFolderFromText", () => {
     expect(newFolderFromText("work/TOOLS", folders, "1")).toBeNull();
   });
 
-  it("treats a leading / as no folder, so the name goes in the chosen folder", () => {
-    expect(newFolderFromText("/Clients", folders, "10")?.parentId).toBe("10");
+  it("puts a name after a leading / at the top, in Bookmarks bar", () => {
+    expect(newFolderFromText("/Clients", folders, "11")).toEqual({ parentId: "1", parentPath: "Bookmarks bar", name: "Clients" });
+    expect(newFolderFromText(" / Clients", folders, "11")?.parentId).toBe("1");
   });
 });
