@@ -2,6 +2,31 @@
 
 What is new in each version of Konkord Commander.
 
+## [1.3.0](https://github.com/konkord-io/konkord-commander/compare/v1.2.0...v1.3.0) (2026-12-20)
+
+A welcome card, Commander on the New Tab page, history that stacks itself and a search that forgives typos.
+
+### Features
+
+* A card under the search field welcomes new users and points to Settings and the manual. After an update it links to what changed. `⌥↵` opens the link and `⌥⌫` dismisses the card, on every computer you use.
+* Commander takes over the empty New Tab page, ready to type in.
+* Smart search finds close matches when nothing matches as typed, and ignores accents.
+* Autostack: `/history` gathers many pages from the same site on the same day into one stack. It is on by default for new installs.
+* Create a bookmark folder from the bookmark form: type a new name in the folder list, and the folder goes where the list shows it.
+* `/tabs` shows one row per favorite page, with where it is open and when.
+* New installs show each row as its title and info, without the URL line.
+* A wider palette at every width setting.
+* Roomier settings pages and shorter History text.
+
+### Bug Fixes
+
+* `⌘U` skips row styles that would change nothing in the list, so inside a bookmark folder each press shows or hides the URL line.
+* Moving the mouse over a half-hidden row no longer scrolls the list.
+* More room between stacks in `/history`, and a little space between result rows.
+* Picked rows join into one block again.
+* A bigger arrow on folder rows.
+* The palette window on chrome:// pages follows the Width setting.
+
 ## [1.2.0](https://github.com/konkord-io/konkord-commander/compare/v1.1.2...v1.2.0) (2026-12-20)
 
 
