@@ -12,6 +12,7 @@ import {
 import { cleanOwner, parseOwners } from "../shared/commands";
 import type { GithubToken, OwnerTokens } from "../shared/tokens";
 import { el } from "../shared/dom";
+import { webLink } from "../shared/link-rules";
 import { button, byId } from "./dom";
 
 interface OrgRow {
@@ -302,7 +303,8 @@ export function createAccountRows(options: AccountRowsOptions): AccountRows {
    * Runs GitHub's device sign-in for one account: asks Chrome for access to
    * github.com (the sign-in endpoints have no CORS headers), shows the
    * one-time code, then polls until the person approves on GitHub and gives
-   * the result to the account.
+   * the result to the account. The sign-in page GitHub names opens only
+   * when it is a web page (see webLink).
    */
   async function startDeviceFlow(row: OrgRow): Promise<void> {
     const granted = await chrome.permissions.request({ origins: DEVICE_FLOW_PERMISSIONS });
@@ -333,7 +335,9 @@ export function createAccountRows(options: AccountRowsOptions): AccountRows {
     status.textContent = `Enter this code on GitHub to sign in for ${row.owner}.`;
     byId("cmd-device-open").onclick = () => {
       void navigator.clipboard.writeText(device.user_code).catch(() => {});
-      void chrome.tabs.create({ url: device.verification_uri });
+      const link = webLink(device.verification_uri);
+      if (link) void chrome.tabs.create({ url: link });
+      else fail("GitHub sent a sign-in address that is not a web page, so it was not opened.");
     };
     let interval = device.interval;
     const deadline = Date.now() + device.expires_in * 1000;

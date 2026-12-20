@@ -2,7 +2,7 @@ import { PICKED_BOOKMARKS_ACTION, pickedBookmarksActions, pickedBookmarksNoun } 
 import { quantity } from "../../shared/text";
 import type { ActionDef, FolderChoice, OpenContext, ResultItem } from "../../shared/types";
 import { loadFavoriteBulkActions } from "../favorites";
-import { openUrls } from "../open";
+import { openBookmarkUrls } from "../open";
 import type { BookmarkEntry, BookmarkIndex, FolderNode } from "./bookmark-tree";
 import { unknownAction } from "./rows";
 
@@ -140,7 +140,7 @@ export async function runPickedBookmarkAction(
   const picks = resolvePicks(index, items);
   if (picks.bookmarks.length + picks.folders.length === 0) throw new Error("These bookmarks are gone.");
   if (actionId === PICKED_BOOKMARKS_ACTION.openAll || actionId === PICKED_BOOKMARKS_ACTION.openAllWindow) {
-    return openUrls(
+    return openBookmarkUrls(
       picks.opens.map((e) => e.url),
       actionId === PICKED_BOOKMARKS_ACTION.openAll ? "newTab" : "newWindow",
       ctx,

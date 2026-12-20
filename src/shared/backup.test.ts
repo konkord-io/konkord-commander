@@ -44,6 +44,20 @@ describe("settings file", () => {
     ]);
   });
 
+  it("drops imported page favorites with javascript: or data: URLs, and keeps other kinds", () => {
+    const favorites = [
+      { key: "url:https://acme.test/", title: "Web", at: 1, order: 1 },
+      { key: "url:javascript:alert(1)", title: "Script", at: 2, order: 2 },
+      { key: "url: Data:text/html,x", title: "Data", at: 3, order: 3 },
+      { key: "url:file:///Users/octocat/notes.txt", title: "File", at: 4, order: 4 },
+      { key: "repo:acme/widgets", title: "Repo", at: 5, order: 5 },
+      { key: "src:c9:1", title: "Source", at: 6, order: 6, url: "javascript:alert(1)" },
+    ];
+    const imported = parseBackup(backupToJson(sample({ favorites }))).favorites;
+    expect(imported.map((f) => f.title)).toEqual(["Web", "File", "Repo", "Source"]);
+    expect(imported.find((f) => f.title === "Source")?.url).toBeUndefined();
+  });
+
   it("moves an older file's accent and theme to the current ones", () => {
     const old = JSON.parse(backupToJson(sample()));
     old.settings.accent = "blue";

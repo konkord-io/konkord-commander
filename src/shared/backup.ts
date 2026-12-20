@@ -1,6 +1,6 @@
 import { quantity } from "./text";
 import { normalizeCommands, type CommandConfig } from "./commands";
-import { normalizeFavorites, type Favorite } from "./favorites";
+import { canImportFavorite, normalizeFavorites, type Favorite } from "./favorites";
 import { normalizeSettings, type Settings } from "./settings";
 import type { OwnerTokens } from "./tokens";
 
@@ -63,7 +63,8 @@ function cleanTokens(raw: unknown): Record<string, OwnerTokens> | undefined {
 /**
  * Reads a settings file, checking that it is one, and cleans every part the
  * same way stored values are cleaned, so a hand-edited file cannot store
- * anything malformed. Throws a message to show when it cannot be used.
+ * anything malformed. Page favorites with javascript: or data: URLs are
+ * dropped (see canImportFavorite). Throws a message to show when it cannot be used.
  */
 export function parseBackup(text: string): Backup {
   let raw: unknown;
@@ -81,7 +82,7 @@ export function parseBackup(text: string): Backup {
   return {
     settings: normalizeSettings(file.settings),
     commands: normalizeCommands(file.commands),
-    favorites: normalizeFavorites(file.favorites),
+    favorites: normalizeFavorites(file.favorites).filter(canImportFavorite),
     ...(tokens ? { tokens } : {}),
   };
 }

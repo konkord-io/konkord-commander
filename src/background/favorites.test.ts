@@ -36,6 +36,10 @@ describe("canBeFavorite", () => {
     expect(canBeFavorite("chrome://newtab/")).toBe(false);
     expect(canBeFavorite("chrome-extension://abc/options.html")).toBe(false);
     expect(canBeFavorite("")).toBe(false);
+    expect(canBeFavorite("javascript:alert(1)")).toBe(false);
+    expect(canBeFavorite(" JavaScript:alert(1)")).toBe(false);
+    expect(canBeFavorite("java\tscript:alert(1)")).toBe(false);
+    expect(canBeFavorite("data:text/html,x")).toBe(false);
   });
 });
 
@@ -160,6 +164,8 @@ describe("custom source favorites", () => {
   it("save no URL too long to sync", () => {
     expect(savedInfo({ subtitle: "s", url: `https://acme.test/${"a".repeat(3000)}` })).toEqual({ subtitle: "s" });
     expect(savedInfo(undefined)).toEqual({});
+    expect(savedInfo({ subtitle: "s", url: "javascript:alert(1)" })).toEqual({ subtitle: "s" });
+    expect(savedInfo({ url: "data:text/html,x" })).toEqual({});
   });
 });
 
