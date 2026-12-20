@@ -27,6 +27,8 @@ export type KeyIntent =
   | { kind: "folder-of" }
   | { kind: "folder-up" }
   | { kind: "complete" }
+  | { kind: "notice-run" }
+  | { kind: "notice-dismiss" }
   | { kind: "enter" }
   | { kind: "back" }
   | { kind: "none" };
@@ -46,6 +48,7 @@ export interface KeyContext {
   inFolder?: boolean;
   typed?: boolean;
   reorder?: boolean;
+  notice?: boolean;
   mac?: boolean;
 }
 
@@ -67,7 +70,9 @@ export interface KeyContext {
  * stack, → at the caret's end enters the selected bookmark folder, ← at
  * the caret's start or ⌫ at its end go up one folder when nothing is
  * typed inside a folder (inFolder, typed), tab completes a command, ↵ runs
- * and esc goes back. item is the selected result while the results view
+ * and esc goes back. While the welcome or update card shows (notice), ⌥↵
+ * runs its first button and ⌥⌫ dismisses it, before the keys above that
+ * use ⌥. item is the selected result while the results view
  * shows.
  */
 export function keyIntent(e: KeyboardEvent, ctx: KeyContext): KeyIntent {
@@ -89,6 +94,9 @@ export function keyIntent(e: KeyboardEvent, ctx: KeyContext): KeyIntent {
   if (sheet) return sheet;
   if (isKey("rows") && ctx.live) return { kind: "rows" };
   if (isKey("actions") && ctx.live) return { kind: "actions" };
+  const altAlone = e.altKey && !e.metaKey && !e.ctrlKey && !e.shiftKey;
+  if (ctx.notice && results && altAlone && e.key === "Enter") return { kind: "notice-run" };
+  if (ctx.notice && results && altAlone && e.key === "Backspace") return { kind: "notice-dismiss" };
   const arrow = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;
   if (arrow && e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey && ctx.multiSelect && results) return { kind: "pick-move", direction: arrow };
   if (arrow && e.altKey && !e.shiftKey && !e.metaKey && !e.ctrlKey && results && ctx.reorder && !ctx.typed) return { kind: "reorder", direction: arrow };

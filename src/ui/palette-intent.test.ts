@@ -149,4 +149,15 @@ describe("keyIntent", () => {
     expect(keyIntent(key("Escape"), ctx({ view: "form" })).kind).toBe("back");
     expect(keyIntent(key("a", "KeyA"), ctx()).kind).toBe("none");
   });
+
+  it("runs or dismisses the notice card with ⌥↵ and ⌥⌫ only while it shows", () => {
+    const altEnter = key("Enter", "Enter", { altKey: true });
+    const altBack = key("Backspace", "Backspace", { altKey: true });
+    expect(keyIntent(altEnter, ctx({ notice: true })).kind).toBe("notice-run");
+    expect(keyIntent(altBack, ctx({ notice: true })).kind).toBe("notice-dismiss");
+    expect(keyIntent(altEnter, ctx()).kind).toBe("enter");
+    expect(keyIntent(altBack, ctx()).kind).toBe("none");
+    expect(keyIntent(key("Enter", "Enter", { altKey: true, shiftKey: true }), ctx({ notice: true })).kind).toBe("enter");
+    expect(keyIntent(altEnter, ctx({ notice: true, view: "actions" })).kind).toBe("enter");
+  });
 });

@@ -196,8 +196,10 @@ export interface RunActionResponse {
   message?: string;
 }
 
-export interface WhatsNewResponse {
-  version: string | null;
+export type Notice = { id: string; kind: "welcome" } | { id: string; kind: "update"; version: string };
+
+export interface NoticeResponse {
+  notice: Notice | null;
 }
 
 export interface ActionsResponse {
@@ -212,7 +214,8 @@ export type RequestMessage =
   | { type: "runAction"; item: ResultItem; actionId: string; value?: string; mode?: OpenMode; ctx?: OpenContext }
   | { type: "clearRepoCache"; commandId?: string }
   | { type: "commands" }
-  | { type: "whatsNew" }
+  | { type: "notice" }
+  | { type: "dismissNotice"; id: string }
   | { type: "frameReady" }
   | { type: "closeFrame" }
   | { type: "frameQuery"; query: string }
