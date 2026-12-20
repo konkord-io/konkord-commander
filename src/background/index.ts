@@ -127,12 +127,15 @@ async function closeOverlaysExcept(activeTabId: number): Promise<void> {
  * by the extension's own pages and service worker. Chrome's default also
  * lets content scripts read it, and those run inside web pages; the
  * overlay never needs it, since it asks the background for everything.
+ * Fails closed: the returned promise rejects when the lock could not be
+ * set, and every request waits for it, so none is answered unlocked.
  */
 async function lockLocalStorage(): Promise<void> {
   try {
     await chrome.storage.local.setAccessLevel({ accessLevel: "TRUSTED_CONTEXTS" });
   } catch (err) {
     console.warn("[konkord] could not restrict local storage", err);
+    throw new Error("Konkord Commander could not lock its stored data, so it refuses requests. Reload the extension.");
   }
 }
 
@@ -229,7 +232,8 @@ async function handleMessage(
   return { ok: true };
 }
 
-void lockLocalStorage();
+const storageLock = lockLocalStorage();
+storageLock.catch(() => {});
 watchUpdates();
 watchBookmarks();
 watchHistory();
@@ -259,8 +263,10 @@ chrome.windows.onRemoved.addListener(async (id) => {
 
 chrome.runtime.onMessage.addListener((msg: RequestMessage, sender, sendResponse) => {
   if (sender.id !== chrome.runtime.id) return false;
-  handleMessage(msg, sender).then(sendResponse, (err: unknown) => {
-    sendResponse({ error: String(err) });
-  });
+  storageLock
+    .then(() => handleMessage(msg, sender))
+    .then(sendResponse, (err: unknown) => {
+      sendResponse({ error: String(err) });
+    });
   return true;
 });
