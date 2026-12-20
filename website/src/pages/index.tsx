@@ -13,7 +13,7 @@ interface Feature {
 }
 
 const FEATURES: Feature[] = [
-  { keys: "⌘⇧K", title: "Bookmarks, instantly", text: "Fuzzy search across titles, URLs and folders. Recents and favorites are there before you type." },
+  { keys: "⌘⇧K", title: "Bookmarks, instantly", text: "Smart search across titles, URLs and folders. Recents and favorites are there before you type." },
   { keys: "/tabs", title: "Tabs and history", text: "Jump to any open tab in any window, or reopen a page from the last 30 days." },
   { keys: "/gh", title: "GitHub repos", text: "Search every repo in your orgs and open its issues, pull requests or Actions in one keystroke." },
   { keys: "/ops", title: "Your own services", text: "Point a command at any service that speaks a small JSON protocol: runbooks, dashboards, deploys." },
@@ -118,6 +118,7 @@ interface Showcase {
   title: string;
   text: string;
   link: { to: string; label: string };
+  whole?: boolean;
 }
 
 const SHOWCASES: Showcase[] = [
@@ -179,6 +180,7 @@ const SHOWCASES: Showcase[] = [
   },
   {
     image: "/img/screens/accents.png",
+    whole: true,
     alt: "The palette in several accent colours",
     eyebrow: "Settings",
     title: "Make it yours",
@@ -306,7 +308,7 @@ function FeatureGrid(): ReactNode {
 function ShowcaseRow({ item, flip }: { item: Showcase; flip: boolean }): ReactNode {
   return (
     <div className={flip ? `${styles.showcase} ${styles.showcaseFlip}` : styles.showcase}>
-      <div className={styles.showcaseShot}>
+      <div className={item.whole ? `${styles.showcaseShot} ${styles.showcaseShotWhole}` : styles.showcaseShot}>
         <img src={useBaseUrl(item.image)} alt={item.alt} loading="lazy" />
       </div>
       <div className={styles.showcaseText}>
