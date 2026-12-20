@@ -801,7 +801,7 @@
 
 .bp-root mark {
   background: none;
-  color: inherit;
+  color: var(--bp-accent-text);
   font-weight: 700;
 }
 
