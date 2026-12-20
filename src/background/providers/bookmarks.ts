@@ -2,7 +2,7 @@ import { rankByFields, splitTerms, TITLE_WEIGHT, URL_WEIGHT } from "../../shared
 import type { ActionDef, OpenContext, OpenMode, Provider, ResultItem, SearchResult } from "../../shared/types";
 import { faviconUrl } from "../../shared/favicon";
 import { canBeFavorite, loadFavorites, urlFavoriteKey, urlOfFavoriteKey, type Favorite } from "../../shared/favorites";
-import { editBookmarkForm, folderChoices, newBookmarkForm, parseFormValue, refuseNeverOpenedUrl, rememberFolder } from "../bookmark-form";
+import { editBookmarkForm, folderChoices, formFolderId, newBookmarkForm, parseFormValue, refuseNeverOpenedUrl, rememberFolder } from "../bookmark-form";
 import { openedFromIncognito } from "../incognito";
 import { getTab, openBookmarkUrl, openBookmarkUrls, openHistoryUrl, openUrl } from "../open";
 import { isWebUrl } from "../../shared/link-rules";
@@ -341,37 +341,41 @@ async function folderName(folderId: string): Promise<string> {
 }
 
 /**
- * Adds a bookmark from the bookmark form's value, remembers its folder for
- * the next one, drops the cache so searches show it, and says where it went.
+ * Adds a bookmark from the bookmark form's value, in a new folder first
+ * created when the form asks for one, remembers its folder for the next
+ * one, drops the cache so searches show it, and says where it went.
  */
 async function addBookmarkFromForm(value: string | undefined): Promise<string> {
   const form = parseFormValue(value);
   const url = normalizeUrl(form.url);
   refuseNeverOpenedUrl(form.url, url);
-  await chrome.bookmarks.create({ parentId: form.folderId, title: form.name || toDisplayUrl(url), url });
-  await rememberFolder(form.folderId);
+  const folderId = await formFolderId(form);
+  await chrome.bookmarks.create({ parentId: folderId, title: form.name || toDisplayUrl(url), url });
+  await rememberFolder(folderId);
   invalidate();
-  return `Bookmarked in ${await folderName(form.folderId)}`;
+  return `Bookmarked in ${await folderName(folderId)}`;
 }
 
 /**
  * Saves an edited bookmark from the bookmark form's value, moving it when
- * its folder changed, drops the cache so searches show the change, and
- * says what was saved.
+ * its folder changed (into a new folder first created when the form asks
+ * for one), drops the cache so searches show the change, and says what was
+ * saved.
  */
 async function saveBookmarkFromForm(id: string, value: string | undefined): Promise<string> {
   const form = parseFormValue(value);
   const url = normalizeUrl(form.url);
   refuseNeverOpenedUrl(form.url, url);
   await chrome.bookmarks.update(id, { title: form.name || toDisplayUrl(url), url });
+  const folderId = await formFolderId(form);
   const [node] = await chrome.bookmarks.get(id);
-  const moved = node.parentId !== form.folderId;
+  const moved = node.parentId !== folderId;
   if (moved) {
-    await chrome.bookmarks.move(id, { parentId: form.folderId });
-    await rememberFolder(form.folderId);
+    await chrome.bookmarks.move(id, { parentId: folderId });
+    await rememberFolder(folderId);
   }
   invalidate();
-  return moved ? `Bookmark saved and moved to ${await folderName(form.folderId)}` : "Bookmark saved";
+  return moved ? `Bookmark saved and moved to ${await folderName(folderId)}` : "Bookmark saved";
 }
 
 /**

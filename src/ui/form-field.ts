@@ -38,6 +38,13 @@ export interface PickOption {
   title: string;
   detail?: string;
   note?: string;
+  newFolder?: boolean;
+  enterLabel?: string;
+}
+
+export interface PickExtra {
+  option: PickOption;
+  first: boolean;
 }
 
 export interface PickRequest {
@@ -46,5 +53,6 @@ export interface PickRequest {
   enterLabel: string;
   options: PickOption[];
   selectedId?: string;
+  extra?(text: string): PickExtra | null;
   onChosen(id: string | null): void;
 }

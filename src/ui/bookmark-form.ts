@@ -2,6 +2,7 @@ import { el } from "../shared/dom";
 import type { BookmarkFormSpec, BookmarkFormValue } from "../shared/types";
 import { isSaveChord } from "../shared/platform";
 import { textField, type PickRequest } from "./form-field";
+import { newFolderFromText, type NewFolder } from "./new-folder";
 
 export interface BookmarkFormHandle {
   element: HTMLElement;
@@ -14,6 +15,8 @@ interface BookmarkFormCallbacks {
   onBack(): void;
   choose(request: PickRequest): void;
 }
+
+const NEW_FOLDER_ID = "new-folder";
 
 /**
  * Splits a folder path such as "Bookmarks bar / Work / Tools" into the
@@ -28,8 +31,10 @@ export function splitFolderPath(path: string): { name: string; parent: string } 
  * Builds the bookmark form shown inside the palette: Name and URL fields
  * and a Folder field showing the chosen folder. ↵ in Name or URL moves to
  * the next field; ↵, ↓ or a click on Folder opens the folders as a list in
- * the palette, where ↵ picks one and esc comes back. ⌘↵ saves from any
- * field and esc goes back.
+ * the palette, where ↵ picks one and esc comes back. Typing a name there
+ * that is no folder, or a path such as "work/clients", offers a new folder
+ * (see newFolderFromText), which is created when the bookmark is saved.
+ * ⌘↵ saves from any field and esc goes back.
  */
 export function createBookmarkForm(spec: BookmarkFormSpec, callbacks: BookmarkFormCallbacks): BookmarkFormHandle {
   const form = el("div", "bp-form");
@@ -47,11 +52,17 @@ export function createBookmarkForm(spec: BookmarkFormSpec, callbacks: BookmarkFo
   form.append(name.row, url.row, folderRow);
 
   let chosen = spec.folderId;
+  let created: NewFolder | null = null;
 
   /**
    * Shows the chosen folder's name, with the folders above it in grey.
    */
   const renderFolder = (): void => {
+    if (created) {
+      folderName.textContent = created.name;
+      folderParent.textContent = created.parentPath;
+      return;
+    }
     const current = spec.folders.find((f) => f.id === chosen);
     const { name: own, parent } = splitFolderPath(current?.path ?? "Choose a folder");
     folderName.textContent = own;
@@ -60,20 +71,36 @@ export function createBookmarkForm(spec: BookmarkFormSpec, callbacks: BookmarkFo
 
   /**
    * Opens the folder list in the palette and, when one is picked, makes it
-   * the chosen folder. Focus comes back to the Folder field either way.
+   * the chosen folder; the New folder row makes the folder it offers the
+   * chosen one instead. Focus comes back to the Folder field either way.
    */
   const openFolders = (): void => {
+    let offered: NewFolder | null = null;
     callbacks.choose({
       placeholder: "Search folders",
       tag: "Folder",
       enterLabel: "Choose folder",
-      selectedId: chosen,
+      selectedId: created ? undefined : chosen,
       options: spec.folders.map((f) => {
         const { name: own, parent } = splitFolderPath(f.path);
         return { id: f.id, title: own, detail: parent };
       }),
+      extra(text) {
+        offered = newFolderFromText(text, spec.folders, created?.parentId ?? chosen);
+        if (!offered) return null;
+        return {
+          option: { id: NEW_FOLDER_ID, title: `New folder “${offered.name}”`, detail: `in ${offered.parentPath}`, newFolder: true, enterLabel: "Create folder" },
+          first: text.includes("/"),
+        };
+      },
       onChosen(id) {
-        if (id) chosen = id;
+        if (id === NEW_FOLDER_ID && offered) {
+          created = offered;
+          chosen = offered.parentId;
+        } else if (id) {
+          created = null;
+          chosen = id;
+        }
         renderFolder();
         folderRow.focus({ preventScroll: true });
       },
@@ -112,10 +139,11 @@ export function createBookmarkForm(spec: BookmarkFormSpec, callbacks: BookmarkFo
       target.select();
     },
     /**
-     * Reads what the form holds now: name, URL and chosen folder.
+     * Reads what the form holds now: name, URL and chosen folder, or the
+     * new folder to create (newFolder) and the folder that holds it.
      */
     value() {
-      return { name: name.input.value, url: url.input.value, folderId: chosen };
+      return { name: name.input.value, url: url.input.value, folderId: chosen, ...(created ? { newFolder: created.name } : {}) };
     },
   };
 }

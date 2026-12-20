@@ -46,8 +46,9 @@ export function refuseNeverOpenedUrl(typed: string, saved: string): void {
 }
 
 /**
- * Reads the form's values as sent from the palette, trimming the name and
- * URL, and refuses anything that is not a complete form.
+ * Reads the form's values as sent from the palette, trimming the name,
+ * URL and the name of a new folder to create in folderId, and refuses
+ * anything that is not a complete form.
  */
 export function parseFormValue(raw: string | undefined): BookmarkFormValue {
   let value: Partial<BookmarkFormValue> = {};
@@ -58,7 +59,24 @@ export function parseFormValue(raw: string | undefined): BookmarkFormValue {
   }
   if (typeof value.url !== "string" || typeof value.folderId !== "string") throw new Error("The bookmark form could not be read");
   if (!value.folderId) throw new Error("Choose a folder");
-  return { name: typeof value.name === "string" ? value.name.trim() : "", url: value.url.trim(), folderId: value.folderId };
+  const newFolder = typeof value.newFolder === "string" ? value.newFolder.trim() : "";
+  return { name: typeof value.name === "string" ? value.name.trim() : "", url: value.url.trim(), folderId: value.folderId, ...(newFolder ? { newFolder } : {}) };
+}
+
+/**
+ * Gives the folder the form's bookmark goes in: folderId, or, when the
+ * form asks for a new folder, a folder of that name inside folderId,
+ * created now unless one of that name (in any letter case) is already
+ * there.
+ */
+export async function formFolderId(form: BookmarkFormValue): Promise<string> {
+  if (!form.newFolder) return form.folderId;
+  const name = form.newFolder;
+  const children = await chrome.bookmarks.getChildren(form.folderId);
+  const existing = children.find((c) => !c.url && c.title.toLowerCase() === name.toLowerCase());
+  if (existing) return existing.id;
+  const folder = await chrome.bookmarks.create({ parentId: form.folderId, title: name });
+  return folder.id;
 }
 
 /**

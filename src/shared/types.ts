@@ -98,6 +98,7 @@ export interface BookmarkFormValue {
   name: string;
   url: string;
   folderId: string;
+  newFolder?: string;
 }
 
 export interface ActionDef {
