@@ -116,7 +116,7 @@ export class Driver {
       shiftKey: !!opts.shift,
       bubbles: true,
       cancelable: true,
-      composed: true,
+      composed: false,
     };
     this.palette.input.dispatchEvent(new KeyboardEvent("keydown", init));
     this.palette.input.dispatchEvent(new KeyboardEvent("keyup", init));
