@@ -15,7 +15,7 @@ Konkord Commander has no account, no server of its own and no analytics. Nothing
 - **Tab switches** (which tabs you switched to, and when) are noted on this computer only while **Recents in /tabs** is on, to list them in `/tabs`. They are kept for the browser session only, up to 50, forgotten when a tab closes, and erased when you turn the setting off.
 - **GitHub tokens** stay on this computer and are sent only to GitHub's API.
 - **Custom source commands** send what you type in them, with the token you gave, only to the server you configured.
-- **Exported settings files** include tokens only if you choose to, and then they are encrypted with a passphrase you set.
+- **Exported settings files** never include tokens, and tokens in files from older versions are ignored on import.
 
 Your data is not sold, not used for unrelated purposes, and not used to decide creditworthiness.
 

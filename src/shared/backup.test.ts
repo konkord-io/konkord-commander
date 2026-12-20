@@ -18,14 +18,14 @@ function sample(extra: Partial<Backup> = {}): Backup {
 }
 
 describe("settings file", () => {
-  it("round-trips settings, commands and favorites, and tokens only when included", () => {
+  it("round-trips settings, commands and favorites, and never tokens", () => {
     const plain = parseBackup(backupToJson(sample()));
     expect(plain.settings.width).toBe("wide");
     expect(plain.commands.map((c) => c.prefix)).toEqual(["gha", "w"]);
     expect(plain.favorites).toHaveLength(1);
-    expect(plain.tokens).toBeUndefined();
     expect(backupToJson(sample())).not.toContain("githubTokens");
-    expect(parseBackup(backupToJson(sample({ tokens: { c1: { acme: token } } }))).tokens).toEqual({ c1: { acme: token } });
+    const old = JSON.stringify({ format: "konkord-commander-settings", version: 1, commands, favorites: [], githubTokens: { c1: { acme: token } } });
+    expect(parseBackup(old)).not.toHaveProperty("tokens");
   });
 
   it("keeps the favorites' own order, and gives favorites from an older file their oldest-first order", () => {
@@ -61,18 +61,12 @@ describe("settings file", () => {
 
   it("describes what a file holds and names it by date", () => {
     expect(describeBackup(sample())).toBe("settings, 2 commands and 1 favorite");
-    expect(describeBackup(sample({ tokens: { c1: { acme: token } } }))).toBe("settings, 2 commands, 1 favorite and GitHub tokens");
     expect(backupFileName(new Date(2026, 11, 9))).toBe("konkord-commander-settings-2026-12-09.json");
   });
 });
 
 describe("tokensAfterImport", () => {
-  it("keeps this computer's tokens for imported commands when the file has none", () => {
+  it("keeps this computer's tokens for imported commands and drops the rest", () => {
     expect(tokensAfterImport(sample(), { c1: { acme: token }, gone: { acme: token } })).toEqual({ c1: { acme: token } });
-  });
-
-  it("uses the file's tokens when it has them", () => {
-    const other = { ...token, token: "ghp_file" };
-    expect(tokensAfterImport(sample({ tokens: { c1: { acme: other } } }), { c1: { acme: token } })).toEqual({ c1: { acme: other } });
   });
 });
