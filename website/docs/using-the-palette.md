@@ -4,7 +4,7 @@ title: Using the palette
 
 # Using the palette
 
-`⌘⇧K` (`Ctrl+Shift+K`) opens the palette on top of the page you are on. It starts in your bookmarks, because that is what most people open most often: type a few letters and `↵`.
+`⌘⇧K` (`Ctrl+Shift+K`) opens the palette on top of any page. It starts in your bookmarks, since that is where most searches begin. Type a few letters and press `↵`.
 
 Everything else is a keystroke or two away:
 
