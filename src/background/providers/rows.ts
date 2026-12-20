@@ -1,6 +1,9 @@
 import type { ActionDef, ResultItem, StackInfo } from "../../shared/types";
 import { faviconUrl } from "../../shared/favicon";
 import { canBeFavorite, urlFavoriteKey } from "../../shared/favorites";
+import { CLOSE_LIMIT, CLOSE_WHEN_FEWER } from "../../shared/fuzzy";
+
+export const CLOSE_GROUP = "Close matches";
 
 type RowBase = Omit<ResultItem, "titleMatches" | "subtitleMatches" | "detailMatches">;
 
@@ -16,6 +19,29 @@ export function resultItem(base: RowBase, positions: number[][] = []): ResultIte
     subtitleMatches: positions[1] ?? [],
     detailMatches: positions[2] ?? [],
   };
+}
+
+/**
+ * Marks a row found as a close match rather than as typed, so the search
+ * shows it under Close matches (see arrangeCloseMatches).
+ */
+export function markClose<R extends ResultItem>(row: R, close: boolean | undefined): R {
+  return close ? { ...row, close: true } : row;
+}
+
+/**
+ * Puts the close matches of a search below everything found as typed,
+ * under Close matches, at most 5 of them, so neither a better score nor
+ * being a favorite lifts one above an exact match. Drops them when 3 or
+ * more rows were found as typed, which can happen when a source ranks
+ * several lists separately.
+ */
+export function arrangeCloseMatches(items: ResultItem[]): ResultItem[] {
+  if (!items.some((i) => i.close)) return items;
+  const exact = items.filter((i) => !i.close);
+  if (exact.length >= CLOSE_WHEN_FEWER) return exact;
+  const close = items.filter((i) => i.close).slice(0, CLOSE_LIMIT);
+  return [...exact, ...close.map((i) => ({ ...i, group: CLOSE_GROUP, groupTotal: undefined }))];
 }
 
 /**

@@ -19,7 +19,7 @@ The rest of this page covers what works the same everywhere, shown with the book
 
 ## Search bookmarks
 
-Every word you type must appear in the title, URL or folder path, in any order, and capitals match word starts: `BFE` finds **B**lender **F**usion **E**lite. [Search](search.md) explains how words match and which results come first.
+Every word you type must appear in the title, URL or folder path, in any order, and capitals match word starts: `BFE` finds **B**lender **F**usion **E**lite. Small typos still find it. [Search](search.md) has tips for finding things fast.
 
 Matching folders come first, under **Folders**, so typing `prod` puts your Prod folder one key away. Typing `favorites` or `recents`, or the start of them such as `fav`, puts the **Favorites** or **Recents** list there too. Matching bookmarks follow under **Bookmarks**, favorites first. Starred pages that are not bookmarked are searched as well. Bookmarklets (`javascript:` URLs) are left out, because Chrome extensions cannot run them.
 

@@ -5,7 +5,7 @@ import { isSettingsTab, SETTINGS_TABS, tabNote } from "../../shared/settings-tab
 import { commandSymbol } from "../live-settings";
 import type { Provider, ResultItem } from "../../shared/types";
 import { openOptionsPage } from "../options-page";
-import { resultItem } from "./rows";
+import { markClose, resultItem } from "./rows";
 
 const SETTINGS_PROVIDER_ID = BUILTIN_ID.settings;
 const SETTINGS_PREFIX: BuiltinType = "settings";
@@ -47,12 +47,12 @@ function settingRow(entry: SettingEntry, positions?: number[][]): ResultItem {
  * index the settings page is described by: on the setting's label, where
  * it lives and its note. A label match weighs most.
  */
-export function matchSettings(terms: string[], symbol: string): { entry: SettingEntry; positions: number[][] }[] {
+export function matchSettings(terms: string[], symbol: string): { entry: SettingEntry; positions: number[][]; close?: boolean }[] {
   return rankByFields(SETTINGS_INDEX, terms, (e) => [
     { text: withSymbol(e.label, symbol), weight: 1 },
     { text: settingPlace(e), weight: 0.4 },
     { text: withSymbol(e.note, symbol), weight: 0.3 },
-  ]).map(({ item, positions }) => ({ entry: item, positions: [positions[0] ?? [], positions[1] ?? []] }));
+  ]).map(({ item, positions, close }) => ({ entry: item, positions: [positions[0] ?? [], positions[1] ?? []], ...(close ? { close } : {}) }));
 }
 
 /**
@@ -75,8 +75,8 @@ export const settingsProvider: Provider = {
   async search(query) {
     const terms = splitTerms(query);
     if (terms.length === 0) return SETTINGS_TABS.map((t) => tabRow(t));
-    const settings = matchSettings(terms, commandSymbol()).map(({ entry, positions }) => settingRow(entry, positions));
-    const pages = rankByFields([...SETTINGS_TABS], terms, (t) => [{ text: t.label, weight: 1 }]).map(({ item, positions }) => tabRow(item, PAGES_GROUP, positions));
+    const settings = matchSettings(terms, commandSymbol()).map(({ entry, positions, close }) => markClose(settingRow(entry, positions), close));
+    const pages = rankByFields([...SETTINGS_TABS], terms, (t) => [{ text: t.label, weight: 1 }]).map(({ item, positions, close }) => markClose(tabRow(item, PAGES_GROUP, positions), close));
     return [...settings, ...pages];
   },
 

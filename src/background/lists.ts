@@ -195,8 +195,9 @@ export function listContents(kind: ListKind, rows: ResultItem[], query: string, 
     { text: r.subtitle, weight: 0.5 },
     { text: r.detail ?? "", weight: 0.3 },
   ]);
-  const items = ranked.slice(0, limit).map(({ item, positions }) => ({
+  const items = ranked.slice(0, limit).map(({ item, positions, close }) => ({
     ...item,
+    ...(close ? { close } : {}),
     group: title,
     listed: true,
     titleMatches: positions[0] ?? [],

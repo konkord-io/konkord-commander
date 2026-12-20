@@ -1,77 +1,64 @@
 ---
 title: Search
-description: How Konkord Commander matches what you type and decides which result comes first.
+description: How to search smart in Konkord Commander. What to type to find bookmarks, tabs and history fast.
 ---
 
 # Search
 
-Every search in the palette works the same way: bookmarks, `/tabs`, `/history`, GitHub commands, `/settings`, the command list and the `⌘K` actions. This page explains which results match and in which order.
+Type a few letters and the palette finds it. These tips work the same in bookmarks, `/tabs`, `/history`, GitHub and `/settings`.
 
-## How words match
+## Use several words
 
-Type one or more words, separated by spaces.
+Separate words with spaces. Every word must be found, in any order, in the title or the address.
 
-- **Every word must match.** Each word must appear somewhere in the result: the title, the URL, the folder path or whatever else that search looks at. The words can be in any order and in different places, so `acme web` finds **acme/web** and `bill dash` finds **Billing dashboard**.
-- **A word in lowercase appears as typed**, with case ignored. `vg.no` finds `www.vg.no` and nothing else, and `api` finds **Acme API reference**.
-- **A word with capitals also matches word starts.** Each capital begins a new word part: `BFE` finds **B**lender **F**usion **E**lite, and `BuCa` finds ID. **Bu**zz **Ca**rgo. A part counts when it starts a word or a camelCase hump, such as the **H** in GitHub. A word with capitals still matches as typed too, so `VG` finds **Forsiden - VG**.
+| Type | Finds |
+| --- | --- |
+| `tube` | **YouTube** |
+| `wiki norway` | **Norway - Wikipedia** |
+| `AliEx vivaldi` | A page with **AliEx**press in the title and `vivaldi` in the address |
 
-The matching letters are marked in every result, so you can see why it is there.
+Each word is looked for on its own, so a space lets one word match the title and the next one the address. A short extra word is often quicker than more letters.
 
-### Fuzzy, but not letter soup
+## Use capitals for initials
 
-Classic fuzzy search, as in many code editors, matches any letters in the right order: `bfe` would also find "a**b**out **f**ir**e**". Konkord Commander is forgiving in the ways above instead: word order and case don't matter, a word can match anywhere, and capitals let you type just the initials. It never picks single letters out of the middle of words, so every result visibly contains what you typed, and each extra word shortens the list predictably.
+A capital marks the start of a word. Type only the starts.
 
-## How results are ranked
+| Type | Finds |
+| --- | --- |
+| `BFE` | **B**lender **F**usion **E**lite |
+| `BuCa` | ID. **Bu**zz **Ca**rgo |
 
-Each word gets a score from where it matches. Better places score higher:
+## Skip accents and the address start
 
-- **A whole word** beats the start of a word, which beats a camelCase hump, which beats a hit inside a word. `api` ranks **Pipelines · api** above **Capital city rapid transit**.
-- **Letters next to each other** beat letters spread over several words.
-- **Earlier** in the text beats later.
-- **Less text after the match** beats more. The shortest text that ends where your typing ends wins, so a site's own address comes before its subpages, and **acme/web** before **acme/web-legacy**.
-- When everything else is equal, **shorter text** wins.
+Accents and Nordic letters don't matter: `elkjop` finds **Elkjøp**, and `vaer` finds **vær**. You can skip `https://` and `www.` too. `vg.no` finds `www.vg.no`.
 
-A word counts in the field where it scores best, after the field's weight (below). A result's score is the sum of its words' scores. The best score comes first.
+## Typos are fine
 
-### Fields and their weights
+If only a few results match exactly, **Close matches** appear below them. They catch:
 
-Each search weighs a few fields. A weight of 1 counts in full, 0.5 counts half, so a hit in a title ranks above the same hit in a URL. When two results score the same, the tie-break decides.
+- **A small typo**: `gmial` finds **Gmail**, and `calender` finds **Google Calendar**.
+- **The first letters of words written together**: `nrktv` finds **NRK TV**.
+- **Parts in another order**: `preAli` finds **AliExpress**.
 
-| Search | Fields and weights | Ties go to | Also |
-| --- | --- | --- | --- |
-| Bookmarks and bookmark folder commands | title 1, URL 0.8, folder path 0.45 | the newest bookmark | Matching folders come first, under **Folders**. |
-| Folders in those searches | name 1, folder path 0.45 | | At least one word must be in the folder's own name, so `prod` lists your Prod folder but not every folder inside it. |
-| `/tabs` | title 1, URL 0.8 | the tab you used last | Matches from one tab group stay together. |
-| `/history`: **Habit** and **Best match** | title 1, URL 0.8 | the newest visit | **Habit** adds your habits, see below. |
-| `/history`: **Address** | URL 1, title 0.6 | the newest visit | |
-| `/history`: **Newest** | title 1, URL 0.8 | | Every match, newest visit first; the score only decides what matches. |
-| GitHub commands | `owner/name` 1 (just the name inside an org), description 0.35 | the repo pushed last | Archived repos lose 12 points, less than one matched letter earns. Matching orgs and users come first. |
-| Custom sources | | | Results keep the source's own order. Your starred results that the source did not send match on title 3 and subtitle 1. |
-| **All favorites** and **All recents** | title 1, second line 0.5, info 0.3 | | |
-| `/settings` | name 1, where it lives 0.4, what it does 0.3 | | |
-| The command list (`/`) | keyword 1, name 0.6 | | |
-| `⌘K` actions | label | | |
-| Keyboard shortcuts (`⌘I`) | name 1, note 0.5, keys 0.5 | | |
+Close matches never push exact matches down.
 
-### Favorites first
+## No matches? Try a space
 
-While you type, matching favorites come before everything else, except in `/history`. See [Favorites](favorites.md#before-you-type).
+If nothing matches but a space would help, the list says so: **Nothing matches. Try a space: AliEx Vi**.
 
-### Habit in /history
+## Narrow it down
 
-With **Sort matches by** set to **Habit** (the default, in [Settings → History](settings.md#history)), `/history` rates how much each page is part of your habits, from 0 to 1:
-
-- half comes from **how often** you visited it, on a sliding scale that is full at 32 visits,
-- half comes from **how recently**: full today, nothing after 30 days.
-
-That rating raises the match score by up to 30%. A page you open every day beats a slightly better match you saw once, but a poor match never jumps over a much better one.
-
-Older pages that match, under **Older**, are ranked the same way.
-
-## Tips
-
-- **Add a word instead of typing more letters.** `acme bill` is often quicker than a long title.
-- **Type a folder's name as one of the words**: `work wiki` finds wiki pages in your Work folder. Or enter the folder with `→` and search only there.
-- **Use capitals for long names.** `GFE` gets to **Gamma Flux Engine** without spelling it out.
 - **Type part of the address** to tell pages with the same title apart: `staging` or `prod`.
-- **Star what you open most.** Favorites always come first.
+- **Type a folder's name** as one of the words: `recipes soup` finds soup recipes in your Recipes folder. Or enter the folder with `→` and search only there.
+- **Star what you open most.** While you type, favorites come before everything else, except in `/history`. See [Favorites](favorites.md#before-you-type).
+
+## Habit in /history
+
+**Sort matches by** in [Settings → History](settings.md#history) sets the order of `/history` results:
+
+- **Habit** (the default): good matches you visit often and lately come first. A poor match never jumps over a much better one.
+- **Best match**: the closest match to what you typed comes first.
+- **Address**: matches in the address count most.
+- **Newest**: every match, newest visit first.
+
+Older pages that match are listed under **Older**, in the same order.

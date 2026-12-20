@@ -9,7 +9,7 @@ import { loadCommandTokens } from "../../shared/tokens";
 import type { ActionDef, OpenContext, Provider, ResultItem } from "../../shared/types";
 import { openedFromIncognito } from "../incognito";
 import { openUrl } from "../open";
-import { resultItem, unknownAction } from "../providers/rows";
+import { markClose, resultItem, unknownAction } from "../providers/rows";
 import { parseDiscovery, parseSearch, sameOrigin, type SourceAction, type SourceDiscovery, type SourceItem } from "./protocol";
 
 import { ACTIONS_GROUP } from "../../shared/group-counts";
@@ -206,7 +206,7 @@ export function savedFavoriteMatches(commandId: string, favorites: Favorite[], q
   return rankByFields(saved, terms, (i) => [
     { text: i.title, weight: 3 },
     { text: i.subtitle, weight: 1 },
-  ]).map((r) => itemRow(commandId, r.item, sourceUrl, undefined));
+  ]).map((r) => markClose(itemRow(commandId, r.item, sourceUrl, undefined), r.close));
 }
 
 /**
@@ -227,7 +227,7 @@ export function arrangeSourceRows(
     ? rankByFields(discovery.actions, terms, (a) => [
         { text: a.label, weight: 3 },
         { text: a.description, weight: 1 },
-      ]).map((r) => actionRow(providerId, r.item, [r.positions[0] ?? [], r.positions[1] ?? []]))
+      ]).map((r) => markClose(actionRow(providerId, r.item, [r.positions[0] ?? [], r.positions[1] ?? []]), r.close))
     : discovery.actions.map((a) => actionRow(providerId, a));
   const fallbackGroup = actions.length ? RESULTS_GROUP : undefined;
   return [...actions, ...items.map((i) => itemRow(providerId, i, sourceUrl, i.group ?? fallbackGroup))];

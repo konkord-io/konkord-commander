@@ -14,6 +14,8 @@ import { watchBookmarks } from "./providers/bookmarks";
 import { warmHistory, watchHistory } from "./providers/history";
 import { getProvider, listCommands, queryForCommand, resolveQuery } from "./providers/index";
 import { openOptionsPage } from "./options-page";
+import { arrangeCloseMatches } from "./providers/rows";
+import { spaceHint } from "./space-hint";
 import { takeUpdateNotice, watchUpdates } from "./updates";
 
 const RESULT_LIMIT = 50;
@@ -225,7 +227,11 @@ async function handleMessage(
       };
     }
     const limit = Math.min(Math.max(Math.floor(msg.limit ?? RESULT_LIMIT), 1), MAX_RESULT_LIMIT);
-    const { items, message, more, folder, placeholder, reorderable } = await searchWithFavorites(provider, rest, limit, ctx, msg.folderId);
+    const found = await searchWithFavorites(provider, rest, limit, ctx, msg.folderId);
+    const { more, folder, placeholder, reorderable } = found;
+    const items = arrangeCloseMatches(found.items);
+    const hint = items.length === 0 ? await spaceHint(rest, (q) => searchWithFavorites(provider, q, 1, ctx, msg.folderId)) : undefined;
+    const message = hint ? `Nothing matches. Try a space: ${hint}` : found.message;
     return {
       seq: msg.seq,
       providerId: provider.id,

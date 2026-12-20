@@ -50,7 +50,8 @@ function fieldsFor(sort: HistorySort): (page: HistoryPage) => FuzzyField[] {
 
 /**
  * Ranks history pages for the typed words with the chosen strategy. Every
- * strategy keeps only pages that match all words. Best match and URL first
+ * strategy keeps only pages that match all words, then any close matches
+ * below them (see rankByFields). Best match and URL first
  * sort by match score, newest visit breaking ties; Most recent sorts the
  * matches newest first; Frecency raises the match score by up to 30% for
  * pages you visit often and recently, so habits reorder close matches but
@@ -66,7 +67,7 @@ export function rankHistory<T extends HistoryPage>(
   const fields = fieldsFor(sort);
   if (sort === "recent") {
     return rankByFields(pages, terms, fields)
-      .sort((a, b) => newestFirst(a.item, b.item))
+      .sort((a, b) => Number(!!a.close) - Number(!!b.close) || newestFirst(a.item, b.item))
       .slice(0, limit);
   }
   return rankByFields(pages, terms, fields, {
