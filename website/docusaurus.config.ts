@@ -3,7 +3,7 @@ import type { Config } from "@docusaurus/types";
 import { themes as prismThemes } from "prism-react-renderer";
 
 const REPO = "https://github.com/konkord-io/konkord-commander";
-const STORE_URL = "https://chromewebstore.google.com/detail/konkord-commander";
+const STORE_URL = "https://chromewebstore.google.com/detail/konkord-commander/hgagoalnpidlmhjikbblhbaoenmllnjf";
 
 const config: Config = {
   title: "Konkord Commander",
