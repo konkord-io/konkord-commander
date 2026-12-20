@@ -4,6 +4,7 @@ const sidebars: SidebarsConfig = {
   docs: [
     "index",
     "using-the-palette",
+    "search",
     "favorites",
     {
       type: "category",
@@ -15,11 +16,6 @@ const sidebars: SidebarsConfig = {
     "settings",
     "shortcuts",
     "privacy",
-    {
-      type: "category",
-      label: "Development",
-      items: ["development/building", "development/how-it-works", "development/adding-a-command-type", "development/releasing"],
-    },
   ],
 };
 

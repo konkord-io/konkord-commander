@@ -15,7 +15,6 @@ The user guide lives in the documentation site in [`website/`](website/):
 - [Commands](website/docs/commands.md): `/tabs`, `/history`, bookmark folders, [GitHub repos](website/docs/github.md) and [custom sources](website/docs/custom-sources.md)
 - [Settings](website/docs/settings.md) and [Keyboard shortcuts](website/docs/shortcuts.md)
 - [Privacy](website/docs/privacy.md)
-- Development: [How it works](website/docs/development/how-it-works.md) and [Adding a command type](website/docs/development/adding-a-command-type.md)
 
 ## Build and load
 
@@ -31,7 +30,7 @@ pnpm typecheck
 pnpm example-source   # example custom source on http://localhost:8787/konkord, token dev-token
 ```
 
-Open `chrome://extensions`, turn on Developer mode, choose **Load unpacked** and pick `dist/`. See [Build and load](website/docs/development/building.md) for auto-reload and the other options.
+Open `chrome://extensions`, turn on Developer mode, choose **Load unpacked** and pick `dist/`. See [DEVELOPMENT.md](DEVELOPMENT.md) for auto-reload, how it works and adding a command type.
 
 ## Website
 

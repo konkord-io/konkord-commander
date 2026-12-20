@@ -28,7 +28,7 @@ const MOVE_FAVORITE_ACTION = "moveFavorite";
 import { commandHeadLength, commandText, isCommandQuery, isEmptyQuery, splitCommand } from "../shared/query";
 
 export interface PaletteHost {
-  variant: "overlay" | "window" | "preview";
+  variant: "overlay" | "window" | "preview" | "demo";
   settings: Settings;
   initialQuery?: string;
   search(query: string, seq: number, limit?: number, folderId?: string): Promise<SearchResponse>;
@@ -444,13 +444,17 @@ async function copyText(text: string, scratch: HTMLElement): Promise<void> {
  * stack, and a confirmation for
  * destructive actions. The overlay keeps the mouse wheel from scrolling
  * the page underneath; it only scrolls the palette's own list. The preview
- * variant never takes focus, opens results, shows actions or closes. It
- * starts with the host's
+ * variant never takes focus, opens results, shows actions or closes. The
+ * demo variant (the website's front page) works like the overlay but never
+ * takes focus or watches the window's focus, so a script can drive it with
+ * key events on a page that keeps its own keyboard. The palette starts with
+ * the host's
  * initial query, such as "/tabs ", and the returned setQuery switches to
  * another one, returning false when that query is already showing.
  */
 export function createPalette(container: HTMLElement | ShadowRoot, host: PaletteHost): PaletteHandle {
   const live = host.variant !== "preview";
+  const takesFocus = live && host.variant !== "demo";
   if (live) loadKeyboardLayout();
   const root = el("div", `bp-root bp-${host.variant}`);
   if (host.variant === "overlay") {
@@ -1038,7 +1042,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
    * DevTools: Chrome never lets a page pull focus out of its own UI.
    */
   function syncFocusHint(): void {
-    const away = live && !document.hasFocus();
+    const away = takesFocus && !document.hasFocus();
     root.classList.toggle("bp-away", away);
     if (view.kind === "results") input.placeholder = away ? FOCUS_HINT : placeholder;
   }
@@ -2130,7 +2134,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   }
 
   setHints("results");
-  if (live) {
+  if (takesFocus) {
     bar.addEventListener("click", () => input.focus({ preventScroll: true }));
     window.addEventListener("focus", onWindowFocus);
     window.addEventListener("blur", syncFocusHint);
@@ -2186,7 +2190,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     setInput(next);
     leaveCommands();
     syncFocusHint();
-    if (live) input.focus();
+    if (takesFocus) input.focus();
     return true;
   }
 

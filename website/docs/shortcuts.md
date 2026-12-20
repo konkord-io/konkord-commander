@@ -4,9 +4,7 @@ title: Keyboard shortcuts
 
 # Keyboard shortcuts
 
-On Windows and Linux, use `Ctrl` where a Mac uses `⌘`.
-
-The palette's own keys use letters, which every keyboard layout has, and follow your layout: on AZERTY or Dvorak, `⌘B` is the key that types B. The five below marked *changeable* can be changed in [Settings → Keyboard](settings.md#keyboard), for example if another app uses them.
+On Windows and Linux, use `Ctrl` where a Mac uses `⌘`. The five keys marked *changeable* can be changed in [Settings → Keyboard](settings.md#keyboard), which also explains how they follow your keyboard layout.
 
 ## Anywhere in Chrome
 
@@ -16,7 +14,7 @@ The palette's own keys use letters, which every keyboard layout has, and follow 
 | `⌘⇧E` | Open `/tabs` |
 | `⌘⇧Y` | Open `/history` |
 
-Change these at `chrome://extensions/shortcuts`. They take priority over a page's own shortcuts: on github.com, for example, `⌘⇧K` opens Konkord Commander instead of GitHub's command palette in command mode. If you use that key on a site, give Konkord Commander another one.
+While the palette is open, the `/tabs` or `/history` key switches to the other command, and the key of the command you are in closes the palette. Change these keys at `chrome://extensions/shortcuts`. They take priority over a page's own shortcuts, as [Getting started](index.md#open-the-palette) explains.
 
 ## In the palette
 
@@ -45,4 +43,4 @@ Change these at `chrome://extensions/shortcuts`. They take priority over a page'
 | `⌘I` | Show every shortcut (`/keys`) (*changeable*) |
 | `/` | List your commands; `tab` or `↵` picks one |
 | Your command shortcuts, such as `⌘1` | Jump to that command |
-| `esc` | Step back: unpick the picked pages, tabs or bookmarks, clear what you typed, leave the folders and lists (straight to the top), then close. From actions, a form or `/keys`, go back to where you came from. See [Step back with esc](using-the-palette.md#step-back-with-esc) |
+| `esc` | [Step back](using-the-palette.md#step-back-with-esc): unpick, clear what you typed, leave the folders and lists, then close. From actions, a form or `/keys`, go back to where you came from |

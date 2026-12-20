@@ -1,0 +1,176 @@
+/*
+ * The hero demo around the extension's own palette: its box, the caption
+ * row with the theme picker, and the overlay on small screens.
+ */
+.kd-stage {
+  position: relative;
+  text-align: left;
+}
+
+.kd-host {
+  position: relative;
+  display: block;
+  height: 520px;
+  border-radius: 16px;
+  pointer-events: none;
+}
+
+.kd-host:not(.kd-ready) {
+  border: 1px solid var(--kc-line);
+  background: rgba(22, 22, 28, 0.6);
+}
+
+.kd-failed {
+  padding: 120px 24px;
+  color: var(--kc-text-3);
+  text-align: center;
+}
+
+.kd-captionRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 34px;
+  margin-top: 18px;
+}
+
+.kd-caption {
+  color: var(--kc-text-2);
+  font-size: 0.95rem;
+}
+
+
+/* The caption is hidden for now; the scenes still set its text. */
+.kd-caption {
+  display: none;
+}
+
+.kd-captionRow {
+  justify-content: flex-end;
+}
+
+/*
+ * The theme picker next to the caption: the extension's seven accent pairs,
+ * drawn like the swatches on its settings page, and dark or light.
+ */
+.kd-themes {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+}
+
+.kd-swatch {
+  display: inline-grid;
+  place-items: center;
+  padding: 3px;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+
+.kd-swatch span {
+  display: block;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, oklch(0.3 calc(0.05 * var(--sc)) var(--sh)) 0 50%, oklch(0.66 calc(0.17 * var(--hc)) var(--hh)) 50% 100%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+}
+
+.kd-swatch[aria-pressed="true"] {
+  border-color: oklch(0.78 calc(0.13 * var(--hc)) var(--hh));
+}
+
+.kd-swatch:focus-visible,
+.kd-mode button:focus-visible {
+  outline: 2px solid var(--ifm-color-primary);
+  outline-offset: 2px;
+}
+
+.kd-mode {
+  display: inline-flex;
+  margin-left: 8px;
+  padding: 2px;
+  border: 1px solid var(--kc-line-strong);
+  border-radius: 999px;
+}
+
+.kd-mode button {
+  padding: 3px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--kc-text-3);
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.kd-mode button[aria-pressed="true"] {
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--kc-text);
+}
+
+.kd-close {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .kd-stage {
+    display: none;
+  }
+
+  .kd-stage.kd-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 300;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 64px 12px 24px;
+    background: rgba(8, 8, 10, 0.86);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    animation: kd-fade 0.2s ease;
+  }
+
+  .kd-overlay .kd-close {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border: 1px solid var(--kc-line-strong);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--kc-text);
+    font-size: 1rem;
+    cursor: pointer;
+  }
+
+
+  .kd-host {
+    height: 460px;
+  }
+
+
+  .kd-captionRow {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+}
+
+@keyframes kd-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}

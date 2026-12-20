@@ -33,6 +33,29 @@ const STACK_PAGES = [
   ["https://docs.acme.test/cli/install", "Install the CLI · Acme Docs"],
   ["https://deploy.acme.test/pipelines/api/runs/414", "api #414 passed · Acme Platform"],
 ];
+const GITHUB_REPOS = [
+  [
+    "acme",
+    "Organization",
+    [
+      ["web", "The Acme web app", 2, true],
+      ["api", "Public API and webhooks", 5, true],
+      ["web-components", "Shared UI components for the web app", 26, false],
+      ["design-tokens", "Colours, spacing and type for every Acme app", 50, false],
+      ["mobile", "iOS and Android apps", 74, true],
+      ["infra", "Terraform for the Acme platform", 120, true],
+    ],
+  ],
+  [
+    "octocat",
+    "User",
+    [
+      ["webhooks-demo", "Example webhook receiver", 300, false],
+      ["hello-world", "My first repository on GitHub", 900, false],
+      ["dotfiles", "Shell and editor settings", 1500, false],
+    ],
+  ],
+];
 const STACK_RULES = [
   { name: "Pipelines", pattern: "deploy\\.acme\\.test/pipelines/([^/]+)/", match: "regex" },
   { name: "Acme Docs", pattern: "docs.acme.test/", match: "prefix" },
@@ -135,7 +158,7 @@ function startSource() {
  */
 async function seed(sw) {
   await sw.evaluate(
-    async ({ bookmarks, favorites, recents, port }) => {
+    async ({ bookmarks, favorites, recents, port, repos }) => {
       const folders = {};
       const idsByUrl = {};
       const fill = async (parentId, items) => {
@@ -164,13 +187,27 @@ async function seed(sw) {
         settings: { theme: "dark", accent: "graphite", showUrl: true, showFolder: true },
         commands: [
           { id: "work", prefix: "w", label: "Work", type: "bookmarks", bookmarks: { folderIds: [folders.Work], grouped: false }, shortcut: "Meta+1" },
-          { id: "gha", prefix: "gha", label: "Acme repos", type: "github", github: { owners: ["acme"], includeArchived: false, refresh: "hour" }, shortcut: "Meta+2" },
+          { id: "gha", prefix: "gha", label: "Acme repos", type: "github", github: { owners: ["acme", "octocat"], includeArchived: false, refresh: "hour" }, shortcut: "Meta+2" },
           { id: "ops", prefix: "ops", label: "Acme Ops", type: "custom", custom: { url: `http://localhost:${port}/konkord` } },
         ],
       });
-      await chrome.storage.local.set({ githubTokens: { ops: { source: { token: "dev-token", login: "", method: "token" } } } });
+      const ghToken = { token: "sample-token", login: "octocat", method: "token" };
+      await chrome.storage.local.set({
+        githubTokens: { gha: { acme: ghToken, octocat: ghToken }, ops: { source: { token: "dev-token", login: "", method: "token" } } },
+      });
+      for (const [owner, ownerType, list] of repos) {
+        const summaries = list.map(([name, description, hoursAgo, isPrivate]) => ({
+          fullName: `${owner}/${name}`,
+          description,
+          private: isPrivate,
+          archived: false,
+          fork: false,
+          pushedAt: new Date(now - hoursAgo * 3_600_000).toISOString(),
+        }));
+        await chrome.storage.local.set({ [`ghRepos:gha:${owner}`]: { fetchedAt: now, repos: summaries, ownerType } });
+      }
     },
-    { bookmarks: BOOKMARKS, favorites: FAVORITES, recents: RECENT_BOOKMARKS, port: SOURCE_PORT },
+    { bookmarks: BOOKMARKS, favorites: FAVORITES, recents: RECENT_BOOKMARKS, port: SOURCE_PORT, repos: GITHUB_REPOS },
   );
 }
 
@@ -277,6 +314,10 @@ async function shoot(ctx, sw) {
 
   page = await openPalette(ctx, sw, "https://acme.test/", "", false, 1000);
   await save(page, "favorites");
+  await page.close();
+
+  page = await openPalette(ctx, sw, "https://acme.test/", "/gha web", false, 600);
+  await save(page, "github");
   await page.close();
 
   page = await openPalette(ctx, sw, "https://acme.test/", "api");
@@ -488,7 +529,7 @@ async function main() {
       colorScheme: "dark",
       viewport: STORE ? { width: 1280, height: 800 } : { width: 1280, height: 760 },
       deviceScaleFactor: STORE ? 1 : 2,
-      args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`],
+      args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`, `--force-device-scale-factor=${STORE ? 1 : 2}`],
     });
     await ctx.route(/^https:\/\/([a-z]+\.)?(acme|octocat)\.test\//, (route) =>
       route.fulfill({ contentType: "text/html; charset=utf-8", body: samplePage(route.request().url()) }),

@@ -24,6 +24,17 @@ Run `pnpm typecheck` and `pnpm test` from the repository root before committing.
 
 `pnpm test:e2e` builds the extension into a temp folder and attacks it from a hostile web page in headless Chromium: key snooping, reading the palette, loading or framing extension files, favicon probing, messaging and markup injection. Run it too when a change touches the overlay, the content script, messaging, the manifest or opening links.
 
+## Front-page demo
+
+The demo on the website's front page runs the extension's real palette and background code (`src/ui/palette.ts` in its `demo` variant, `src/background/index.ts`) on sample data, in `website/src/components/HeroDemo/real/`:
+
+- `fake-chrome.ts` stands in for the `chrome.*` APIs. When extension code starts using a new `chrome.*` call, add it there if the demo goes through that code: an unknown call quietly resolves to nothing.
+- `sample-data.ts` holds the bookmarks, tabs, history, settings and the stubbed GitHub and `/ops` answers.
+- `script.ts` plays the scenes with real key presses. When a palette key, a provider or a label the script uses changes, update the scene.
+- `demo.test.ts` plays every scene against the real code and runs with `pnpm test`. Keep it in step with `script.ts`.
+
+The website workflow also rebuilds on changes under `src/`, so the published demo always runs the current extension code.
+
 ## Website dependencies
 
 The website is built with Docusaurus, whose build tools (webpack-dev-server, sockjs and others) often have security advisories. None of them ships in the extension or the published site, but the alerts show on the repository's Security tab, which people deciding whether to trust the extension look at. The `overrides:` in `pnpm-workspace.yaml` force patched versions until Docusaurus updates.
