@@ -28,6 +28,7 @@ pnpm build        # production build into dist/
 pnpm package      # store zip in release/ (never touches dist/)
 pnpm test         # unit tests
 pnpm typecheck
+pnpm example-source   # example custom source on http://localhost:8787/konkord, token dev-token
 ```
 
 Open `chrome://extensions`, turn on Developer mode, choose **Load unpacked** and pick `dist/`. See [Build and load](website/docs/development/building.md) for auto-reload and the other options.
