@@ -1,8 +1,4 @@
 const GITHUB_API = "https://api.github.com";
-export const DEVICE_FLOW_PERMISSIONS = ["https://github.com/*"];
-const OAUTH_SCOPES = "repo read:org";
-export const GITHUB_CLIENT_ID: string = "";
-export const SIGN_IN_EXPIRED = "The sign-in code expired. Start again.";
 export const TOKEN_NAME_MAX = 40;
 
 /**
@@ -43,20 +39,6 @@ export interface RepoSummary {
   partial?: boolean;
   openedAt?: number;
 }
-
-export interface DeviceCode {
-  device_code: string;
-  user_code: string;
-  verification_uri: string;
-  expires_in: number;
-  interval: number;
-}
-
-export type DevicePoll =
-  | { status: "done"; token: string }
-  | { status: "pending" }
-  | { status: "slow_down"; interval: number }
-  | { status: "failed"; message: string };
 
 /**
  * Reads the URL of one relation ("next", "last", …) from a GitHub Link
@@ -103,24 +85,6 @@ async function send(url: string, init: RequestInit, what: string): Promise<Respo
     if ((err as Error).name === "TimeoutError") throw new Error(`GitHub did not answer in time for ${what}. Try again.`);
     throw new Error("Could not reach GitHub. Check your connection.");
   }
-}
-
-/**
- * Posts a form to one of GitHub's OAuth endpoints and returns the HTTP
- * status with the parsed JSON answer, with the same timeout and network
- * error handling as API calls.
- */
-async function postForm<T>(url: string, params: Record<string, string>): Promise<{ ok: boolean; status: number; body: T }> {
-  const res = await send(
-    url,
-    {
-      method: "POST",
-      headers: { Accept: "application/json", "Content-Type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams(params),
-    },
-    "the sign-in",
-  );
-  return { ok: res.ok, status: res.status, body: (await res.json()) as T };
 }
 
 /**
@@ -292,37 +256,4 @@ export async function fetchOwnerRepos(
     pushedAt: r.pushed_at,
   }));
   return { ownerType, repos };
-}
-
-/**
- * Starts GitHub's device sign-in: returns the code the person enters on
- * github.com/login/device.
- */
-export async function requestDeviceCode(clientId: string): Promise<DeviceCode> {
-  const { ok, status, body } = await postForm<DeviceCode & { error_description?: string }>(
-    "https://github.com/login/device/code",
-    { client_id: clientId, scope: OAUTH_SCOPES },
-  );
-  if (!ok || !body.device_code) throw new Error(body.error_description ?? `GitHub sign-in failed (${status}).`);
-  return body;
-}
-
-/**
- * Asks GitHub once whether the person has finished the device sign-in.
- */
-export async function pollDeviceToken(clientId: string, deviceCode: string): Promise<DevicePoll> {
-  const { status, body } = await postForm<{ access_token?: string; error?: string; error_description?: string; interval?: number }>(
-    "https://github.com/login/oauth/access_token",
-    {
-      client_id: clientId,
-      device_code: deviceCode,
-      grant_type: "urn:ietf:params:oauth:grant-type:device_code",
-    },
-  );
-  if (body.access_token) return { status: "done", token: body.access_token };
-  if (body.error === "authorization_pending") return { status: "pending" };
-  if (body.error === "slow_down") return { status: "slow_down", interval: body.interval ?? 10 };
-  if (body.error === "expired_token") return { status: "failed", message: SIGN_IN_EXPIRED };
-  if (body.error === "access_denied") return { status: "failed", message: "Sign-in was cancelled on GitHub." };
-  return { status: "failed", message: body.error_description ?? `GitHub sign-in failed (${body.error ?? status}).` };
 }

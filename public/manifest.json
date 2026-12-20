@@ -21,7 +21,6 @@
     "history"
   ],
   "optional_host_permissions": [
-    "https://github.com/*",
     "https://*/*",
     "http://localhost/*"
   ],

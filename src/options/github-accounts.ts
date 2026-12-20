@@ -1,14 +1,4 @@
-import {
-  DEVICE_FLOW_PERMISSIONS,
-  GITHUB_CLIENT_ID,
-  SIGN_IN_EXPIRED,
-  getViewer,
-  listViewerOrgs,
-  pollDeviceToken,
-  requestDeviceCode,
-  tokenCreationUrl,
-  type DeviceCode,
-} from "../shared/github-api";
+import { getViewer, listViewerOrgs, tokenCreationUrl } from "../shared/github-api";
 import { cleanOwner, parseOwners } from "../shared/commands";
 import type { GithubToken, OwnerTokens } from "../shared/tokens";
 import { el } from "../shared/dom";
@@ -37,19 +27,16 @@ export interface AccountRows {
   owners(): string[];
   tokens(): OwnerTokens;
   check(): Promise<string | null>;
-  cancel(): void;
   clear(): void;
 }
 
 /**
  * Creates the GitHub account rows of the command editor: one row per org or
- * user with its token, the row for adding one, and GitHub's device
- * sign-in. The rows draw into the Accounts list of the editor.
+ * user with its token and the row for adding one. The rows draw into the Accounts list of the editor.
  */
 export function createAccountRows(options: AccountRowsOptions): AccountRows {
   let rows: OrgRow[] = [];
   let addMessage = "";
-  let deviceRun = 0;
   const suggestionCache = new Map<string, Promise<string[]>>();
 
   /**
@@ -150,9 +137,7 @@ export function createAccountRows(options: AccountRowsOptions): AccountRows {
       if (row.bad) msg.classList.add("opt-bad");
       steps.append(msg);
     }
-    const help = el("span", "opt-note", "A classic token with the repo and read:org scopes works too. For orgs with single sign-on, authorize the token for them on GitHub.");
-    if (GITHUB_CLIENT_ID) help.append(" ", button("Or sign in with GitHub", () => void startDeviceFlow(row), "opt-link"));
-    steps.append(help);
+    steps.append(el("span", "opt-note", "A classic token with the repo and read:org scopes works too. For orgs with single sign-on, authorize the token for them on GitHub."));
     return steps;
   }
 
@@ -291,73 +276,6 @@ export function createAccountRows(options: AccountRowsOptions): AccountRows {
   }
 
   /**
-   * Stops any running GitHub sign-in and hides its panel.
-   */
-  function cancelDeviceFlow(): void {
-    deviceRun++;
-    byId("cmd-device").hidden = true;
-  }
-
-  /**
-   * Runs GitHub's device sign-in for one account: asks Chrome for access to
-   * github.com (the sign-in endpoints have no CORS headers), shows the
-   * one-time code, then polls until the person approves on GitHub and gives
-   * the result to the account.
-   */
-  async function startDeviceFlow(row: OrgRow): Promise<void> {
-    const granted = await chrome.permissions.request({ origins: DEVICE_FLOW_PERMISSIONS });
-    const panel = byId("cmd-device");
-    const status = byId("cmd-device-status");
-    const code = byId("cmd-device-code");
-    const run = ++deviceRun;
-    panel.hidden = false;
-    code.textContent = "…";
-    status.classList.remove("opt-bad");
-    status.textContent = `Signing in for ${row.owner}. Asking GitHub for a code…`;
-    /**
-     * Shows a sign-in problem in red in the device panel.
-     */
-    const fail = (message: string): void => {
-      status.textContent = message;
-      status.classList.add("opt-bad");
-    };
-    if (!granted) return fail("Signing in needs access to github.com. Allow it, or paste a token instead.");
-    let device: DeviceCode;
-    try {
-      device = await requestDeviceCode(GITHUB_CLIENT_ID);
-    } catch (err) {
-      return fail((err as Error).message);
-    }
-    if (run !== deviceRun) return;
-    code.textContent = device.user_code;
-    status.textContent = `Enter this code on GitHub to sign in for ${row.owner}.`;
-    byId("cmd-device-open").onclick = () => {
-      void navigator.clipboard.writeText(device.user_code).catch(() => {});
-      void chrome.tabs.create({ url: device.verification_uri });
-    };
-    let interval = device.interval;
-    const deadline = Date.now() + device.expires_in * 1000;
-    while (run === deviceRun && Date.now() < deadline) {
-      await new Promise((r) => setTimeout(r, interval * 1000));
-      if (run !== deviceRun) return;
-      try {
-        const poll = await pollDeviceToken(GITHUB_CLIENT_ID, device.device_code);
-        if (poll.status === "slow_down") interval = poll.interval;
-        if (poll.status === "failed") return fail(poll.message);
-        if (poll.status === "done") {
-          const viewer = await getViewer(poll.token);
-          cancelDeviceFlow();
-          applyToken(row, { token: poll.token, login: viewer.login, method: "oauth" });
-          return;
-        }
-      } catch (err) {
-        return fail((err as Error).message);
-      }
-    }
-    if (run === deviceRun) fail(SIGN_IN_EXPIRED);
-  }
-
-  /**
    * Checks the accounts of a GitHub command: each with a working token.
    * Pasted tokens that were not checked yet are checked first. Returns a
    * problem to show, or null.
@@ -393,13 +311,11 @@ export function createAccountRows(options: AccountRowsOptions): AccountRows {
       return tokens;
     },
     check: checkRows,
-    cancel: cancelDeviceFlow,
     /**
-     * Forgets all rows and stops any sign-in.
+     * Forgets all rows.
      */
     clear() {
       rows = [];
-      cancelDeviceFlow();
     },
   };
 }
