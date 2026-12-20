@@ -247,7 +247,7 @@ function PrivacyBand(): ReactNode {
           <strong>Tokens stay local.</strong> They never sync and go only to GitHub or the source you set up.
         </p>
       </div>
-      <Link to="/docs/privacy">Privacy and permissions →</Link>
+      <Link to="/docs/privacy">Privacy, security and permissions →</Link>
     </section>
   );
 }

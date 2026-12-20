@@ -60,7 +60,7 @@ const config: Config = {
           title: "Project",
           items: [
             { label: "GitHub", href: REPO },
-            { label: "Privacy", to: "/docs/privacy" },
+            { label: "Privacy and security", to: "/docs/privacy" },
             { label: "MIT License", href: `${REPO}/blob/main/LICENSE` },
           ],
         },
