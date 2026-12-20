@@ -5,7 +5,7 @@ import type { Provider, ResultItem } from "../../shared/types";
 import { CHROME_COMMANDS, chromeShortcuts } from "../../shared/chrome-commands";
 import { commandSymbol, liveSettings } from "../live-settings";
 import { IS_MAC } from "../../shared/platform";
-import { resultItem } from "./rows";
+import { markClose, resultItem } from "./rows";
 
 const KEYS_PREFIX: BuiltinType = "keys";
 
@@ -69,8 +69,8 @@ export const keysProvider: Provider = {
       { text: e.row.note ?? "", weight: 0.5 },
       { text: e.row.keys.join(" "), weight: 0.5 },
     ]);
-    const found = new Map(ranked.map((r) => [r.item, r.positions]));
-    return all.filter((e) => found.has(e)).map((e) => keyRow(e, found.get(e)));
+    const found = new Map(ranked.map((r) => [r.item, r]));
+    return all.filter((e) => found.has(e)).map((e) => markClose(keyRow(e, found.get(e)?.positions), found.get(e)?.close));
   },
 
   /**

@@ -45,9 +45,13 @@ describe("frecency", () => {
 });
 
 describe("rankHistory", () => {
-  it("keeps only pages that match every word, whatever the strategy", () => {
+  it("keeps only pages that match every word, then close matches below them, whatever the strategy", () => {
     for (const sort of ["frecency", "match", "url", "recent"] as const) {
-      expect(urls(sort, "porter pulls", [repo, pulls, pr])).toEqual(["https://github.com/acme/porter/pulls"]);
+      const ranked = rankHistory([repo, pulls, pr], ["porter", "pulls"], sort, 50, NOW);
+      expect(ranked.map((r) => [r.item.url, !!r.close])).toEqual([
+        ["https://github.com/acme/porter/pulls", false],
+        [pr.url, true],
+      ]);
     }
   });
 

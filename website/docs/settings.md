@@ -53,7 +53,7 @@ The **Palette** page sets what the palette shows [before you type](using-the-pal
 
 The **History** page sets how `/history` sorts matches, which pages it stacks together, and which pages it leaves out.
 
-**Sort matches by** picks the order while you type; before you type, pages are always listed by day, newest first. The line under it explains the current choice, and [Search](search.md#fields-and-their-weights) shows how each one weighs matches:
+**Sort matches by** picks the order while you type; before you type, pages are always listed by day, newest first. The line under it explains the current choice:
 
 - **Habit** (the default): good matches you visit often and recently come first, [within limits](search.md#habit-in-history).
 - **Best match:** the best match on title and URL comes first; the newest visit breaks ties.

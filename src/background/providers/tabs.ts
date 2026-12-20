@@ -10,7 +10,7 @@ import { dangerQuestion } from "../../shared/container-actions";
 import type { ActionDef, OpenContext, Provider, ResultItem, SearchResult } from "../../shared/types";
 import { getActiveNormalTab, getTab } from "../open";
 import { bookmarkPageAction, runBookmarkPageAction } from "./bookmarks";
-import { copyUrlAction, stackHeader, unknownAction, urlRow } from "./rows";
+import { copyUrlAction, markClose, stackHeader, unknownAction, urlRow } from "./rows";
 import { groupIdOf, runTabGroupAction, tabGroupActions } from "./tab-groups";
 import { pickedTabActions, runPickedTabAction } from "./tab-picks";
 
@@ -169,10 +169,10 @@ async function search(query: string, limit: number, ctx: OpenContext): Promise<S
     ],
     { limit: limit + 1, tieBreak: byLastUsed },
   );
-  const rows = ranked.slice(0, limit).map(({ item: tab, positions }) => {
+  const rows = ranked.slice(0, limit).map(({ item: tab, positions, close }) => {
     const where = windows.get(tab.windowId);
     const detail = [where && !where.current ? where.name : "", tabFlags(tab, currentTab)].filter(Boolean).join(" · ");
-    return { tab, item: toItem(tab, detail, undefined, positions) };
+    return { tab, item: markClose(toItem(tab, detail, undefined, positions), close) };
   });
   const items = groupRows(rows, groups, true);
   return ranked.length > limit ? { items, more: true } : { items };

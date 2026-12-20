@@ -9,7 +9,7 @@ import { isWebUrl } from "../../shared/link-rules";
 import { FOLDER_ACTION, dangerQuestion, folderActions } from "../../shared/container-actions";
 import { pickedBookmarkActions, runPickedBookmarkAction } from "./bookmark-picks";
 import { loadRecent, recordOpen, type RecentOpen } from "./recent";
-import { copyUrlAction, resultItem, unknownAction } from "./rows";
+import { copyUrlAction, markClose, resultItem, unknownAction } from "./rows";
 import {
   buildIndex,
   folderPath,
@@ -510,7 +510,7 @@ export function createBookmarksProvider(options: BookmarksProviderOptions): Prov
     return rankByFields(pages, terms, (p) => [
       { text: p.title || toDisplayUrl(p.url), weight: TITLE_WEIGHT },
       { text: p.url, weight: URL_WEIGHT },
-    ], { limit }).map((r) => favoritePageRow(options.id, r.item, r.positions));
+    ], { limit }).map((r) => markClose(favoritePageRow(options.id, r.item, r.positions), r.close));
   };
 
   /**
@@ -543,9 +543,9 @@ export function createBookmarksProvider(options: BookmarksProviderOptions): Prov
     const group = folders.length ? BOOKMARKS_GROUP : undefined;
     const pages = scope.length === 0 && place.path.length === 0 ? await matchingFavoritePages(place, terms, limit) : [];
     const items = [
-      ...folders.map((r) => folderRow(options.id, place, r.item, FOLDERS_GROUP, r.positions)),
+      ...folders.map((r) => markClose(folderRow(options.id, place, r.item, FOLDERS_GROUP, r.positions), r.close)),
       ...pages.map((r) => ({ ...r, ...(group ? { group } : {}) })),
-      ...ranked.slice(0, limit).map((r) => toItem(options.id, place, r.item, { positions: r.positions, group })),
+      ...ranked.slice(0, limit).map((r) => markClose(toItem(options.id, place, r.item, { positions: r.positions, group }), r.close)),
     ];
     const here = place.path.at(-1);
     if (items.length === 0 && here) return { items, message: `No bookmarks match in ${here.title}` };

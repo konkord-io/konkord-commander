@@ -37,6 +37,7 @@ export interface ResultItem {
   enterLabel?: string;
   noOpen?: boolean;
   noPick?: boolean;
+  close?: boolean;
   folderKeys?: FolderKeys;
 }
 

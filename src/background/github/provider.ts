@@ -12,7 +12,7 @@ import { openedFromIncognito } from "../incognito";
 import { openUrl } from "../open";
 import { matchListName } from "../lists";
 import { loadRecent, recordOpen, REPO_RECENTS, type RecentOpen } from "../providers/recent";
-import { copyUrlAction, resultItem, unknownAction } from "../providers/rows";
+import { copyUrlAction, markClose, resultItem, unknownAction } from "../providers/rows";
 import { ownerPages, ownerUrl, repoUrl, type OwnerPage } from "./pages";
 import { clearRepoCache, getCachedOwnerType, getCachedRepos, getOwnerType, getRepos } from "./repos";
 
@@ -29,6 +29,7 @@ const REPOS_GROUP = "Repos";
 interface RankedRepo {
   repo: RepoSummary;
   positions: number[][];
+  close?: boolean;
 }
 
 /**
@@ -50,7 +51,7 @@ export function rankRepos(repos: RepoSummary[], terms: string[], limit: number, 
       adjust: (repo, score) => score - (repo.archived ? ARCHIVED_PENALTY : 0),
       tieBreak: (a, b) => (b.pushedAt ?? "").localeCompare(a.pushedAt ?? ""),
     },
-  ).map(({ item, positions }) => ({ repo: item, positions }));
+  ).map(({ item, positions, close }) => ({ repo: item, positions, ...(close ? { close } : {}) }));
 }
 
 /**
@@ -304,7 +305,7 @@ export function createGithubProvider(cmd: CommandConfig): Provider {
     }
     const ranked = rankRepos(list, terms, limit + 1, true);
     const group = `In ${owner}`;
-    const items = ranked.slice(0, limit).map((r) => ({ ...toItem(cmd.id, r.repo, r.positions, true), group }));
+    const items = ranked.slice(0, limit).map((r) => markClose({ ...toItem(cmd.id, r.repo, r.positions, true), group }, r.close));
     return { ...base, items, ...(ranked.length > limit ? { more: true } : {}), ...(items.length ? {} : { message: `Nothing in ${owner} matches` }) };
   }
 
@@ -342,7 +343,7 @@ export function createGithubProvider(cmd: CommandConfig): Provider {
       const all = (await repos()).filter(shown);
       const ranked = rankRepos(all, terms, limit + 1);
       const group = owned.length ? REPOS_GROUP : undefined;
-      const items = [...owned, ...ranked.slice(0, limit).map((r) => ({ ...toItem(cmd.id, r.repo, r.positions), ...(group ? { group } : {}) }))];
+      const items = [...owned, ...ranked.slice(0, limit).map((r) => markClose({ ...toItem(cmd.id, r.repo, r.positions), ...(group ? { group } : {}) }, r.close))];
       return ranked.length > limit ? { items, more: true } : items;
     },
 

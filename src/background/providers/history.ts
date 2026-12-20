@@ -10,7 +10,7 @@ import type { ActionDef, OpenContext, Provider, ResultItem, SearchResult } from 
 import { notInHistoryNote, openHistoryUrl, openHistoryUrls } from "../open";
 import { openOptionsPage } from "../options-page";
 import { bookmarkPageAction, runBookmarkPageAction } from "./bookmarks";
-import { copyUrlAction, stackHeader, unknownAction, urlRow } from "./rows";
+import { copyUrlAction, markClose, stackHeader, unknownAction, urlRow } from "./rows";
 
 const HISTORY_PROVIDER_ID = BUILTIN_ID.history;
 const HISTORY_PREFIX: BuiltinType = "history";
@@ -164,6 +164,7 @@ interface Entry {
   page: chrome.history.HistoryItem;
   positions?: number[][];
   group?: string;
+  close?: boolean;
 }
 
 /**
@@ -351,9 +352,9 @@ async function search(query: string, limit: number): Promise<SearchResult> {
     return { items: rows(folded, toRow), more: folded.length > limit || !done };
   }
 
-  const toRow = (e: Entry): ResultItem => toItem(e.page, label(e.page.lastVisitTime ?? 0), e.group, e.positions);
+  const toRow = (e: Entry): ResultItem => markClose(toItem(e.page, label(e.page.lastVisitTime ?? 0), e.group, e.positions), e.close);
   const rank = (pages: chrome.history.HistoryItem[], group?: string): Entry[] =>
-    rankHistory(pages.filter(keep), terms, settings.historySort, pages.length).map(({ item: page, positions }) => ({ page, positions, group }));
+    rankHistory(pages.filter(keep), terms, settings.historySort, pages.length).map(({ item: page, positions, close }) => ({ page, positions, group, close }));
   const recentFolded = fold(rank(recent));
   if (recentFolded.length > limit) return { items: rows(recentFolded, toRow), more: true };
   const recentUrls = new Set(recent.map((p) => p.url));
