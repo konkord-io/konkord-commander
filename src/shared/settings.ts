@@ -30,7 +30,7 @@ export function shownLimit(count: ShownCount): number {
   return Number(count);
 }
 
-export const PALETTE_WIDTH_PX: Record<PaletteWidth, number> = { small: 560, normal: 680, wide: 860 };
+export const PALETTE_WIDTH_PX: Record<PaletteWidth, number> = { small: 640, normal: 760, wide: 940 };
 
 export interface Settings {
   theme: Theme;
