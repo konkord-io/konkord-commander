@@ -7,21 +7,15 @@ What is new in each version of Konkord Commander.
 
 ### Features
 
-* picked rows join into one band with a moving dotted outline ([d0fcaa5](https://github.com/konkord-io/konkord-commander/commit/d0fcaa5f3179e6bd103e67be4e375d9e00e73aa7))
 * picked rows join into one band with a moving dotted outline ([3a9b877](https://github.com/konkord-io/konkord-commander/commit/3a9b8777b9ac8a5bc7038723fc31a26ba6563ea9))
 
 
 ### Bug Fixes
 
-* hide every javascript: and data: bookmark from search ([9d05ab3](https://github.com/konkord-io/konkord-commander/commit/9d05ab36b54a760819ba93395f53b8a78d5a1202))
 * hide every javascript: and data: bookmark from search ([dfa1bb1](https://github.com/konkord-io/konkord-commander/commit/dfa1bb1f529e6516def14538b27da6d32262337f))
-* matched letters in results stand out in the accent colour ([54a21c3](https://github.com/konkord-io/konkord-commander/commit/54a21c3f032824f07694ccb3198b28c1a8597941))
 * matched letters in results stand out in the accent colour ([12f32fb](https://github.com/konkord-io/konkord-commander/commit/12f32fbb0b3592acce812981edfb9edded15e73a))
-* moving back with ⇧↑↓ unpicks rows ([b4b0680](https://github.com/konkord-io/konkord-commander/commit/b4b06800c90a04e3b6cc29711ea72dfe9c211057))
 * moving back with ⇧↑↓ unpicks rows ([2901965](https://github.com/konkord-io/konkord-commander/commit/2901965afe130121eff66e0368a62f5e680a6d55))
-* palette follows a dark system theme again ([32feb40](https://github.com/konkord-io/konkord-commander/commit/32feb40c5e76146688a47d0be83fca4d02983b82))
 * palette follows a dark system theme again ([95d1c1c](https://github.com/konkord-io/konkord-commander/commit/95d1c1ca0fc08d86fba4f6cdc01629f4aeed8f20))
-* palette window on chrome:// pages is as tall as the overlay ([c10f153](https://github.com/konkord-io/konkord-commander/commit/c10f153e9cfbabe16c2b61132c55f4f001f6d5f9))
 * palette window on chrome:// pages is as tall as the overlay ([e755926](https://github.com/konkord-io/konkord-commander/commit/e755926f88379abd4656f58bac1d3a92302d0005))
 
 ## [1.1.2](https://github.com/konkord-io/konkord-commander/compare/v1.1.1...v1.1.2) (2026-12-20)
