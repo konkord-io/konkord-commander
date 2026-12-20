@@ -7,17 +7,19 @@ const SVG_NS = "http://www.w3.org/2000/svg";
 const ROW_RADIUS = 10;
 const STROKE = 1.5;
 const DOT_STEP = 8;
+const ROW_GAP = 2;
 
 /**
- * Groups picked rows, given top to bottom, into runs of rows that touch
- * (no more than a pixel apart), as [first, last] index pairs. A group
- * header or the gap under a stack splits a run.
+ * Groups picked rows, given top to bottom, into runs of rows that follow
+ * each other (no further apart than the 2px row gap, plus a pixel of
+ * rounding), as [first, last] index pairs. A group header or the gap
+ * under a stack splits a run.
  */
 export function pickRuns(boxes: RowBox[]): Array<[number, number]> {
   const runs: Array<[number, number]> = [];
   boxes.forEach((box, i) => {
     const last = runs[runs.length - 1];
-    if (last && box.top - boxes[last[1]].bottom <= 1) last[1] = i;
+    if (last && box.top - boxes[last[1]].bottom <= ROW_GAP + 1) last[1] = i;
     else runs.push([i, i]);
   });
   return runs;

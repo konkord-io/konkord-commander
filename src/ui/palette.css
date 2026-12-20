@@ -669,6 +669,14 @@
   border-bottom-right-radius: 0;
 }
 
+.bp-row.bp-pick-down:not([aria-selected="true"]) {
+  box-shadow: 0 2px 0 var(--bp-soft);
+}
+
+.bp-row.bp-pick-down[aria-selected="true"] {
+  box-shadow: inset 0 0 0 1px var(--bp-soft-ring), 0 2px 0 var(--bp-soft);
+}
+
 .bp-pick-outline {
   position: absolute;
   top: 0;
