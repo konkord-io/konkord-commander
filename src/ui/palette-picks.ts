@@ -5,7 +5,8 @@ export interface Picks {
   readonly size: number;
   has(item: ResultItem): boolean;
   toggle(item: ResultItem, on?: boolean): void;
-  range(rows: ResultItem[]): void;
+  span(rows: ResultItem[]): void;
+  endSpan(): void;
   clear(): void;
   bulk(noun?: string): ResultItem;
   pages(): ResultItem[];
@@ -25,11 +26,13 @@ export function pagesOf(item: ResultItem): ResultItem[] {
  * DOM: the palette decides which rows can be picked and redraws the marks.
  * size counts the picked pages; has tells whether a row is picked (a page
  * that is, or a stack whose pages all are); toggle picks or unpicks a row
- * (a stack all its pages); range picks every given row; clear forgets
- * them; bulk wraps them into one result for the ⌘K menu; pages lists them.
+ * (a stack all its pages); span picks the rows of a ⇧ range, replacing the
+ * previous span, and endSpan keeps it as it is; clear forgets them; bulk
+ * wraps them into one result for the ⌘K menu; pages lists them.
  */
 export function createPicks(): Picks {
   const picked = new Map<string, ResultItem>();
+  let spanned = new Set<string>();
 
   /**
    * Tells whether a row is picked: a page that is, or a stack whose pages
@@ -61,17 +64,38 @@ export function createPicks(): Picks {
     toggle,
 
     /**
-     * Picks every given row, for ⇧click from the selected row.
+     * Makes the given rows the current ⇧ range, from its anchor to the
+     * selected row (⇧↑↓, ⇧click): pages the previous span picked that are
+     * not among the rows are unpicked, so moving back toward the anchor
+     * shrinks the range, and pages picked another way (such as ⌘click)
+     * stay picked.
      */
-    range(rows) {
-      for (const row of rows) toggle(row, true);
+    span(rows) {
+      const pages = rows.flatMap(pagesOf);
+      const keep = new Set(pages.map((p) => p.id));
+      for (const id of spanned) if (!keep.has(id)) picked.delete(id);
+      const next = new Set<string>();
+      for (const page of pages) {
+        if (spanned.has(page.id) || !picked.has(page.id)) next.add(page.id);
+        picked.set(page.id, page);
+      }
+      spanned = next;
     },
 
     /**
-     * Forgets the picked pages.
+     * Keeps the current span's rows picked as they are, so the next span
+     * (from a new anchor) adds to them instead of replacing them.
+     */
+    endSpan() {
+      spanned = new Set();
+    },
+
+    /**
+     * Forgets the picked pages and the current span.
      */
     clear() {
       picked.clear();
+      spanned = new Set();
     },
 
     /**
