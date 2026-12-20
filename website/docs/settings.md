@@ -19,7 +19,7 @@ The sidebar on the left lists the pages: **General** holds Appearance, Palette, 
 ![Accent colours](/img/screens/accents.png)
 
 - **Theme:** System, Light or Dark.
-- **Accent colour:** a pair of colours. One tints the backgrounds of the palette and the settings page; the other is the highlight, for the selected row, the glow, the chosen option and the on/off switches. The accents are Graphite (the default: neutral grey with coral), Konkord (warm espresso with peach), Ocean (navy with aqua), Forest (deep green with amber), Dusk (indigo with pink), Wine (burgundy with gold) and Nordic (cool slate with mint). Each swatch shows its pair split in two, with the name of your pick beside them. Light mode uses the same pairs with pale tinted backgrounds.
+- **Accent colour:** a pair of colours. One tints the backgrounds of the palette and the settings page; the other is the highlight, for the selected row, the letters that match what you type, the glow, the chosen option and the on/off switches. The accents are Graphite (the default: neutral grey with coral), Konkord (warm espresso with peach), Ocean (navy with aqua), Forest (deep green with amber), Dusk (indigo with pink), Wine (burgundy with gold) and Nordic (cool slate with mint). Each swatch shows its pair split in two, with the name of your pick beside them. Light mode uses the same pairs with pale tinted backgrounds.
 - **Width:** small, normal or wide palette, also in the palette's gear menu. Long folder paths on the right wrap onto two lines and drop the leading "Bookmarks bar" when they still do not fit.
 
 Click **More appearance** for the rest:
