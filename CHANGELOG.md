@@ -2,6 +2,14 @@
 
 What is new in each version of Konkord Commander.
 
+## [1.1.1](https://github.com/konkord-io/konkord-commander/compare/v1.1.0...v1.1.1) (2026-12-20)
+
+
+### Bug Fixes
+
+* stop websites from probing visited sites through site icons ([ad71f71](https://github.com/konkord-io/konkord-commander/commit/ad71f71ef44725129f18068404522095e166f3ff))
+* stop websites from probing visited sites through site icons ([2de84bd](https://github.com/konkord-io/konkord-commander/commit/2de84bdb482cc7117fb20ffa829eefa429798e67))
+
 ## [1.1.0](https://github.com/konkord-io/konkord-commander/compare/v1.0.0...v1.1.0) (2026-12-20)
 
 A big update: your own services as `/` commands, favorites and recents everywhere, history stacks, picking several things at once, actions on folders, tab groups and stacks, a new look with accent colour pairs, and a settings page you can search. It also works in Edge and other Chromium browsers.
