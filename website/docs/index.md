@@ -32,7 +32,7 @@ Start typing to search your bookmarks. `↵` opens the selected result, `⌘K` s
 
 If you press the shortcut while the cursor is in the address bar or DevTools, the search field shows **Click here to search**, because Chrome never lets a page take focus from its own UI. As soon as the page gets focus back, by a click or the keyboard, the cursor jumps into the search field.
 
-On pages where Chrome does not allow extensions to draw (`chrome://` pages, the New Tab page, the Web Store) the palette opens in a small window in the middle of the screen instead.
+On pages where Chrome does not allow extensions to draw (`chrome://` pages, the New Tab page, the Web Store) the palette opens in its own window instead, placed and sized like the palette on a page.
 
 ## Next steps
 

@@ -51,7 +51,7 @@ The palette is shown over the current page in a frame that belongs to the extens
 - The page can't press keys or send messages to the palette to make it open, run or delete something.
 - The palette is added only when you press the shortcut or click the toolbar button, only in that tab (the `activeTab` permission). It does not read the page.
 
-The frame's address changes every browser session, so a site can't load the palette itself, hide it in its own page, or use it to detect that the extension is installed. On the rare pages that block the frame, the palette opens in its own small window, as on [pages Chrome keeps to itself](index.md#open-the-palette).
+The frame's address changes every browser session, so a site can't load the palette itself, hide it in its own page, or use it to detect that the extension is installed. On the rare pages that block the frame, the palette opens in its own window, as on [pages Chrome keeps to itself](index.md#open-the-palette).
 
 ## Web pages can't reach the extension
 

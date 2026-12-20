@@ -2,6 +2,7 @@ import type { ActionsResponse, CommandsResponse, OpenContext, RequestMessage, Ru
 import { CLOSE_OVERLAY, FRAME_READY, QUERY_KEY, SET_FRAME_QUERY } from "../shared/messaging";
 import { readKey } from "../shared/storage";
 import { loadSettings, PALETTE_WIDTH_PX } from "../shared/settings";
+import { fallbackWindowBounds } from "./window-bounds";
 import { commandText } from "../shared/query";
 import { commandSymbol } from "./live-settings";
 import { clearRepoCache } from "./github/repos";
@@ -17,7 +18,6 @@ import { takeUpdateNotice, watchUpdates } from "./updates";
 
 const RESULT_LIMIT = 50;
 const MAX_RESULT_LIMIT = 20000;
-const WINDOW_HEIGHT = 480;
 const FALLBACK_KEY = "fallbackWindowId";
 const OVERLAY_TABS_KEY = "overlayTabIds";
 
@@ -38,20 +38,15 @@ async function closeFallbackWindow(): Promise<boolean> {
 }
 
 /**
- * Opens the palette in a popup window as wide as the Width setting, centered over the current
- * browser window. Used on pages where Chrome forbids script injection, such
+ * Opens the palette in a popup window as wide as the Width setting, placed
+ * over the current browser window like the overlay (see fallbackWindowBounds). Used on pages where Chrome forbids script injection, such
  * as chrome:// pages, the New Tab page and the Web Store.
  */
 async function openFallbackWindow(tab: chrome.tabs.Tab | undefined, query?: string): Promise<void> {
   if (await closeFallbackWindow()) return;
   const width = PALETTE_WIDTH_PX[(await loadSettings()).width];
   const parent = await chrome.windows.getLastFocused().catch(() => null);
-  const left = parent?.left != null && parent.width != null
-    ? Math.round(parent.left + (parent.width - width) / 2)
-    : undefined;
-  const top = parent?.top != null && parent.height != null
-    ? Math.round(parent.top + Math.min(160, (parent.height - WINDOW_HEIGHT) / 3))
-    : undefined;
+  const { left, top, height } = fallbackWindowBounds(parent, width);
   const url = new URL(chrome.runtime.getURL("palette.html"));
   if (tab?.id != null) url.searchParams.set("tabId", String(tab.id));
   if (query) url.searchParams.set("q", query);
@@ -59,7 +54,7 @@ async function openFallbackWindow(tab: chrome.tabs.Tab | undefined, query?: stri
     url: url.toString(),
     type: "popup",
     width,
-    height: WINDOW_HEIGHT,
+    height,
     left,
     top,
     focused: true,
