@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, inject, it } from "vitest";
+import { inflateSync } from "node:zlib";
 import type { Page } from "playwright";
 import { launchExtension, openPalette, openTabUrls, type Extension } from "./extension";
 import { SECRET, startHostileSite } from "./hostile-site";
@@ -230,5 +231,33 @@ describe("swapping the palette frame", () => {
     expect(reach).toBe(0);
     expect(page.frames().filter((f) => f.url().includes("fake-palette"))).toEqual([]);
     expect(page.frames().some((f) => f.url().startsWith(`chrome-extension://${ext.id}/palette.html`))).toBe(true);
+  });
+});
+
+/**
+ * Reads the colour of one page pixel from a 1×1 PNG screenshot, which has a
+ * single filter byte followed by its RGB or RGBA bytes.
+ */
+async function pixel(p: Page, x: number, y: number): Promise<[number, number, number]> {
+  const png = await p.screenshot({ clip: { x, y, width: 1, height: 1 } });
+  let at = 8;
+  const data: Buffer[] = [];
+  while (at < png.length) {
+    const length = png.readUInt32BE(at);
+    if (png.toString("ascii", at + 4, at + 8) === "IDAT") data.push(png.subarray(at + 8, at + 8 + length));
+    at += 12 + length;
+  }
+  const raw = inflateSync(Buffer.concat(data));
+  return [raw[1], raw[2], raw[3]];
+}
+
+describe("the palette frame", () => {
+  it("stays see-through on a page that declares a dark color scheme", async () => {
+    await page.goto(`${site.base}/red-dark-scheme`);
+    await openPalette(ext, page);
+    const viewport = page.viewportSize()!;
+    const [r, g, b] = await pixel(page, 10, viewport.height - 10);
+    expect(r, `backdrop pixel ${r},${g},${b}`).toBeGreaterThan(g * 2 + 5);
+    expect(r).toBeGreaterThan(b * 2 + 5);
   });
 });
