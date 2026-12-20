@@ -137,7 +137,7 @@ export function createAccountRows(options: AccountRowsOptions): AccountRows {
       if (row.bad) msg.classList.add("opt-bad");
       steps.append(msg);
     }
-    steps.append(el("span", "opt-note", "A classic token with the repo and read:org scopes works too. For orgs with single sign-on, authorize the token for them on GitHub."));
+    steps.append(el("span", "opt-note", "Use a fine-grained token with read-only access to repository metadata; it can't change anything. For orgs with single sign-on, authorize the token for them on GitHub."));
     return steps;
   }
 
