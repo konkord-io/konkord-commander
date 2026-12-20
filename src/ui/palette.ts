@@ -39,6 +39,7 @@ export interface PaletteHost {
   runAction?(item: ResultItem, actionId: string, value?: string, mode?: OpenMode): Promise<string | void>;
   commands?(): Promise<CommandInfo[]>;
   whatsNew?(): Promise<string | null>;
+  favicon?(iconUrl: string): Promise<string | null>;
 }
 
 export interface PaletteHandle {
@@ -186,7 +187,7 @@ function baseRow(index: number, className = "bp-row"): HTMLLIElement {
  * ends with a › to show it can be entered. The Show details and Show info
  * settings hide the details and the info.
  */
-function renderRow(item: ResultItem, index: number, expanded = false): HTMLLIElement {
+function renderRow(item: ResultItem, index: number, expanded: boolean, setIconSource: (img: HTMLImageElement, iconUrl: string) => void): HTMLLIElement {
   const li = baseRow(index, "bp-row");
   if (item.inStack) li.classList.add("bp-in-stack");
   let icon: HTMLElement;
@@ -202,7 +203,7 @@ function renderRow(item: ResultItem, index: number, expanded = false): HTMLLIEle
     const img = el("img", "bp-icon");
     img.alt = "";
     img.decoding = "async";
-    if (item.iconUrl) img.src = item.iconUrl;
+    if (item.iconUrl) setIconSource(img, item.iconUrl);
     icon = img;
   }
   const text = el("div", "bp-text");
@@ -453,6 +454,23 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   const live = host.variant !== "preview";
   if (live) loadKeyboardLayout();
   const root = el("div", `bp-root bp-${host.variant}`);
+  /**
+   * Shows a row's site icon: straight from the extension's _favicon URL on
+   * extension pages, or through host.favicon in the in-page overlay, where
+   * _favicon is not web-accessible and the icon arrives as a data: URL.
+   */
+  const setIconSource = (img: HTMLImageElement, iconUrl: string): void => {
+    if (!host.favicon) {
+      img.src = iconUrl;
+      return;
+    }
+    void host.favicon(iconUrl).then(
+      (src) => {
+        if (src) img.src = src;
+      },
+      () => {},
+    );
+  };
   if (host.variant === "overlay") {
     root.addEventListener(
       "wheel",
@@ -1134,7 +1152,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
         list.append(header);
       }
       group = item.group;
-      const row = renderRow(item, i, stacks.isOpen(item));
+      const row = renderRow(item, i, stacks.isOpen(item), setIconSource);
       if (box) {
         box.rows.append(row);
       } else if (item.stack && stacks.isOpen(item)) {

@@ -1,9 +1,28 @@
 import { backgroundHost, mountPaletteStyles } from "../ui/background-host";
 import { createPalette } from "../ui/palette";
-import { CLOSE_KEY, CLOSE_OVERLAY, QUERY_KEY, SET_QUERY_KEY } from "../shared/messaging";
+import { CLOSE_KEY, CLOSE_OVERLAY, QUERY_KEY, request, SET_QUERY_KEY } from "../shared/messaging";
+import type { FaviconResponse } from "../shared/types";
 import { loadSettings, watchSettings, type Settings } from "../shared/settings";
 
 const ISOLATED_EVENTS = ["keydown", "keyup", "keypress", "input", "beforeinput", "paste", "copy", "cut"];
+
+/**
+ * Builds the overlay's favicon lookup: asks the background to turn an
+ * extension _favicon URL into a data: URL, since the page cannot load
+ * _favicon itself, and remembers each answer while the overlay is open so
+ * re-rendered rows do not ask again.
+ */
+function faviconLookup(): (iconUrl: string) => Promise<string | null> {
+  const seen = new Map<string, Promise<string | null>>();
+  return (iconUrl) => {
+    let hit = seen.get(iconUrl);
+    if (!hit) {
+      hit = request<FaviconResponse>({ type: "favicon", url: iconUrl }).then((r) => r.dataUrl);
+      seen.set(iconUrl, hit);
+    }
+    return hit;
+  };
+}
 
 type PaletteGlobal = typeof globalThis & {
   [CLOSE_KEY]?: () => void;
@@ -52,6 +71,7 @@ function openOverlay(settings: Settings, initialQuery: string | undefined): () =
     settings,
     initialQuery,
     ...backgroundHost(),
+    favicon: faviconLookup(),
     onClose: teardown,
   });
   (globalThis as PaletteGlobal)[SET_QUERY_KEY] = (query) => palette.setQuery(query);

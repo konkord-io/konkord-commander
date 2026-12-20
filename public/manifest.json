@@ -63,15 +63,5 @@
       },
       "description": "Open Konkord Commander with /history"
     }
-  },
-  "web_accessible_resources": [
-    {
-      "resources": [
-        "_favicon/*"
-      ],
-      "matches": [
-        "<all_urls>"
-      ]
-    }
-  ]
+  }
 }
