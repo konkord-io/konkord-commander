@@ -58,7 +58,7 @@ When you press the shortcut, Konkord Commander shows the palette over the curren
 
 The frame's address changes every browser session, so a site can't load the palette itself, hide it in its own page, or use it to detect that the extension is installed.
 
-On pages Chrome doesn't let extensions draw on, such as the Chrome Web Store and `chrome://` pages, the palette opens in its own small window instead.
+On pages Chrome doesn't let extensions draw on, such as the Chrome Web Store and `chrome://` pages, and on the rare pages that block the frame, the palette opens in its own small window instead.
 
 ## Web pages can't reach the extension
 

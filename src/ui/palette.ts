@@ -906,15 +906,21 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   /**
    * Hides the palette at once, waits for the host to finish what it hands
    * off (opening a page or running an open action), then tears down, so the
-   * fallback window is not closed mid-request.
+   * fallback window is not closed mid-request. When the host refuses, such
+   * as a history page that is no longer in history, the palette comes back
+   * and shows why instead of closing.
    */
   async function handOff(work: () => Promise<unknown>): Promise<void> {
     root.hidden = true;
     try {
       await work();
-    } finally {
-      close();
+    } catch (err) {
+      if (closed) return;
+      root.hidden = false;
+      setStatus((err as Error).message, true);
+      return;
     }
+    close();
   }
 
   /**

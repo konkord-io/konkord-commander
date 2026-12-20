@@ -194,3 +194,21 @@ describe.each(["/hostile", "/hostile-strict"])("a hostile page at %s", (path) =>
     }
   });
 });
+
+describe("opening from /history", () => {
+  it("refuses a page that is no longer in history and says why", async () => {
+    const target = `${site.base}/visited`;
+    await openPalette(ext, page, "/history visited");
+    await page.waitForTimeout(800);
+    await ext.worker.evaluate((url) => chrome.history.deleteUrl({ url }), target);
+    const before = await openTabUrls(ext);
+    const frame = page.frames().find((f) => f.url().startsWith(`chrome-extension://${ext.id}/palette.html`));
+    expect(frame, "palette frame").toBeDefined();
+    await frame!.locator("input").first().press("Enter");
+    await page.waitForTimeout(1000);
+    expect(await openTabUrls(ext)).toEqual(before);
+    expect(page.url()).toBe(`${site.base}/hostile`);
+    const error = await frame!.evaluate(() => document.querySelector(".bp-error")?.textContent ?? "");
+    expect(error).toMatch(/not in your history/);
+  });
+});
