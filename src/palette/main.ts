@@ -127,22 +127,22 @@ function cameBackOrForward(event?: PageTransitionEvent): boolean {
  * to the New Tab page through the background, which leaves it alone when a
  * result is opening in this tab. A result asked for in a new tab opens in
  * this one instead, since it is empty. Reached again with Back or Forward, it
- * steps on at once, so Back from a result returns to the New Tab page.
+ * turns straight into the New Tab page, so Back from a result returns there.
  */
 async function startTab(app: HTMLElement, params: URLSearchParams): Promise<void> {
+  const leave = (): void => {
+    void request({ type: "leaveTabPage" }).catch(() => {});
+  };
   if (cameBackOrForward()) {
-    history.back();
+    leave();
     return;
   }
   window.addEventListener("pageshow", (e) => {
-    if (cameBackOrForward(e)) history.back();
+    if (cameBackOrForward(e)) leave();
   });
   document.title = "New Tab";
   document.querySelector('link[rel="icon"]')?.remove();
   mountPaletteStyles(document.head, TAB_CSS);
-  const leave = (): void => {
-    void request({ type: "leaveTabPage" }).catch(() => {});
-  };
   const host = backgroundHost();
   const here = (mode: OpenMode): OpenMode => (mode === "newTab" ? "current" : mode);
   const palette = createPalette(app, {

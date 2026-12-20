@@ -92,11 +92,27 @@ async function leaveTabPage(tabId: number | undefined): Promise<void> {
 }
 
 /**
+ * Replaces an empty New Tab tab with Commander's takeover page: opens the
+ * page in a new tab at the same place (same window, position and tab
+ * group) and closes the New Tab one. Loading the page into the New Tab tab
+ * itself would leave the keyboard in the address bar, where Chrome puts it
+ * on a New Tab, so typing would not reach the palette; a tab Chrome opens
+ * with the page gives the page the keyboard.
+ */
+async function takeOverTab(target: chrome.tabs.Tab, url: string): Promise<void> {
+  const created = await chrome.tabs.create({ url, windowId: target.windowId, index: target.index, active: true, pinned: target.pinned });
+  if (created.id != null && target.groupId != null && target.groupId >= 0) {
+    await chrome.tabs.group({ tabIds: created.id, groupId: target.groupId }).catch(() => {});
+  }
+  if (target.id != null) await chrome.tabs.remove(target.id).catch(() => {});
+}
+
+/**
  * Shows or hides the palette for a tab: injects the overlay content script,
  * which toggles itself if already present, and falls back to the popup
  * window when injection is not allowed. On the New Tab page, where the
- * overlay is not allowed either but the tab is empty, the tab loads
- * Commander's own page with the overlay look instead (not in incognito,
+ * overlay is not allowed either but the tab is empty, Commander's own page
+ * with the overlay look takes the tab's place instead (see takeOverTab) (not in incognito,
  * where the extension's pages cannot load); on that page the shortcut
  * closes it again, or shows the query it hands over. A query, such as "/tabs " from the
  * open-tabs shortcut, is handed to the overlay first so it opens with that
@@ -117,7 +133,7 @@ async function togglePalette(tab: chrome.tabs.Tab | undefined, query?: string): 
     return;
   }
   if (!target.incognito && isNewTabPage(target.url ?? target.pendingUrl)) {
-    await chrome.tabs.update(target.id, { url: tabPageUrl(base, query) });
+    await takeOverTab(target, tabPageUrl(base, query));
     return;
   }
   try {
