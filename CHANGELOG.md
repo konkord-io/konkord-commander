@@ -2,6 +2,22 @@
 
 What is new in each version of Konkord Commander.
 
+## [1.2.0](https://github.com/konkord-io/konkord-commander/compare/v1.1.2...v1.2.0) (2026-12-20)
+
+
+### Features
+
+* picked rows join into one band with a moving dotted outline ([3a9b877](https://github.com/konkord-io/konkord-commander/commit/3a9b8777b9ac8a5bc7038723fc31a26ba6563ea9))
+
+
+### Bug Fixes
+
+* hide every javascript: and data: bookmark from search ([dfa1bb1](https://github.com/konkord-io/konkord-commander/commit/dfa1bb1f529e6516def14538b27da6d32262337f))
+* matched letters in results stand out in the accent colour ([12f32fb](https://github.com/konkord-io/konkord-commander/commit/12f32fbb0b3592acce812981edfb9edded15e73a))
+* moving back with ⇧↑↓ unpicks rows ([2901965](https://github.com/konkord-io/konkord-commander/commit/2901965afe130121eff66e0368a62f5e680a6d55))
+* palette follows a dark system theme again ([95d1c1c](https://github.com/konkord-io/konkord-commander/commit/95d1c1ca0fc08d86fba4f6cdc01629f4aeed8f20))
+* palette window on chrome:// pages is as tall as the overlay ([e755926](https://github.com/konkord-io/konkord-commander/commit/e755926f88379abd4656f58bac1d3a92302d0005))
+
 ## [1.1.2](https://github.com/konkord-io/konkord-commander/compare/v1.1.1...v1.1.2) (2026-12-20)
 
 A security update. Konkord Commander was reviewed for ways a website could spy on you through it, and everything the review found is fixed. The new [Privacy and security](https://commander.konkord.io/docs/privacy) page explains how it keeps you safe, how that is tested, and its limits.
