@@ -77,7 +77,7 @@ export function createBookmarkForm(spec: BookmarkFormSpec, callbacks: BookmarkFo
   const openFolders = (): void => {
     let offered: NewFolder | null = null;
     callbacks.choose({
-      placeholder: "Search folders",
+      placeholder: "Search, or type a new folder like work/clients",
       tag: "Folder",
       enterLabel: "Choose folder",
       selectedId: created ? undefined : chosen,
