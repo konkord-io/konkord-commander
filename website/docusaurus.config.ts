@@ -33,6 +33,20 @@ const config: Config = {
       } satisfies Preset.Options,
     ],
   ],
+  themes: [
+    [
+      "@easyops-cn/docusaurus-search-local",
+      {
+        hashed: true,
+        indexBlog: false,
+        docsRouteBasePath: "/docs",
+        highlightSearchTermsOnTargetPage: true,
+        explicitSearchResultPath: true,
+        searchBarShortcutHint: true,
+        searchResultLimits: 8,
+      },
+    ],
+  ],
   themeConfig: {
     image: "img/social-card.png",
     colorMode: { defaultMode: "dark", disableSwitch: true, respectPrefersColorScheme: false },
@@ -41,6 +55,7 @@ const config: Config = {
       logo: { alt: "Konkord Commander", src: "img/logo.png" },
       items: [
         { type: "docSidebar", sidebarId: "docs", position: "left", label: "Docs" },
+        { type: "search", position: "right" },
         { to: "/changelog", label: "Changelog", position: "right" },
         { href: REPO, label: "GitHub", position: "right" },
       ],
