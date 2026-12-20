@@ -1,4 +1,4 @@
-import type { ActionsResponse, CommandsResponse, OpenContext, RequestMessage, RunActionResponse, SearchResponse, WhatsNewResponse } from "../shared/types";
+import type { ActionsResponse, CommandsResponse, FaviconResponse, OpenContext, RequestMessage, RunActionResponse, SearchResponse, WhatsNewResponse } from "../shared/types";
 import { CLOSE_OVERLAY, QUERY_KEY } from "../shared/messaging";
 import { readKey } from "../shared/storage";
 import { loadSettings, PALETTE_WIDTH_PX } from "../shared/settings";
@@ -14,6 +14,7 @@ import { warmHistory, watchHistory } from "./providers/history";
 import { getProvider, listCommands, queryForCommand, resolveQuery } from "./providers/index";
 import { openOptionsPage } from "./options-page";
 import { takeUpdateNotice, watchUpdates } from "./updates";
+import { faviconDataUrl } from "./favicon-data";
 
 const RESULT_LIMIT = 50;
 const MAX_RESULT_LIMIT = 20000;
@@ -147,7 +148,7 @@ async function lockLocalStorage(): Promise<void> {
 async function handleMessage(
   msg: RequestMessage,
   sender: chrome.runtime.MessageSender,
-): Promise<SearchResponse | ActionsResponse | CommandsResponse | RunActionResponse | WhatsNewResponse> {
+): Promise<SearchResponse | ActionsResponse | CommandsResponse | RunActionResponse | WhatsNewResponse | FaviconResponse> {
   const ctx: OpenContext = ("ctx" in msg && msg.ctx) || { tabId: sender.tab?.id };
   if (msg.type === "openOptions") {
     await openOptionsPage(msg.tab);
@@ -162,6 +163,9 @@ async function handleMessage(
   }
   if (msg.type === "whatsNew") {
     return { version: await takeUpdateNotice() };
+  }
+  if (msg.type === "favicon") {
+    return { dataUrl: await faviconDataUrl(msg.url) };
   }
   if (msg.type === "actions") {
     const provider = await getProvider(msg.item.providerId);

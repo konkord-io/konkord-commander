@@ -196,6 +196,10 @@ export interface WhatsNewResponse {
   version: string | null;
 }
 
+export interface FaviconResponse {
+  dataUrl: string | null;
+}
+
 export interface ActionsResponse {
   actions: ActionDef[];
 }
@@ -208,4 +212,5 @@ export type RequestMessage =
   | { type: "runAction"; item: ResultItem; actionId: string; value?: string; mode?: OpenMode; ctx?: OpenContext }
   | { type: "clearRepoCache"; commandId?: string }
   | { type: "commands" }
-  | { type: "whatsNew" };
+  | { type: "whatsNew" }
+  | { type: "favicon"; url: string };
