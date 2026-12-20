@@ -184,3 +184,26 @@ describe("matchFolders", () => {
     expect(hit.positions[0]).toEqual([0, 1, 2, 3]);
   });
 });
+
+describe("bookmarks that never open", () => {
+  it("leaves javascript: and data: bookmarks out of the index in any spelling", () => {
+    const small = buildIndex([
+      dir("0", "", [
+        dir(
+          "1",
+          "Bookmarks bar",
+          [
+            bm("1a", "Bookmarklet", "JavaScript:alert(1)"),
+            bm("1b", "Spaced", " javascript:alert(1)"),
+            bm("1c", "Inline page", "data:text/html,<b>x</b>"),
+            bm("1d", "Flags", "chrome://flags"),
+            bm("1e", "Notes", "file:///Users/octocat/notes.html"),
+            bm("1f", "Acme", "https://acme.test/"),
+          ],
+          "bookmarks-bar",
+        ),
+      ]),
+    ]);
+    expect([...small.byId.keys()].sort()).toEqual(["1d", "1e", "1f"]);
+  });
+});

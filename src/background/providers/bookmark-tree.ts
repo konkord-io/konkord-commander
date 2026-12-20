@@ -1,5 +1,6 @@
 import { rankByFields, type Ranked } from "../../shared/fuzzy";
 import { quantity } from "../../shared/text";
+import { hasNeverOpenedScheme } from "../../shared/link-rules";
 
 type Node = chrome.bookmarks.BookmarkTreeNode;
 
@@ -72,7 +73,7 @@ export function buildIndex(tree: Node[]): BookmarkIndex {
     const folderIds = [...folder.ancestors, folder.id];
     for (const node of nodes) {
       if (node.url) {
-        if (node.url.startsWith("javascript:")) continue;
+        if (hasNeverOpenedScheme(node.url)) continue;
         const entry: BookmarkEntry = {
           id: node.id,
           title: node.title || toDisplayUrl(node.url),
