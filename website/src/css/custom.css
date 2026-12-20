@@ -120,3 +120,52 @@ kbd {
 .table-of-contents__link--active {
   color: var(--kc-coral-soft);
 }
+
+/*
+ * Navbar search as a small outlined button (🔍 ⌘K) at the end of the
+ * links. Clicking it widens it into the search field.
+ */
+.navbar__search-input {
+  height: 34px;
+  border: 1px solid var(--kc-line-strong);
+  border-radius: 9px;
+  background-color: transparent;
+  color: var(--kc-text);
+  font-size: 0.9rem;
+  transition: width 0.2s ease, border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.navbar__search-input:hover {
+  border-color: rgba(232, 131, 95, 0.6);
+}
+
+.navbar__search-input:focus {
+  border-color: rgba(232, 131, 95, 0.8);
+  outline: none;
+  background-color: rgba(0, 0, 0, 0.35);
+}
+
+.navbar__search kbd {
+  border-bottom-width: 2px;
+  color: var(--kc-text-2);
+  font-size: 0.68rem;
+}
+
+@media (min-width: 997px) {
+  .navbar__search {
+    margin-left: 8px;
+  }
+
+  .navbar__search-input:not(:focus) {
+    width: 96px;
+    cursor: pointer;
+  }
+
+  .navbar__search-input:not(:focus)::placeholder {
+    color: transparent;
+  }
+
+  .navbar__search-input:focus {
+    width: 16rem;
+  }
+}
