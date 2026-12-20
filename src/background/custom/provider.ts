@@ -44,6 +44,23 @@ async function httpError(response: Response, label: string): Promise<Error> {
 }
 
 /**
+ * Tells whether a response is a redirect that was not followed. With
+ * redirect "manual" the browser hands back an opaque redirect (status 0)
+ * instead of following it, so the token never leaves the source's address.
+ */
+export function isRedirect(response: Pick<Response, "type" | "status">): boolean {
+  return response.type === "opaqueredirect" || (response.status >= 300 && response.status < 400);
+}
+
+/**
+ * Builds the error shown when a source redirects: sources are never
+ * followed to another address, so the person must use the final address.
+ */
+export function redirectError(label: string): Error {
+  return new Error(`${label} redirected to another address. Edit the command in ⚙ Settings → Commands and use the source's final address.`);
+}
+
+/**
  * Sends one request to a source with its token as a Bearer header and
  * returns the JSON it answers, turning network, permission and HTTP
  * problems into messages the palette can show.
@@ -58,11 +75,12 @@ export async function sourceFetch(url: string, token: string, label: string, ini
   if (token) headers.set("Authorization", `Bearer ${token}`);
   let response: Response;
   try {
-    response = await fetch(url, { ...init, headers, credentials: "omit", signal: AbortSignal.timeout(TIMEOUT_MS) });
+    response = await fetch(url, { ...init, headers, credentials: "omit", redirect: "manual", signal: AbortSignal.timeout(TIMEOUT_MS) });
   } catch (err) {
     const timedOut = err instanceof DOMException && err.name === "TimeoutError";
     throw new Error(timedOut ? `${label} did not answer within ${TIMEOUT_MS / 1000} seconds.` : `Could not reach ${label} at ${origin}.`);
   }
+  if (isRedirect(response)) throw redirectError(label);
   if (!response.ok) throw await httpError(response, label);
   if (response.status === 204) return {};
   return response.json().catch(() => {
