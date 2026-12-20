@@ -21,6 +21,7 @@ import { createStackState, stackBox, stackEnd } from "./palette-stacks";
 import { createPicks } from "./palette-picks";
 import { createSheet, isKeysProvider, keysView } from "./palette-sheet";
 import { keyIntent, type KeyIntent } from "./palette-intent";
+import { drawPickOutlines } from "./palette-outline";
 import { escStep, hintsFor, rowKind as rowKindOf, type ViewKind } from "./palette-hints";
 
 const ABOUT_PROVIDER_ID = "builtin:about";
@@ -501,6 +502,10 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   list.id = "bp-results";
   list.setAttribute("role", "listbox");
   const unwatchEdges = watchScrollEdges(list, ".bp-group", ".bp-stack-box");
+  const outlineResizes = new ResizeObserver(() => {
+    if (picks.size > 0) drawPickOutlines(list);
+  });
+  outlineResizes.observe(list);
   const status = el("div", "bp-status");
   status.hidden = true;
 
@@ -720,7 +725,8 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   }
 
   /**
-   * Marks the picked rows in the list and updates the footer hints.
+   * Marks the picked rows in the list, draws the moving dotted outline
+   * around each run of them, and updates the footer hints.
    */
   function syncPicks(): void {
     for (const row of list.querySelectorAll<HTMLElement>(".bp-row")) {
@@ -729,6 +735,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
       row.classList.toggle("bp-picked", on);
       row.setAttribute("aria-checked", String(on));
     }
+    drawPickOutlines(list);
     if (view.kind === "results") setHints("results");
   }
 
@@ -1979,6 +1986,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     if (closed) return;
     closed = true;
     unwatchEdges();
+    outlineResizes.disconnect();
     window.removeEventListener("focus", onWindowFocus);
     window.removeEventListener("blur", syncFocusHint);
     root.remove();
