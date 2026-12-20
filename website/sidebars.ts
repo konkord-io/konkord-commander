@@ -4,6 +4,7 @@ const sidebars: SidebarsConfig = {
   docs: [
     "index",
     "using-the-palette",
+    "search",
     "favorites",
     {
       type: "category",

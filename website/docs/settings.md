@@ -49,7 +49,7 @@ With Off, the **Lists** group holds a row for it even while the list is empty. [
 
 The **History** page sets how `/history` sorts what you type for, which pages it stacks together, and which pages it leaves out.
 
-**Sort matches by** picks the order while you type (before you type, pages are always listed by day, newest first). The line under it explains the current choice:
+**Sort matches by** picks the order while you type (before you type, pages are always listed by day, newest first). The line under it explains the current choice, and [Search](search.md#habit-in-history) shows how each one weighs matches:
 
 - **Habit** (the default): good matches you visit often and recently come first. Your habits reorder close matches, but never lift a poor match above a much better one.
 - **Best match:** the best match on title and URL comes first; the newest visit breaks ties.

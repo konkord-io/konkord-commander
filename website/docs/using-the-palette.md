@@ -8,7 +8,7 @@ title: Using the palette
 
 ## Search
 
-Type to search your bookmarks. Every space-separated word must appear in the title, URL or folder path, as typed (case is ignored), so `vg.no` finds `www.vg.no` and nothing else. Type capitals to search by word starts: `BFE` finds **B**lender **F**usion **E**lite and `BuCa` finds ID. **Bu**zz **Ca**rgo. Title hits rank highest; a whole word ranks above the start of a word, which ranks above a hit inside a word.
+Type to search your bookmarks. Every word you type must appear in the title, URL or folder path, in any order, and capitals match word starts: `BFE` finds **B**lender **F**usion **E**lite. [Search](search.md) explains how words match and which results come first.
 
 Folders whose name matches come first, under **Folders**, so typing `prod` puts your Prod folder one key away. `↵` enters a folder and you go on searching inside it. Typing `favorites` or `recents` (or the start of them, such as `fav`) puts the **Favorites** or **Recents** list there too. The matching bookmarks follow under **Bookmarks**; matching favorites come first. Pages you starred that are not bookmarked are searched as well.
 
