@@ -47,10 +47,28 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/*
+ * The navbar's blur sits on a layer behind it: a backdrop-filter on the
+ * navbar itself would make it the containing block of the mobile menu,
+ * which is fixed-positioned inside it, and clip the menu to the navbar.
+ */
 .navbar {
   border-bottom: 1px solid var(--kc-line);
+  background: transparent;
+}
+
+.navbar::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--ifm-navbar-background-color);
   -webkit-backdrop-filter: saturate(180%) blur(16px);
   backdrop-filter: saturate(180%) blur(16px);
+}
+
+.navbar-sidebar {
+  background: var(--kc-bg-raised);
 }
 
 .navbar__title {
