@@ -23,3 +23,16 @@ Read `RELEASE.md` before doing any release work. In short:
 Run `pnpm typecheck` and `pnpm test` from the repository root before committing.
 
 `pnpm test:e2e` builds the extension into a temp folder and attacks it from a hostile web page in headless Chromium: key snooping, reading the palette, loading or framing extension files, favicon probing, messaging and markup injection. Run it too when a change touches the overlay, the content script, messaging, the manifest or opening links.
+
+## Website dependencies
+
+The website is built with Docusaurus, whose build tools (webpack-dev-server, sockjs and others) often have security advisories. None of them ships in the extension or the published site, but the alerts show on the repository's Security tab, which people deciding whether to trust the extension look at. The `overrides:` in `pnpm-workspace.yaml` force patched versions until Docusaurus updates.
+
+Check for vulnerabilities when you add, remove or upgrade website dependencies (Docusaurus above all), before release work, and when asked about the Security tab:
+
+1. List open alerts: `gh api "repos/konkord-io/konkord-commander/dependabot/alerts?state=open&per_page=100"`, plus `pnpm audit` for what is in the lockfile but not reported yet.
+2. For each package, find what pulls it in: `pnpm --filter konkord-commander-website why <package>`. If the latest Docusaurus (`npm view @docusaurus/core version`) still depends on a vulnerable version, add or raise an override to the first patched version.
+3. After a Docusaurus upgrade, check each existing override. When the new version already depends on a patched version, remove the override.
+4. Verify before committing: `pnpm install --frozen-lockfile`, the website build (`pnpm --filter konkord-commander-website build`, then delete `website/build`), the dev server (`pnpm website`; stop it afterwards), `pnpm test` and `pnpm test:e2e`. If an override breaks the build, say which one rather than forcing it.
+
+Commit overrides as `chore:`, so they don't start a release.
