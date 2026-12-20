@@ -10,6 +10,8 @@ A GitHub command searches the repositories of one or more orgs and users, such a
 We use Konkord Commander ourselves as developers, and we missed a quick way to find a repo, also in enterprise orgs with single sign-on. Support for other developer services may come later. Until then, a [custom source](custom-sources.md) can search your own.
 :::
 
+![A GitHub command searching repos](/img/screens/github.png)
+
 ## Search and open
 
 `↵` opens the repo page. `⌘K` opens its issues, pull requests or Actions, or copies its SSH or HTTPS clone URL, repo URL or `owner/name`.
