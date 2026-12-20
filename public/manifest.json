@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Konkord Commander",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Finder-style command palette for fuzzy search in bookmarks, open tabs, history, GitHub repos and custom / commands.",
   "minimum_chrome_version": "123",
   "icons": {
@@ -10,8 +10,21 @@
     "48": "icons/icon-48.png",
     "128": "icons/icon-128.png"
   },
-  "permissions": ["bookmarks", "scripting", "activeTab", "favicon", "storage", "tabs", "tabGroups", "history"],
-  "optional_host_permissions": ["https://github.com/*", "https://*/*", "http://localhost/*"],
+  "permissions": [
+    "bookmarks",
+    "scripting",
+    "activeTab",
+    "favicon",
+    "storage",
+    "tabs",
+    "tabGroups",
+    "history"
+  ],
+  "optional_host_permissions": [
+    "https://github.com/*",
+    "https://*/*",
+    "http://localhost/*"
+  ],
   "background": {
     "service_worker": "background.js",
     "type": "module"
@@ -53,8 +66,12 @@
   },
   "web_accessible_resources": [
     {
-      "resources": ["_favicon/*"],
-      "matches": ["<all_urls>"]
+      "resources": [
+        "_favicon/*"
+      ],
+      "matches": [
+        "<all_urls>"
+      ]
     }
   ]
 }
