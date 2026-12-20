@@ -1169,9 +1169,12 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   /**
    * Moves the selection highlight to a row and scrolls it into view. In
    * the results, which can grow as you scroll, it stops at the first and
-   * last row; the shorter lists (actions, commands) wrap around.
+   * last row; the shorter lists (actions, commands) wrap around. With
+   * reveal false (the mouse hovering a row) the list stays where it is, so
+   * a half-hidden row the pointer passes over on its way to the footer
+   * does not scroll the list under it.
    */
-  function select(index: number): void {
+  function select(index: number, reveal = true): void {
     const count = rowCount();
     if (count === 0) {
       if (view.kind === "results" && rowKind() !== hintsForRow) setHints("results");
@@ -1183,9 +1186,11 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     const row = rows[selected];
     if (row) {
       row.setAttribute("aria-selected", "true");
-      const header = row.previousElementSibling;
-      if (header instanceof HTMLElement && header.classList.contains("bp-group")) revealInList(list, header);
-      revealInList(list, row);
+      if (reveal) {
+        const header = row.previousElementSibling;
+        if (header instanceof HTMLElement && header.classList.contains("bp-group")) revealInList(list, header);
+        revealInList(list, row);
+      }
       input.setAttribute("aria-activedescendant", row.id);
     }
     if (view.kind === "results" && rowKind() !== hintsForRow) setHints("results");
@@ -2214,7 +2219,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   list.addEventListener("mousemove", (e) => {
     if (view.kind === "actions" && view.asking) return;
     const row = (e.target as HTMLElement).closest<HTMLElement>(".bp-row");
-    if (row && Number(row.dataset.index) !== selected) select(Number(row.dataset.index));
+    if (row && Number(row.dataset.index) !== selected) select(Number(row.dataset.index), false);
   });
 
   list.addEventListener("mousedown", (e) => e.preventDefault());
