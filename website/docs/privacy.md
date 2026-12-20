@@ -19,6 +19,7 @@ Konkord Commander has no account, no server of its own and no analytics. Nothing
 
 - **Bookmarks, tabs and history** are read only in your browser, to search and open them.
 - **Settings, `/` commands and favorites** (page URLs, repo names, and the title, subtitle and address of results you starred in a custom source) sync with your own Chrome profile.
+- **Dismissed welcome and update cards** (just which card, such as the welcome or "Updated to 1.3.0") sync with your Chrome profile too, so a card you dismissed stays gone on your other computers.
 - **Recents** (the bookmarks, repos and custom source results you opened through Konkord Commander) stay on this computer. For a custom source result that includes its title, subtitle and address.
 - **Incognito:** if you allow the extension in incognito windows, incognito tabs are left out of `/tabs`, tab switches in them are not noted, and what you open from an incognito tab is not added to Recents.
 - **Tab switches** (which tabs you switched to, and when) are noted on this computer only while **Recents in /tabs** is on, to list them in `/tabs`. They are kept for the browser session only, up to 50, forgotten when a tab closes, and erased when you turn the setting off.
@@ -39,7 +40,7 @@ Konkord Commander's use of the data it handles complies with the [Chrome Web Sto
 | `scripting` | Show the palette on top of the current page when the shortcut is pressed. |
 | `activeTab` | Limits page access to the tab where you pressed the shortcut. |
 | `favicon` | Show site icons next to results. |
-| `storage` | Save settings, `/` commands and favorites (synced) and recents, GitHub tokens and caches (this computer only). |
+| `storage` | Save settings, `/` commands, favorites and dismissed cards (synced) and recents, GitHub tokens and caches (this computer only). |
 | `https://*/*`, `http://localhost/*` (optional) | Asked for one site at a time, only when you add a custom source command pointing to that site. |
 
 ## The page under the palette can't see it

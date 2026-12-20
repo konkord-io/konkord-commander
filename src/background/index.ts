@@ -1,4 +1,4 @@
-import type { ActionsResponse, CommandsResponse, OpenContext, RequestMessage, RunActionResponse, SearchResponse, WhatsNewResponse } from "../shared/types";
+import type { ActionsResponse, CommandsResponse, NoticeResponse, OpenContext, RequestMessage, RunActionResponse, SearchResponse } from "../shared/types";
 import { CLOSE_OVERLAY, FRAME_READY, isTabPageAddress, QUERY_KEY, SET_FRAME_QUERY, tabPageUrl } from "../shared/messaging";
 import { readKey } from "../shared/storage";
 import { loadSettings, PALETTE_WIDTH_PX } from "../shared/settings";
@@ -17,7 +17,7 @@ import { getProvider, listCommands, queryForCommand, resolveQuery } from "./prov
 import { openOptionsPage } from "./options-page";
 import { arrangeCloseMatches } from "./providers/rows";
 import { spaceHint } from "./space-hint";
-import { takeUpdateNotice, watchUpdates } from "./updates";
+import { currentNotice, dismissNotice, watchNotices } from "./notices";
 
 const RESULT_LIMIT = 50;
 const MAX_RESULT_LIMIT = 20000;
@@ -220,13 +220,14 @@ async function lockLocalStorage(): Promise<void> {
  * palette entered, if any), opens a chosen result, lists or
  * runs a result's ⌘K actions (with favorites first, and marking favorites
  * and moving one in your order handled here for every provider, also for
- * several picked results at once), lists the configured "/" commands, or opens
- * the options page (content scripts cannot do that themselves).
+ * several picked results at once), lists the configured "/" commands, hands
+ * out or dismisses the welcome or update notice, or opens the options page
+ * (content scripts cannot do that themselves).
  */
 async function handleMessage(
   msg: RequestMessage,
   sender: chrome.runtime.MessageSender,
-): Promise<SearchResponse | ActionsResponse | CommandsResponse | RunActionResponse | WhatsNewResponse> {
+): Promise<SearchResponse | ActionsResponse | CommandsResponse | RunActionResponse | NoticeResponse> {
   const ctx: OpenContext = ("ctx" in msg && msg.ctx) || { tabId: sender.tab?.id };
   if (msg.type === "openOptions") {
     await openOptionsPage(msg.tab);
@@ -239,8 +240,12 @@ async function handleMessage(
   if (msg.type === "commands") {
     return { commands: await listCommands() };
   }
-  if (msg.type === "whatsNew") {
-    return { version: await takeUpdateNotice() };
+  if (msg.type === "notice") {
+    return { notice: await currentNotice() };
+  }
+  if (msg.type === "dismissNotice") {
+    await dismissNotice(msg.id);
+    return { ok: true };
   }
   if (msg.type === "frameReady" || msg.type === "closeFrame" || msg.type === "frameQuery") {
     await relayToTab(sender, msg);
@@ -322,7 +327,7 @@ async function handleMessage(
 
 const storageLock = lockLocalStorage();
 storageLock.catch(() => {});
-watchUpdates();
+watchNotices();
 watchBookmarks();
 watchHistory();
 watchRecentTabs();

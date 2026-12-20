@@ -120,6 +120,12 @@ Actions that can't easily be undone ask first, in a row right under the action: 
 
 **Rename group…** and **Rename folder…** put the name in the search field: change it and press `↵` to save, or `esc` to go back to the actions. When an action is done, the list shows the change: a deleted folder is gone and an ungrouped group becomes plain tabs.
 
+## Welcome and update card
+
+The first time you open the palette, a card under the search field welcomes you, with **Open settings** and **Read the manual**. After Konkord Commander updates, the card says which version you now have, with **What's new** for the changelog.
+
+The card shows only when nothing is typed: start typing and it steps aside, clear the field and it is back. `⌥↵` (`Alt+↵`) runs its first button and `⌥⌫` (`Alt+⌫`) dismisses it, as the keys on the card say; the `×` dismisses it too. Once you dismiss it or use a button, it is gone for good, on every computer where you use Chrome with the same profile.
+
 ## Change what each row shows
 
 The gear at the bottom right of the palette (or `⌘B`, `Ctrl+B`) opens a menu with the version, **Send feedback**, **Manual**, **Changelog** and **About Konkord Commander**, then **Switch row style**, **Width** (Small, Normal or Wide, changed with `←` `→` or a click, and saved like the setting) and **Keyboard shortcuts**, and last **Settings**. `↑` `↓` move in it and `esc` closes it.

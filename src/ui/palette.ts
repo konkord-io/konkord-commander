@@ -4,7 +4,7 @@ import { el } from "../shared/dom";
 import { IS_MAC, isPrimaryMod } from "../shared/platform";
 import { formatShortcut } from "../shared/shortcut";
 import { applySettingsTo, nextRowLayout, resolveOpenMode, saveSettings, type Settings } from "../shared/settings";
-import type { ActionDef, FolderCrumb, InfoCard, OpenMode, ResultItem, SearchResponse } from "../shared/types";
+import type { ActionDef, FolderCrumb, InfoCard, Notice, OpenMode, ResultItem, SearchResponse } from "../shared/types";
 import logoUrl from "./logo.png?inline";
 import { createBookmarkForm, splitFolderPath, type BookmarkFormHandle } from "./bookmark-form";
 import type { SettingsTab } from "../shared/settings-tabs";
@@ -17,6 +17,7 @@ import { watchScrollEdges } from "./scroll-edges";
 import { loadKeyboardLayout } from "./key-match";
 import { formatChord, type PaletteKeyId } from "../shared/palette-keys";
 import { createViewMenu, type MenuLink } from "./view-menu";
+import { createNoticeCard, noticeContent, type NoticeContent, type NoticeTarget } from "./notice-card";
 import { createStackState, stackBox, stackEnd } from "./palette-stacks";
 import { createPicks } from "./palette-picks";
 import { createSheet, isKeysProvider, keysView } from "./palette-sheet";
@@ -39,7 +40,8 @@ export interface PaletteHost {
   actions?(item: ResultItem): Promise<ActionDef[]>;
   runAction?(item: ResultItem, actionId: string, value?: string, mode?: OpenMode): Promise<string | void>;
   commands?(): Promise<CommandInfo[]>;
-  whatsNew?(): Promise<string | null>;
+  notice?(): Promise<Notice | null>;
+  dismissNotice?(id: string): Promise<void>;
 }
 
 export interface PaletteHandle {
@@ -558,22 +560,19 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     settingsLabel: () => (settingsTab === "history" ? "History settings" : "Settings"),
   });
   footer.append(menu.button);
-  if (live && host.whatsNew) {
-    void host.whatsNew().then((version) => {
-      if (!version || closed) return;
-      const news = el("button", "bp-news");
-      news.type = "button";
-      news.append(el("span", "bp-news-dot"), `Updated to ${version} · What's new`);
-      news.title = "Open the changelog";
-      news.addEventListener("mousedown", (e) => e.preventDefault());
-      news.addEventListener("click", () => void openLink("changelog"));
-      footer.insertBefore(news, menu.button);
-    });
-  }
 
   const formHost = el("div", "bp-form-host");
   formHost.hidden = true;
   panel.append(bar, formHost, list, status, footer, menu.element);
+  let notice: { id: string; content: NoticeContent; card: HTMLElement } | undefined;
+  if (live && host.notice) {
+    void host
+      .notice()
+      .then((found) => {
+        if (found && !closed) showNotice(found);
+      })
+      .catch(() => {});
+  }
   panel.addEventListener("mousedown", (e) => {
     const target = e.target as Node;
     if (!menu.element.contains(target) && !menu.button.contains(target)) menu.close();
@@ -1027,6 +1026,63 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   }
 
   /**
+   * Puts the welcome or update card the background handed out between the
+   * search field and the results, and shows or hides it for the current
+   * view.
+   */
+  function showNotice(found: Notice): void {
+    const content = noticeContent(found, !!host.openSettings);
+    const card = createNoticeCard(content, actionIcon, (target) => runNotice(target), () => dismissNotice());
+    notice = { id: found.id, content, card };
+    panel.insertBefore(card, formHost);
+    syncNotice();
+  }
+
+  /**
+   * Tells whether the notice card belongs on screen now: only on the
+   * palette's own start, the results view with nothing typed and outside
+   * bookmark folders, so typing a search hides it and clearing the field
+   * brings it back.
+   */
+  function noticeShows(): boolean {
+    return !!notice && view.kind === "results" && query() === "" && !inFolder();
+  }
+
+  /**
+   * Shows or hides the notice card for the current view.
+   */
+  function syncNotice(): void {
+    if (notice) notice.card.hidden = !noticeShows();
+  }
+
+  /**
+   * Retires the notice card for good on every computer (the background
+   * keeps the dismissal in sync storage) and takes it away.
+   */
+  function dismissNotice(): void {
+    if (!notice) return;
+    const { id, card } = notice;
+    notice = undefined;
+    card.remove();
+    void host.dismissNotice?.(id).catch(() => {});
+  }
+
+  /**
+   * Runs one of the notice card's buttons, which also retires the card:
+   * Settings opens the options page and closes the palette, the manual and
+   * the changelog open in a new tab.
+   */
+  function runNotice(target: NoticeTarget): void {
+    dismissNotice();
+    if (target === "settings") {
+      host.openSettings?.();
+      close();
+    } else {
+      void openLink(target);
+    }
+  }
+
+  /**
    * Shows the key hints for the current view in the footer. Results show
    * the open-mode keys, unless the source has its own ↵ action (such as
    * /tabs switching to a tab), which then is the only ↵ hint. An action
@@ -1036,6 +1092,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
    * what ↵ does in a pick list.
    */
   function setHints(kind: ViewKind, confirmHint = "Confirm"): void {
+    syncNotice();
     hintsBox.textContent = "";
     hintsForRow = rowKind();
     renderCrumbs();
@@ -2026,6 +2083,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   }
 
   input.addEventListener("input", () => {
+    syncNotice();
     if (view.kind === "results") clearPicks();
     if (view.kind === "results" || view.kind === "commands") onQueryInput();
     else if (view.kind === "actions") renderActions();
@@ -2049,6 +2107,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
       inFolder: view.kind === "results" && inFolder(),
       typed: !isEmptyQuery(query(), settings.commandPrefix),
       reorder: view.kind === "results" && reorderable,
+      notice: noticeShows(),
     });
     if (intent.kind === "composing") return;
     if (intent.kind === "toggle-menu") {
@@ -2135,6 +2194,12 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
         break;
       case "complete":
         if (view.kind === "commands") completeCommand(view.shown[selected]);
+        break;
+      case "notice-run":
+        if (notice?.content.buttons[0]) runNotice(notice.content.buttons[0].target);
+        break;
+      case "notice-dismiss":
+        dismissNotice();
         break;
       case "enter":
         if (view.kind === "prompt") void submitAction();
