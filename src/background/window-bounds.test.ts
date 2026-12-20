@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fallbackWindowBounds } from "./window-bounds";
+import { fallbackWindowBounds, recentredLeft } from "./window-bounds";
 
 describe("fallbackWindowBounds", () => {
   it("is 80% of the browser window tall, a tenth of the way down and centred", () => {
@@ -13,5 +13,16 @@ describe("fallbackWindowBounds", () => {
 
   it("is 480px tall and left to Chrome to place without a browser window", () => {
     expect(fallbackWindowBounds(null, 720)).toEqual({ height: 480 });
+  });
+});
+
+describe("recentredLeft", () => {
+  it("moves the left edge by half the change, so the window stays centred", () => {
+    expect(recentredLeft({ left: 500, width: 680 }, 860)).toBe(410);
+    expect(recentredLeft({ left: 410, width: 860 }, 560)).toBe(560);
+  });
+
+  it("leaves the position to Chrome when it is not known", () => {
+    expect(recentredLeft({ width: 680 }, 860)).toBeUndefined();
   });
 });

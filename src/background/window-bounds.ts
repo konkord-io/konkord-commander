@@ -28,3 +28,14 @@ export function fallbackWindowBounds(parent: ParentWindow | null | undefined, wi
   const top = parent.top != null ? Math.round(parent.top + h * 0.1) : undefined;
   return { left, top, height };
 }
+
+/**
+ * Gives the left edge that keeps a window centred where it is when its width
+ * changes to the given one, so switching the Width setting in the fallback
+ * window grows or shrinks it evenly on both sides. Without a known position
+ * or width it leaves the left edge to Chrome.
+ */
+export function recentredLeft(current: ParentWindow, width: number): number | undefined {
+  if (current.left == null || current.width == null) return undefined;
+  return Math.round(current.left + (current.width - width) / 2);
+}

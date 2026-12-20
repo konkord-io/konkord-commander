@@ -1,7 +1,8 @@
 import { backgroundHost, mountPaletteStyles } from "../ui/background-host";
 import { createPalette } from "../ui/palette";
 import { isFrameMode, request, SET_FRAME_QUERY } from "../shared/messaging";
-import { loadSettings, watchSettings } from "../shared/settings";
+import { loadSettings, PALETTE_WIDTH_PX, watchSettings, type PaletteWidth } from "../shared/settings";
+import { recentredLeft } from "../background/window-bounds";
 
 const FRAME_CSS = "html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; background: transparent; }";
 const WINDOW_CSS = "html, body { margin: 0; height: 100%; overflow: hidden; }";
@@ -37,6 +38,18 @@ async function startFrame(app: HTMLElement, params: URLSearchParams): Promise<vo
 }
 
 /**
+ * Resizes the fallback window to the given Width setting, keeping it centred
+ * where it is, since the window's size is fixed when it opens and the
+ * palette fills whatever width the window has.
+ */
+async function resizeWindow(width: PaletteWidth): Promise<void> {
+  const current = await chrome.windows.getCurrent().catch(() => null);
+  if (current?.id == null) return;
+  const px = PALETTE_WIDTH_PX[width];
+  await chrome.windows.update(current.id, { width: px, left: recentredLeft(current, px) }).catch(() => {});
+}
+
+/**
  * Starts the fallback popup-window palette: reads which tab it acts on from
  * the URL, mounts the shared UI, and closes the window after opening a
  * result or the settings, on Escape, or when it loses focus (like
@@ -47,10 +60,12 @@ async function startWindow(app: HTMLElement, params: URLSearchParams): Promise<v
   const tabParam = params.get("tabId");
   const tabId = tabParam ? Number(tabParam) : undefined;
   const host = backgroundHost({ tabId });
+  const settings = await loadSettings();
+  let width = settings.width;
   const palette = createPalette(app, {
     ...host,
     variant: "window",
-    settings: await loadSettings(),
+    settings,
     initialQuery: params.get("q") ?? undefined,
     open: async (item, mode) => {
       await host.open(item, mode);
@@ -60,7 +75,13 @@ async function startWindow(app: HTMLElement, params: URLSearchParams): Promise<v
       setTimeout(() => window.close(), 0);
     },
   });
-  watchSettings((next) => palette.applySettings(next));
+  watchSettings((next) => {
+    palette.applySettings(next);
+    if (next.width !== width) {
+      width = next.width;
+      void resizeWindow(width);
+    }
+  });
 
   window.addEventListener("blur", () => window.close());
 }
