@@ -6,11 +6,11 @@ title: GitHub repos
 
 A GitHub command searches the repositories of one or more orgs and users, such as `/gha` for `acme` and `acme-labs`.
 
+![A GitHub command searching repos](/img/screens/github.png)
+
 :::note Why GitHub repos?
 We use Konkord Commander ourselves as developers, and we missed a quick way to find a repo, also in enterprise orgs with single sign-on. Support for other developer services may come later. Until then, a [custom source](custom-sources.md) can search your own.
 :::
-
-![A GitHub command searching repos](/img/screens/github.png)
 
 ## Search and open
 
