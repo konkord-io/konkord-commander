@@ -526,8 +526,8 @@
 @keyframes rise {
   from {
     opacity: 0;
-    translate: 0 60px;
-    scale: 0.96;
+    translate: 0 100px;
+    scale: 0.92;
   }
   to {
     opacity: 1;
@@ -539,7 +539,7 @@
 @keyframes riseText {
   from {
     opacity: 0;
-    translate: 0 30px;
+    translate: 0 50px;
   }
   to {
     opacity: 1;
@@ -550,25 +550,25 @@
 @keyframes riseDrift {
   0% {
     opacity: 0;
-    translate: 0 90px;
-    scale: 0.95;
+    translate: 0 140px;
+    scale: 0.9;
   }
   35% {
     opacity: 1;
-    translate: 0 20px;
+    translate: 0 30px;
     scale: 1;
   }
   100% {
     opacity: 1;
-    translate: 0 -40px;
+    translate: 0 -80px;
     scale: 1;
   }
 }
 
 @keyframes tiltFlat {
   from {
-    opacity: 0.6;
-    transform: perspective(1400px) rotateX(18deg) scale(0.92);
+    opacity: 0.5;
+    transform: perspective(1400px) rotateX(26deg) scale(0.86);
   }
   to {
     opacity: 1;
@@ -578,8 +578,8 @@
 
 @keyframes glowSink {
   to {
-    opacity: 0.3;
-    translate: 0 260px;
+    opacity: 0.2;
+    translate: 0 360px;
   }
 }
 
