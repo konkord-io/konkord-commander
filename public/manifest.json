@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Konkord Commander",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Finder-style command palette for fuzzy search in bookmarks, open tabs, history, GitHub repos and custom / commands.",
   "minimum_chrome_version": "123",
   "icons": {
