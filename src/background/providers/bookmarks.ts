@@ -2,7 +2,7 @@ import { rankByFields, splitTerms, TITLE_WEIGHT, URL_WEIGHT } from "../../shared
 import type { ActionDef, OpenContext, OpenMode, Provider, ResultItem, SearchResult } from "../../shared/types";
 import { faviconUrl } from "../../shared/favicon";
 import { canBeFavorite, loadFavorites, urlFavoriteKey, urlOfFavoriteKey, type Favorite } from "../../shared/favorites";
-import { editBookmarkForm, folderChoices, newBookmarkForm, parseFormValue, rememberFolder } from "../bookmark-form";
+import { editBookmarkForm, folderChoices, newBookmarkForm, parseFormValue, refuseNeverOpenedUrl, rememberFolder } from "../bookmark-form";
 import { getTab, openBookmarkUrl, openBookmarkUrls, openHistoryUrl, openUrl } from "../open";
 import { isWebUrl } from "../../shared/link-rules";
 import { FOLDER_ACTION, dangerQuestion, folderActions } from "../../shared/container-actions";
@@ -346,6 +346,7 @@ async function folderName(folderId: string): Promise<string> {
 async function addBookmarkFromForm(value: string | undefined): Promise<string> {
   const form = parseFormValue(value);
   const url = normalizeUrl(form.url);
+  refuseNeverOpenedUrl(form.url, url);
   await chrome.bookmarks.create({ parentId: form.folderId, title: form.name || toDisplayUrl(url), url });
   await rememberFolder(form.folderId);
   invalidate();
@@ -360,6 +361,7 @@ async function addBookmarkFromForm(value: string | undefined): Promise<string> {
 async function saveBookmarkFromForm(id: string, value: string | undefined): Promise<string> {
   const form = parseFormValue(value);
   const url = normalizeUrl(form.url);
+  refuseNeverOpenedUrl(form.url, url);
   await chrome.bookmarks.update(id, { title: form.name || toDisplayUrl(url), url });
   const [node] = await chrome.bookmarks.get(id);
   const moved = node.parentId !== form.folderId;

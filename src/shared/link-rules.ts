@@ -30,6 +30,16 @@ export function isNeverOpened(url: unknown): boolean {
 }
 
 /**
+ * Tells whether text parses as a javascript: or data: URL, in any letter
+ * case or spacing. Unlike isNeverOpened, text that is no URL at all (such as
+ * "acme.test" typed into the bookmark form) is not counted.
+ */
+export function hasNeverOpenedScheme(url: unknown): boolean {
+  const link = parseLink(url);
+  return !!link && NEVER_OPENED.has(link.protocol);
+}
+
+/**
  * Tells whether a URL is an ordinary web page, http or https.
  */
 export function isWebUrl(url: unknown): boolean {
