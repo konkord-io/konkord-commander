@@ -137,13 +137,17 @@ function renderCard(card: InfoCard): HTMLLIElement {
 }
 
 /**
- * Keeps each folder name of a path such as "Projects / Styx platform" on
- * one line by joining its words with non-breaking spaces, so a long path
- * only wraps between folders. The length stays the same, so highlight
- * positions still match.
+ * Keeps each folder name of a path such as "Projects / Styx platform", and
+ * each part of info such as "Group Launch · Tab 2 · just now", on one line
+ * by joining its words with non-breaking spaces, so long info only wraps
+ * between folders or between parts. The length stays the same, so
+ * highlight positions still match.
  */
 function keepFolderNamesWhole(text: string): string {
-  return text.split(" / ").map((part) => part.replace(/ /g, " ")).join(" / ");
+  return text
+    .split(" / ")
+    .map((folder) => folder.split(" · ").map((part) => part.replace(/ /g, "\u00a0")).join(" · "))
+    .join(" / ");
 }
 
 /**
@@ -183,7 +187,8 @@ function baseRow(index: number, className = "bp-row"): HTMLLIElement {
  * stack and a folder, or the line icon of a list such as Favorites; a
  * folder row with its own icon, such as a GitHub org, keeps that icon),
  * highlighted title, the details line under it (URL or description) and
- * the info on the right (folder, window, time, flags). A folder or list
+ * the info on the right (folder, window, time, flags; on a stack only when
+ * its ↵ opens its own row, before the count). A folder or list
  * ends with a › to show it can be entered. The Show details and Show info
  * settings hide the details and the info.
  */
@@ -191,7 +196,7 @@ function renderRow(item: ResultItem, index: number, expanded: boolean): HTMLLIEl
   const li = baseRow(index, "bp-row");
   if (item.inStack) li.classList.add("bp-in-stack");
   let icon: HTMLElement;
-  if (item.stack) {
+  if (item.stack && !item.stack.opens) {
     icon = folderIcon(expanded, item.stack.color);
   } else if (item.folder && !item.lineIcon && !item.iconUrl) {
     icon = folderIcon(false);
@@ -225,6 +230,11 @@ function renderRow(item: ResultItem, index: number, expanded: boolean): HTMLLIEl
     li.classList.add("bp-stack");
     li.classList.toggle("bp-stack-open", expanded);
     li.setAttribute("aria-expanded", String(expanded));
+    if (item.stack.opens && item.detail) {
+      const detail = el("div", "bp-detail", item.detail);
+      detail.title = item.detail;
+      li.append(detail);
+    }
     const tag = el("div", "bp-stack-tag");
     if (item.stack.items.length < item.stack.count) tag.title = `Opens the first ${item.stack.items.length}`;
     tag.append(el("span", "bp-stack-count", String(item.stack.count)));
@@ -1969,7 +1979,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   function activate(index: number, e: KeyboardEvent | MouseEvent): void {
     if (isSheet()) return;
     if (view.kind === "results" && picks.size > 0 && picksToActions()) void showActions(picks.bulk(currentPickNoun()));
-    else if (view.kind === "results" && items[index]?.stack) toggleStack(index);
+    else if (view.kind === "results" && items[index]?.stack && !items[index].stack?.opens) toggleStack(index);
     else if (view.kind === "results" && opensFolderRow(items[index], e)) void openItem(index, modeFromEvent(e, settings.openMode));
     else if (view.kind === "results" && items[index]?.folder) enterFolder(items[index].id);
     else if (view.kind === "results" && items[index]?.actionId) void startRowAction(items[index], modeFromEvent(e, settings.openMode));
@@ -1995,7 +2005,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
    */
   async function openItem(index: number, mode: OpenMode): Promise<void> {
     const item = items[index];
-    if (!item || item.actionId || item.stack || (item.folder && !item.folderKeys?.openLabel) || closed || !live) return;
+    if (!item || item.actionId || (item.stack && !item.stack.opens) || (item.folder && !item.folderKeys?.openLabel) || closed || !live) return;
     const target = picks.size > 0 && view.kind === "results" ? { ...item, bulk: picks.pages() } : item;
     await handOff(() => host.open(target, mode));
   }

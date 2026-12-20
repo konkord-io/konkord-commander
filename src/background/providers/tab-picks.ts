@@ -2,6 +2,7 @@ import { PICKED_TABS_ACTION, pickedTabsActions } from "../../shared/container-ac
 import { quantity } from "../../shared/text";
 import type { ActionDef, ResultItem } from "../../shared/types";
 import { loadFavoriteBulkActions } from "../favorites";
+import { tabIdOf } from "./tab-ids";
 import { unknownAction } from "./rows";
 
 interface PickedTab {
@@ -14,7 +15,7 @@ interface PickedTab {
  * picked, leaving out tabs that were closed meanwhile and incognito tabs.
  */
 async function loadPicked(items: ResultItem[]): Promise<PickedTab[]> {
-  const found = await Promise.all(items.map(async (item) => ({ item, tab: await chrome.tabs.get(Number(item.id)).catch(() => null) })));
+  const found = await Promise.all(items.map(async (item) => ({ item, tab: await chrome.tabs.get(tabIdOf(item)).catch(() => null) })));
   return found.filter((f): f is PickedTab => f.tab?.id != null && !f.tab.incognito);
 }
 

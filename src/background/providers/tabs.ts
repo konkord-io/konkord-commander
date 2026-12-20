@@ -13,6 +13,7 @@ import { bookmarkPageAction, runBookmarkPageAction } from "./bookmarks";
 import { copyUrlAction, markClose, stackHeader, unknownAction, urlRow } from "./rows";
 import { groupIdOf, runTabGroupAction, tabGroupActions } from "./tab-groups";
 import { pickedTabActions, runPickedTabAction } from "./tab-picks";
+import { FAVORITE_PAGE_PREFIX, tabIdOf } from "./tab-ids";
 
 const TABS_PROVIDER_ID = BUILTIN_ID.tabs;
 const TABS_PREFIX: BuiltinType = "tabs";
@@ -179,23 +180,68 @@ async function search(query: string, limit: number, ctx: OpenContext): Promise<S
 }
 
 /**
+ * Says where a tab of the Favorites group is and when it was last used:
+ * its window, with withPlace also its tab group (if any) and its place in
+ * the tab bar, then "Current tab" or how long ago it was used, and any
+ * other flags (pinned, muted or playing). For example
+ * "This window · 2 min ago", or with withPlace
+ * "Window 2 · Group Launch · Tab 1 · 1 h ago".
+ */
+export function favoritePlace(
+  tab: Pick<chrome.tabs.Tab, "id" | "index" | "lastAccessed" | "pinned" | "audible" | "mutedInfo">,
+  where: { window?: string; group?: string; currentTabId?: number; withPlace?: boolean },
+  now: number = Date.now(),
+): string {
+  const current = tab.id === where.currentTabId;
+  const used = current ? "Current tab" : tab.lastAccessed ? timeAgo(tab.lastAccessed, now) : "";
+  const place = where.withPlace ? [where.group && `Group ${where.group}`, `Tab ${tab.index + 1}`] : [];
+  const flags = tabFlags(tab as chrome.tabs.Tab, undefined);
+  return [where.window, ...place, used, flags].filter(Boolean).join(" · ");
+}
+
+/**
+ * Groups open tabs by the page they show, keeping the order of the first
+ * tab of each page, with each page's tabs ordered by when they were last
+ * used, newest first.
+ */
+export function tabsByPage<T extends Pick<chrome.tabs.Tab, "url" | "pendingUrl" | "lastAccessed">>(tabs: T[]): T[][] {
+  const pages = new Map<string, T[]>();
+  for (const tab of tabs) {
+    const url = tab.url || tab.pendingUrl || "";
+    pages.set(url, [...(pages.get(url) ?? []), tab]);
+  }
+  return [...pages.values()].map((list) => list.sort((a, b) => (b.lastAccessed ?? 0) - (a.lastAccessed ?? 0)));
+}
+
+/**
  * Lists the open tabs showing a favorite page, for the Favorites group,
- * naming the window like a search match does.
+ * one row per page: the tab you used last, saying its window and when it
+ * was used. A page open in several tabs gets a stack whose ↵ switches to
+ * that tab and whose rows, shown with →, are all its tabs, each saying
+ * where it is (see favoritePlace).
  */
 async function favorites(favs: Favorite[], limit: number, ctx: OpenContext): Promise<ResultItem[]> {
   const urls = new Set(favs.map((f) => urlOfFavoriteKey(f.key)).filter(Boolean));
   if (urls.size === 0) return [];
-  const [allTabs, currentId] = await Promise.all([chrome.tabs.query({ windowType: "normal" }), currentWindowId(ctx)]);
+  const [allTabs, currentId, groups] = await Promise.all([chrome.tabs.query({ windowType: "normal" }), currentWindowId(ctx), loadTabGroups()]);
   const tabs = dropIncognito(allTabs);
   const windows = labelWindows(tabs, currentId);
-  const currentTab = tabs.find((t) => t.windowId === currentId && t.active)?.id;
-  return tabs
-    .filter((t) => urls.has(t.url || t.pendingUrl || ""))
+  const currentTabId = tabs.find((t) => t.windowId === currentId && t.active)?.id;
+  const row = (tab: chrome.tabs.Tab, withPlace: boolean): ResultItem => {
+    const group = tab.groupId !== undefined && tab.groupId >= 0 ? groups.get(tab.groupId) : undefined;
+    const where = { window: windows.get(tab.windowId)?.name, group: group && (group.title || "Unnamed group"), currentTabId, withPlace };
+    return toItem(tab, favoritePlace(tab, where), undefined);
+  };
+  return tabsByPage(tabs.filter((t) => urls.has(t.url || t.pendingUrl || "")))
     .slice(0, limit)
-    .map((tab) => {
-      const where = windows.get(tab.windowId);
-      const detail = [where && !where.current ? where.name : "", tabFlags(tab, currentTab)].filter(Boolean).join(" · ");
-      return toItem(tab, detail, undefined);
+    .map(([top, ...rest]) => {
+      if (rest.length === 0) return row(top, false);
+      const all = [top, ...rest];
+      return {
+        ...row(top, false),
+        id: `${FAVORITE_PAGE_PREFIX}${top.id}`,
+        stack: { name: top.title || top.url || "", count: all.length, items: all.map((t) => row(t, true)), opens: true, noun: "tab" },
+      };
     });
 }
 
@@ -252,7 +298,7 @@ export const tabsProvider: Provider = {
    * Switches to the chosen tab; the open-mode keys do not apply to tabs.
    */
   async open(item) {
-    await focusTab(Number(item.id));
+    await focusTab(tabIdOf(item));
   },
 
   /**
@@ -263,7 +309,7 @@ export const tabsProvider: Provider = {
   async actions(item, ctx): Promise<ActionDef[]> {
     const groupId = groupIdOf(item);
     if (groupId !== undefined) return tabGroupActions(groupId);
-    const tab = await chrome.tabs.get(Number(item.id)).catch(() => null);
+    const tab = await chrome.tabs.get(tabIdOf(item)).catch(() => null);
     if (!tab) return [];
     const current = await currentWindowId(ctx);
     const others = (await chrome.tabs.query({ windowId: tab.windowId, pinned: false })).filter((t) => t.id !== tab.id).length;
@@ -295,7 +341,7 @@ export const tabsProvider: Provider = {
   async runAction(item, actionId, value, _mode, ctx) {
     const groupId = groupIdOf(item);
     if (groupId !== undefined) return runTabGroupAction(groupId, actionId, value);
-    const tabId = Number(item.id);
+    const tabId = tabIdOf(item);
     const tab = await chrome.tabs.get(tabId);
     const bookmarked = tab.url ? await runBookmarkPageAction(actionId, value, tab.url) : null;
     if (bookmarked) return bookmarked;

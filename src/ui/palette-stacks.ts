@@ -101,7 +101,8 @@ export function stackBox(stack: ResultItem, row: HTMLElement): { card: HTMLLIEle
 
 /**
  * Builds the line that closes an open stack's card: how many of its pages
- * are shown, and the keys that fold it.
+ * (or the stack's own noun, such as tabs) are shown, and the keys that
+ * fold it.
  */
 export function stackEnd(stack: ResultItem): HTMLElement {
   const end = el("li", "bp-stack-end");
@@ -110,6 +111,6 @@ export function stackEnd(stack: ResultItem): HTMLElement {
   const count = stack.stack?.count ?? shown;
   const keys = el("span", "bp-stack-end-keys");
   keys.append(el("kbd", "bp-shortcut", "←"), " fold · ", el("kbd", "bp-shortcut", `${ALT_LABEL}←`), " fold all");
-  end.append(el("span", "", shown < count ? `Showing ${shown} of ${count}` : quantity(count, "page")), keys);
+  end.append(el("span", "", shown < count ? `Showing ${shown} of ${count}` : quantity(count, stack.stack?.noun ?? "page")), keys);
   return end;
 }
