@@ -110,7 +110,7 @@ export const DEFAULT_SETTINGS: Settings = {
   historySort: "frecency",
   historyStacks: [],
   historyStackMode: "always",
-  historyAutostack: false,
+  historyAutostack: true,
   historyAutostackMin: AUTOSTACK_DEFAULT_MIN,
   historyAutostackSkip: [],
   commandPrefix: DEFAULT_COMMAND_PREFIX,
