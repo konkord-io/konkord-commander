@@ -4,9 +4,20 @@ title: Using the palette
 
 # Using the palette
 
+`⌘⇧K` (`Ctrl+Shift+K`) opens the palette on top of the page you are on. It starts in your bookmarks, because that is what most people open most often: type a few letters and `↵`.
+
+Everything else is a keystroke or two away:
+
+- **Open tabs:** `/tabs`, or `⌘⇧E` (`Ctrl+Shift+E`) from anywhere in Chrome, lists your tabs by window. Switch to one, or pick several to move, group or close.
+- **History:** `/history`, or `⌘⇧Y` (`Ctrl+Shift+Y`), searches the pages you visited, with repeated pages such as build runs or docs folded into [stacks](settings.md#history).
+- **More commands:** type `/` to list them: [GitHub repos](github.md) across your orgs, [your own services](custom-sources.md), and [bookmark folders](commands.md#your-own-commands) as commands of their own, such as `/w` for your Work folder.
+- **Actions:** `⌘K` (`Ctrl+K`) on any result shows what you can do with it, such as edit, copy, move or close.
+
+The rest of this page covers what works the same everywhere, shown with the bookmarks: searching, folders, picking several rows, opening and the `⌘K` actions. [Commands](commands.md) covers each command.
+
 ![The palette searching bookmarks](/img/screens/search.png)
 
-## Search
+## Search bookmarks
 
 Type to search your bookmarks. Every word you type must appear in the title, URL or folder path, in any order, and capitals match word starts: `BFE` finds **B**lender **F**usion **E**lite. [Search](search.md) explains how words match and which results come first.
 
