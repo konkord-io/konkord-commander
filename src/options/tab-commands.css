@@ -185,25 +185,6 @@ body.opt-in-form #panel-commands .opt-crumb {
   background: var(--opt-bad);
 }
 
-.opt-device {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin: 0 14px 10px;
-  padding: 10px;
-  border-radius: 8px;
-  background: var(--opt-seg-bg);
-}
-
-.opt-device-code {
-  align-self: flex-start;
-  padding: 6px 14px;
-  border-radius: 8px;
-  background: var(--opt-seg-bg);
-  font: 600 22px/1.2 var(--opt-mono);
-  letter-spacing: 0.12em;
-}
-
 .opt-kw {
   flex: none;
   padding: 1px 7px;

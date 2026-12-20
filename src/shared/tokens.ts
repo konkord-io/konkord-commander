@@ -3,7 +3,7 @@ import { readKey } from "./storage";
 export interface GithubToken {
   token: string;
   login: string;
-  method: "oauth" | "token";
+  method: "token";
 }
 
 export interface GithubCredential extends GithubToken {

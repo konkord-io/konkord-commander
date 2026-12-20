@@ -116,4 +116,4 @@ Letters follow your keyboard layout: on AZERTY, QWERTZ or Dvorak a shortcut is t
 
 The **Export/Import** page saves your settings, commands and favorites to a `.json` file, or loads them from one, for example on another computer.
 
-When you have GitHub tokens, **Export…** asks whether to put them in the file; they are stored there as plain text. **Import…** says what the file holds and replaces your settings, commands and favorites after you confirm. Tokens in the file replace yours; without them, the tokens you already have are kept for commands that are in the file.
+**Export** never puts tokens in the file, so a settings file is safe to keep or share. After importing on another computer, add your tokens again under **Commands**. **Import…** says what the file holds and replaces your settings, commands and favorites after you confirm. The tokens you already have are kept for commands that are in the file.

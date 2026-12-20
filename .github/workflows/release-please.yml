@@ -56,6 +56,10 @@ jobs:
           fi
       - run: pnpm typecheck
       - run: pnpm test
+      - name: Install Chromium for the browser tests
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Attack the extension from a hostile page
+        run: pnpm test:e2e
       - run: pnpm package
       - uses: actions/upload-artifact@v7
         with:

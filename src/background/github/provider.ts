@@ -8,6 +8,7 @@ import type { OwnerType, RepoSummary } from "../../shared/github-api";
 import type { ActionDef, Provider, ResultItem, SearchResult } from "../../shared/types";
 import { faviconUrl } from "../../shared/favicon";
 import { repoFavoriteKey } from "../../shared/favorites";
+import { openedFromIncognito } from "../incognito";
 import { openUrl } from "../open";
 import { matchListName } from "../lists";
 import { loadRecent, recordOpen, REPO_RECENTS, type RecentOpen } from "../providers/recent";
@@ -389,7 +390,7 @@ export function createGithubProvider(cmd: CommandConfig): Provider {
         await openUrl(ownerUrl(owner), mode, ctx);
         return;
       }
-      await recordOpen(item.id, REPO_RECENTS);
+      if (!(await openedFromIncognito(ctx))) await recordOpen(item.id, REPO_RECENTS);
       await openUrl(repoUrl(item.id), mode, ctx);
     },
 
@@ -447,7 +448,7 @@ export function createGithubProvider(cmd: CommandConfig): Provider {
       }
       const path = OPEN_PATHS[actionId];
       if (!path) throw unknownAction(actionId);
-      await recordOpen(item.id, REPO_RECENTS);
+      if (!(await openedFromIncognito(ctx))) await recordOpen(item.id, REPO_RECENTS);
       await openUrl(repoUrl(item.id, path), mode ?? "current", ctx);
     },
   };

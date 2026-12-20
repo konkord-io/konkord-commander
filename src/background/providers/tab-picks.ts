@@ -11,11 +11,11 @@ interface PickedTab {
 
 /**
  * Reads the tabs behind the rows picked in /tabs, in the order they were
- * picked, leaving out tabs that were closed meanwhile.
+ * picked, leaving out tabs that were closed meanwhile and incognito tabs.
  */
 async function loadPicked(items: ResultItem[]): Promise<PickedTab[]> {
   const found = await Promise.all(items.map(async (item) => ({ item, tab: await chrome.tabs.get(Number(item.id)).catch(() => null) })));
-  return found.filter((f): f is PickedTab => f.tab?.id != null);
+  return found.filter((f): f is PickedTab => f.tab?.id != null && !f.tab.incognito);
 }
 
 /**

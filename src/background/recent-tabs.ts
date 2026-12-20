@@ -67,12 +67,12 @@ export function clearTabSwitches(): Promise<void> {
 /**
  * Notes that a tab was switched to now, unless Recents in /tabs is off or
  * the tab is in a window that is not a normal one, such as the palette's
- * popup window.
+ * popup window, or in an incognito window.
  */
 async function note(tabId: number, windowId: number): Promise<void> {
   if (!(await loadSettings()).recentTabs) return;
   const win = await chrome.windows.get(windowId).catch(() => null);
-  if (win?.type !== "normal") return;
+  if (win?.type !== "normal" || win.incognito) return;
   await update((list) => pushTabSwitch(list, tabId, Date.now()));
 }
 

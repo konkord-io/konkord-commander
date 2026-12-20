@@ -7,7 +7,7 @@ import { compileStackRules, foldIntoStacks, MAX_HISTORY_STACKS, normalizeStackRu
 import { loadSettings, saveSettings } from "../../shared/settings";
 import { STACK_ACTION, STACK_SETTING_PREFIX, dangerQuestion, stackActions, stackRuleIndex } from "../../shared/container-actions";
 import type { ActionDef, OpenContext, Provider, ResultItem, SearchResult } from "../../shared/types";
-import { openUrl, openUrls } from "../open";
+import { notInHistoryNote, openHistoryUrl, openHistoryUrls } from "../open";
 import { openOptionsPage } from "../options-page";
 import { bookmarkPageAction, runBookmarkPageAction } from "./bookmarks";
 import { copyUrlAction, stackHeader, unknownAction, urlRow } from "./rows";
@@ -288,14 +288,17 @@ async function editStack(item: ResultItem): Promise<void> {
 
 /**
  * Runs an action from a stack's ⌘K menu: opens all its pages in new tabs
- * or a new window, opens the History settings on its rule, or removes
+ * or a new window (only those still in history, saying how many were
+ * left out), opens the History settings on its rule, or removes
  * every visit to its pages from Chrome's history. Returns the
  * confirmation to show, if any.
  */
 async function runStackAction(item: ResultItem, actionId: string, ctx: OpenContext): Promise<string | void> {
   const urls = stackUrls(item);
-  if (actionId === STACK_ACTION.openAll) return openUrls(urls, "newTab", ctx);
-  if (actionId === STACK_ACTION.openAllWindow) return openUrls(urls, "newWindow", ctx);
+  if (actionId === STACK_ACTION.openAll || actionId === STACK_ACTION.openAllWindow) {
+    const skipped = await openHistoryUrls(urls, actionId === STACK_ACTION.openAll ? "newTab" : "newWindow", ctx);
+    return skipped ? notInHistoryNote(skipped) : undefined;
+  }
   if (actionId === STACK_ACTION.edit) return editStack(item);
   if (actionId === STACK_ACTION.remove) {
     await Promise.all(urls.map((url) => chrome.history.deleteUrl({ url })));
@@ -390,18 +393,21 @@ export const historyProvider: Provider = {
   search,
 
   /**
-   * Opens the page in the tab, new tab or new window the keys asked for.
+   * Opens the page in the tab, new tab or new window the keys asked for,
+   * once Chrome's history confirms the page is in it (see openHistoryUrl).
    */
   async open(item, mode, ctx) {
-    await openUrl(item.id, mode, ctx);
+    await openHistoryUrl(item.id, mode, ctx);
   },
 
   /**
    * Opens every picked page at once, in the order they were picked: in one
-   * new window, or in new tabs next to the current one.
+   * new window, or in new tabs next to the current one. Pages that are not
+   * in history any more stay closed, and an error says how many.
    */
   async openMany(items, mode, ctx) {
-    await openUrls(items.map((i) => i.id), mode, ctx);
+    const skipped = await openHistoryUrls(items.map((i) => i.id), mode, ctx);
+    if (skipped) throw new Error(notInHistoryNote(skipped));
   },
 
   /**

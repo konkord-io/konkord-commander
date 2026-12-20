@@ -1,4 +1,5 @@
 import type { BookmarkFormSpec, BookmarkFormValue, FolderChoice } from "../shared/types";
+import { hasNeverOpenedScheme } from "../shared/link-rules";
 
 const LAST_FOLDER_KEY = "lastBookmarkFolder";
 
@@ -33,6 +34,15 @@ export function folderChoices(tree: Node[]): FolderChoice[] {
 export function barFolderId(tree: Node[]): string {
   const top = tree[0]?.children ?? [];
   return (top.find((n) => n.folderType === "bookmarks-bar") ?? top.find((n) => n.id === "1") ?? top[0])?.id ?? "1";
+}
+
+/**
+ * Refuses a bookmark URL that is a javascript: or data: link, checked both
+ * as typed and as it will be saved, so the bookmark form can never store a
+ * script or inline document that a bookmark open would run.
+ */
+export function refuseNeverOpenedUrl(typed: string, saved: string): void {
+  if (hasNeverOpenedScheme(typed) || hasNeverOpenedScheme(saved)) throw new Error("Bookmarks can't be javascript: or data: links");
 }
 
 /**

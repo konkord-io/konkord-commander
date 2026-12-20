@@ -19,25 +19,24 @@ function download(name: string, text: string): void {
 }
 
 /**
- * Collects everything a settings file holds from storage, with the GitHub
- * tokens only when asked to.
+ * Collects everything a settings file holds from storage: settings,
+ * commands and favorites, never tokens.
  */
-async function collect(withTokens: boolean): Promise<Backup> {
-  const [settings, commands, favorites, tokens] = await Promise.all([loadSettings(), loadCommands(), loadFavorites(), loadAllTokens()]);
-  return withTokens ? { settings, commands, favorites, tokens } : { settings, commands, favorites };
+async function collect(): Promise<Backup> {
+  const [settings, commands, favorites] = await Promise.all([loadSettings(), loadCommands(), loadFavorites()]);
+  return { settings, commands, favorites };
 }
 
 /**
- * Picks the tokens to keep after an import: the file's when it has them,
- * otherwise the ones this computer already has for the imported commands.
- * Tokens of commands that are gone are dropped either way.
+ * Picks the tokens to keep after an import: the ones this computer already
+ * has for commands that are in the file. Tokens of commands that are gone
+ * are dropped.
  */
 export function tokensAfterImport(
   backup: Backup,
   current: Record<string, OwnerTokens>,
 ): Record<string, OwnerTokens> {
-  const source = backup.tokens ?? current;
-  return Object.fromEntries(backup.commands.filter((c) => source[c.id]).map((c) => [c.id, source[c.id]]));
+  return Object.fromEntries(backup.commands.filter((c) => current[c.id]).map((c) => [c.id, current[c.id]]));
 }
 
 /**
@@ -54,14 +53,13 @@ async function apply(backup: Backup): Promise<void> {
 }
 
 /**
- * Wires the Backup tab. Export downloads a settings file, first asking
- * whether to include GitHub tokens when there are any. Import reads a
+ * Wires the Backup tab. Export downloads a settings file without tokens.
+ * Import reads a
  * chosen file, says what it holds, and replaces everything only after
  * confirming, then reloads the page to show the imported state.
  */
 export function initBackup(): void {
   const status = byId<HTMLParagraphElement>("backup-status");
-  const ask = byId<HTMLDivElement>("backup-ask");
   const confirmRow = byId<HTMLDivElement>("backup-confirm");
   const summary = byId<HTMLParagraphElement>("backup-summary");
   const fileInput = byId<HTMLInputElement>("backup-file");
@@ -75,28 +73,13 @@ export function initBackup(): void {
     status.classList.toggle("opt-error", error);
   };
 
-  /**
-   * Downloads the settings file, with or without tokens.
-   */
-  const exportFile = async (withTokens: boolean): Promise<void> => {
-    ask.hidden = true;
-    const backup = await collect(withTokens);
-    download(backupFileName(), backupToJson(backup));
-    say(withTokens ? "Exported with GitHub tokens. Keep the file somewhere safe." : "Exported.");
-  };
-
   byId("backup-export").addEventListener("click", async () => {
     confirmRow.hidden = true;
-    say("");
-    const tokens = await loadAllTokens();
-    if (Object.keys(tokens).length > 0) ask.hidden = false;
-    else await exportFile(false);
+    download(backupFileName(), backupToJson(await collect()));
+    say("Exported.");
   });
-  byId("backup-without-tokens").addEventListener("click", () => void exportFile(false));
-  byId("backup-with-tokens").addEventListener("click", () => void exportFile(true));
 
   byId("backup-import").addEventListener("click", () => {
-    ask.hidden = true;
     fileInput.value = "";
     fileInput.click();
   });
@@ -112,9 +95,7 @@ export function initBackup(): void {
       return;
     }
     say("");
-    summary.textContent = `“${file.name}” holds ${describeBackup(pending)}. Importing replaces your current settings, commands and favorites.${
-      pending.tokens ? "" : " Your GitHub tokens are kept for commands that are in the file."
-    }`;
+    summary.textContent = `“${file.name}” holds ${describeBackup(pending)}. Importing replaces your current settings, commands and favorites. Your tokens are kept for commands that are in the file.`;
     confirmRow.hidden = false;
     byId("backup-replace").focus();
   });

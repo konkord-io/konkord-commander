@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { sourceHostPattern, sourceUrlProblem } from "../../shared/commands";
 import { parseAction, parseDiscovery, parseSearch } from "./protocol";
-import { arrangeSourceRows, toActionDef } from "./provider";
+import { arrangeSourceRows, isRedirect, redirectError, toActionDef } from "./provider";
 
 const SOURCE = "https://ops.acme.test/konkord";
 
@@ -125,5 +125,18 @@ describe("source address", () => {
     expect(sourceUrlProblem("http://ops.acme.test/konkord")).toMatch(/https/);
     expect(sourceUrlProblem("not a url")).toMatch(/full address/);
     expect(sourceHostPattern("http://localhost:8787/konkord")).toBe("http://localhost/*");
+  });
+});
+
+describe("redirects", () => {
+  it("recognises a redirect that was not followed", () => {
+    expect(isRedirect({ type: "opaqueredirect", status: 0 })).toBe(true);
+    expect(isRedirect({ type: "basic", status: 302 })).toBe(true);
+    expect(isRedirect({ type: "basic", status: 200 })).toBe(false);
+    expect(isRedirect({ type: "basic", status: 404 })).toBe(false);
+  });
+
+  it("tells the person to use the final address", () => {
+    expect(redirectError("Acme Ops").message).toMatch(/Acme Ops redirected.*final address/);
   });
 });

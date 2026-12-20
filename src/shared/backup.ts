@@ -1,8 +1,7 @@
 import { quantity } from "./text";
 import { normalizeCommands, type CommandConfig } from "./commands";
-import { normalizeFavorites, type Favorite } from "./favorites";
+import { canImportFavorite, normalizeFavorites, type Favorite } from "./favorites";
 import { normalizeSettings, type Settings } from "./settings";
-import type { OwnerTokens } from "./tokens";
 
 export const BACKUP_FORMAT = "konkord-commander-settings";
 export const BACKUP_VERSION = 1;
@@ -11,12 +10,11 @@ export interface Backup {
   settings: Settings;
   commands: CommandConfig[];
   favorites: Favorite[];
-  tokens?: Record<string, OwnerTokens>;
 }
 
 /**
  * Builds the JSON text of a settings file: settings, commands and
- * favorites, plus the GitHub tokens only when they are given.
+ * favorites. Tokens are never written to a file.
  */
 export function backupToJson(backup: Backup, now: Date = new Date()): string {
   const file: Record<string, unknown> = {
@@ -27,7 +25,6 @@ export function backupToJson(backup: Backup, now: Date = new Date()): string {
     commands: backup.commands,
     favorites: backup.favorites,
   };
-  if (backup.tokens) file.githubTokens = backup.tokens;
   return `${JSON.stringify(file, null, 2)}\n`;
 }
 
@@ -41,29 +38,12 @@ export function backupFileName(now: Date = new Date()): string {
 }
 
 /**
- * Keeps only well-formed tokens from a file: per command id, per owner, a
- * token string with its login and how it was added.
- */
-function cleanTokens(raw: unknown): Record<string, OwnerTokens> | undefined {
-  if (!raw || typeof raw !== "object") return undefined;
-  const out: Record<string, OwnerTokens> = {};
-  for (const [commandId, owners] of Object.entries(raw)) {
-    if (!owners || typeof owners !== "object") continue;
-    const kept: OwnerTokens = {};
-    for (const [owner, t] of Object.entries(owners as Record<string, unknown>)) {
-      const { token, login, method } = (t ?? {}) as Record<string, unknown>;
-      if (typeof token !== "string" || !token) continue;
-      kept[owner.toLowerCase()] = { token, login: typeof login === "string" ? login : "", method: method === "oauth" ? "oauth" : "token" };
-    }
-    if (Object.keys(kept).length) out[commandId] = kept;
-  }
-  return Object.keys(out).length ? out : undefined;
-}
-
-/**
  * Reads a settings file, checking that it is one, and cleans every part the
  * same way stored values are cleaned, so a hand-edited file cannot store
- * anything malformed. Throws a message to show when it cannot be used.
+ * anything malformed. Page favorites with javascript: or data: URLs are
+ * dropped (see canImportFavorite). Tokens in files from older versions are
+ * ignored, so tokens never come from a file. Throws a message to show when
+ * it cannot be used.
  */
 export function parseBackup(text: string): Backup {
   let raw: unknown;
@@ -77,25 +57,21 @@ export function parseBackup(text: string): Backup {
   if (typeof file.version !== "number" || file.version > BACKUP_VERSION) {
     throw new Error("This settings file is from a newer version of Konkord Commander. Update the extension first.");
   }
-  const tokens = cleanTokens(file.githubTokens);
   return {
     settings: normalizeSettings(file.settings),
     commands: normalizeCommands(file.commands),
-    favorites: normalizeFavorites(file.favorites),
-    ...(tokens ? { tokens } : {}),
+    favorites: normalizeFavorites(file.favorites).filter(canImportFavorite),
   };
 }
 
 /**
  * Says in a few words what a settings file holds, for the import
- * confirmation, such as "settings, 5 commands, 12 favorites and GitHub
- * tokens".
+ * confirmation, such as "settings, 5 commands and 12 favorites".
  */
 export function describeBackup(backup: Backup): string {
   /**
    * Counts a thing with the right singular or plural word.
    */
   const parts = ["settings", quantity(backup.commands.length, "command"), quantity(backup.favorites.length, "favorite")];
-  if (backup.tokens) parts.push("GitHub tokens");
   return `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`;
 }

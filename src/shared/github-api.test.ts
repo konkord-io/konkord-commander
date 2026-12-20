@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { describeError, parseLastPage, parseNextLink, reposPath, tokenCreationUrl, TOKEN_NAME_MAX } from "./github-api";
+import { apiUrl, describeError, parseLastPage, parseNextLink, reposPath, tokenCreationUrl, TOKEN_NAME_MAX } from "./github-api";
 
 describe("parseNextLink", () => {
   it("finds the next page and stops on the last page", () => {
@@ -70,5 +70,29 @@ describe("tokenCreationUrl", () => {
   it("keeps the token name within GitHub's limit", () => {
     const name = new URL(tokenCreationUrl("a-very-long-organisation-name-indeed")).searchParams.get("name") ?? "";
     expect(name.length).toBeLessThanOrEqual(TOKEN_NAME_MAX);
+  });
+});
+
+/**
+ * Checks that only GitHub's API origin is ever accepted for a request that
+ * carries a token.
+ */
+describe("apiUrl", () => {
+  it("expands a path onto the API origin", () => {
+    expect(apiUrl("/user")).toBe("https://api.github.com/user");
+    expect(apiUrl("/user/orgs?per_page=100")).toBe("https://api.github.com/user/orgs?per_page=100");
+  });
+
+  it("accepts a full api.github.com URL", () => {
+    expect(apiUrl("https://api.github.com/user/repos?page=2")).toBe("https://api.github.com/user/repos?page=2");
+  });
+
+  it("refuses other origins", () => {
+    expect(() => apiUrl("https://evil.example/user")).toThrow(/Refusing/);
+    expect(() => apiUrl("https://api.github.com.evil.example/user")).toThrow(/Refusing/);
+    expect(() => apiUrl("http://api.github.com/user")).toThrow(/Refusing/);
+    expect(() => apiUrl("https://api.github.com:8443/user")).toThrow(/Refusing/);
+    expect(() => apiUrl("//evil.example/user")).toThrow(/Refusing/);
+    expect(() => apiUrl("https://github.com/user")).toThrow(/Refusing/);
   });
 });

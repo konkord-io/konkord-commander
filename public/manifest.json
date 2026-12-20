@@ -21,7 +21,6 @@
     "history"
   ],
   "optional_host_permissions": [
-    "https://github.com/*",
     "https://*/*",
     "http://localhost/*"
   ],
@@ -29,6 +28,13 @@
     "service_worker": "background.js",
     "type": "module"
   },
+  "web_accessible_resources": [
+    {
+      "resources": ["palette.html"],
+      "matches": ["<all_urls>"],
+      "use_dynamic_url": true
+    }
+  ],
   "options_ui": {
     "page": "options.html",
     "open_in_tab": true

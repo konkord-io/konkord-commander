@@ -352,7 +352,6 @@ async function openEditor(cmd: CommandConfig | null, type: CommandType): Promise
   draftType = type;
   keywordTouched = !!cmd;
   nameTouched = !!cmd;
-  accounts.cancel();
   const saved: OwnerTokens = cmd ? await loadCommandTokens(cmd.id) : {};
   accounts.load(cmd?.github?.owners ?? [], saved);
   const form = byId<HTMLFormElement>("command-editor");
@@ -653,7 +652,6 @@ export async function initCommands(settings: Settings): Promise<{ applySettings(
     nameTouched = true;
     renderTry();
   });
-  byId("cmd-device-cancel").addEventListener("click", accounts.cancel);
   byId("cmd-source-test").addEventListener("click", () => void testSource());
   byId("cmd-delete").addEventListener("click", () => void remove());
   const record = byId<HTMLButtonElement>("cmd-shortcut");
