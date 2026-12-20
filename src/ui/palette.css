@@ -714,7 +714,11 @@
 
 .bp-stack {
   position: relative;
-  margin-bottom: 8px;
+  margin-bottom: 14px;
+}
+
+.bp-row:not(.bp-stack) + .bp-stack {
+  margin-top: 6px;
 }
 
 .bp-stack:not(.bp-stack-open):not([aria-selected="true"], .bp-picked) {
