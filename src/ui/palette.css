@@ -394,6 +394,10 @@
   user-select: none;
 }
 
+.bp-row + .bp-row {
+  margin-top: 2px;
+}
+
 .bp-root[data-show-url="false"] .bp-row {
   height: var(--bp-row-h-single);
 }
