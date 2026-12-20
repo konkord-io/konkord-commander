@@ -251,3 +251,31 @@ kbd {
   background: rgba(252, 185, 143, 0.06);
   color: #ffd9bf;
 }
+
+/*
+ * Note, tip and info boxes in the docs: a dark warm card with a coral bar
+ * on the left and a coral title, like the front page's cards. Warning and
+ * danger boxes keep their own colours.
+ */
+.alert--secondary,
+.alert--success,
+.alert--info {
+  --ifm-alert-foreground-color: var(--kc-text);
+  --ifm-link-color: var(--kc-coral-soft);
+  border: 1px solid rgba(252, 185, 143, 0.12);
+  border-left: 4px solid var(--kc-coral);
+  background: linear-gradient(180deg, #241b17, #1b1614);
+  box-shadow: none;
+}
+
+.alert--secondary [class*="admonitionHeading"],
+.alert--success [class*="admonitionHeading"],
+.alert--info [class*="admonitionHeading"] {
+  color: var(--kc-coral-soft);
+}
+
+.alert--secondary [class*="admonitionIcon"] svg,
+.alert--success [class*="admonitionIcon"] svg,
+.alert--info [class*="admonitionIcon"] svg {
+  fill: var(--kc-coral-soft);
+}
