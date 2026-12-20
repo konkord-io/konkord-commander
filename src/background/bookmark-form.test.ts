@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { barFolderId, folderChoices, parseFormValue, refuseNeverOpenedUrl } from "./bookmark-form";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { barFolderId, folderChoices, formFolderId, parseFormValue, refuseNeverOpenedUrl } from "./bookmark-form";
 import { isBookmarkable } from "./providers/bookmarks";
 
 /**
@@ -54,6 +54,55 @@ describe("parseFormValue", () => {
   it("refuses broken input and a missing folder", () => {
     expect(() => parseFormValue("not json")).toThrow(/could not be read/);
     expect(() => parseFormValue(JSON.stringify({ name: "x", url: "y", folderId: "" }))).toThrow(/Choose a folder/);
+  });
+
+  it("keeps a trimmed new folder name, and drops an empty one", () => {
+    expect(parseFormValue(JSON.stringify({ name: "a", url: "b", folderId: "p", newFolder: " Clients " })).newFolder).toBe("Clients");
+    expect(parseFormValue(JSON.stringify({ name: "a", url: "b", folderId: "p", newFolder: "  " }))).not.toHaveProperty("newFolder");
+  });
+});
+
+describe("formFolderId", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  /**
+   * Stands in for chrome.bookmarks with a folder p holding a Tools folder
+   * and a bookmark, recording the folders created.
+   */
+  function stubBookmarks(): Array<{ id: string; parentId: string; title: string }> {
+    const created: Array<{ id: string; parentId: string; title: string }> = [];
+    vi.stubGlobal("chrome", {
+      bookmarks: {
+        getChildren: async () => [
+          { id: "t", title: "Tools", parentId: "p" },
+          { id: "b", title: "Clients", url: "https://clients.example.com/", parentId: "p" },
+        ],
+        create: async (spec: { parentId: string; title: string }) => {
+          const node = { id: `new-${created.length}`, ...spec };
+          created.push(node);
+          return node;
+        },
+      },
+    });
+    return created;
+  }
+
+  it("is the chosen folder when no new folder is asked for", async () => {
+    const created = stubBookmarks();
+    expect(await formFolderId({ name: "", url: "", folderId: "p" })).toBe("p");
+    expect(created).toHaveLength(0);
+  });
+
+  it("creates the new folder inside the chosen one", async () => {
+    const created = stubBookmarks();
+    expect(await formFolderId({ name: "", url: "", folderId: "p", newFolder: "Clients" })).toBe("new-0");
+    expect(created).toEqual([{ id: "new-0", parentId: "p", title: "Clients" }]);
+  });
+
+  it("reuses a folder of that name already there", async () => {
+    const created = stubBookmarks();
+    expect(await formFolderId({ name: "", url: "", folderId: "p", newFolder: "tools" })).toBe("t");
+    expect(created).toHaveLength(0);
   });
 });
 

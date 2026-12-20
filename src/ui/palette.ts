@@ -252,6 +252,7 @@ const PAGE_SIZE = 50;
 const SHEET_STEP_PX = 96;
 const NEAR_END_PX = 160;
 const NEAR_END_ROWS = 3;
+const FOLDER_PLUS_PATH = "M11 10v5M8.5 12.5h5";
 const FOLDER_PATH = "M3 6.5A1.5 1.5 0 0 1 4.5 5h4l2 2h7A1.5 1.5 0 0 1 19 8.5v8a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 3 16.5z";
 const FOLDER_OPEN_PATH =
   "M3 16.5v-10A1.5 1.5 0 0 1 4.5 5h4l2 2h6A1.5 1.5 0 0 1 18 8.5V10M3 16.5 5.4 11a1.5 1.5 0 0 1 1.4-1h12.4a1 1 0 0 1 .9 1.4l-2.3 5.6a1.5 1.5 0 0 1-1.4 1H4.5A1.5 1.5 0 0 1 3 16.5z";
@@ -260,7 +261,7 @@ const FOLDER_OPEN_PATH =
  * Draws the folder icon of a stack: closed while the stack is folded, open
  * while its rows are shown, in the tab group's colour when it has one.
  */
-function folderIcon(open: boolean, color?: string): HTMLElement {
+function folderIcon(open: boolean, color?: string, plus = false): HTMLElement {
   const box = el("span", "bp-icon bp-folder-icon");
   if (color) box.dataset.color = color;
   box.setAttribute("aria-hidden", "true");
@@ -269,6 +270,11 @@ function folderIcon(open: boolean, color?: string): HTMLElement {
   const path = document.createElementNS(SVG_NS, "path");
   path.setAttribute("d", open ? FOLDER_OPEN_PATH : FOLDER_PATH);
   svg.append(path);
+  if (plus) {
+    const cross = document.createElementNS(SVG_NS, "path");
+    cross.setAttribute("d", FOLDER_PLUS_PATH);
+    svg.append(cross);
+  }
   box.append(svg);
   return box;
 }
@@ -331,10 +337,11 @@ function actionIcon(name: ActionIcon): SVGSVGElement {
 }
 
 /**
- * Builds one row of a pick list, such as a bookmark folder: a folder icon,
- * the option's name and, under it, its detail (the folders above it), with
- * the typed words highlighted, and its note on the right when it has one
- * (such as "Here now"), shown whatever the folder-info setting says.
+ * Builds one row of a pick list, such as a bookmark folder: a folder icon
+ * (with a plus for a folder still to be created), the option's name and,
+ * under it, its detail (the folders above it), with the typed words
+ * highlighted, and its note on the right when it has one (such as "Here
+ * now"), shown whatever the folder-info setting says.
  */
 function renderPickRow(option: PickOption, index: number, positions: number[][]): HTMLLIElement {
   const li = baseRow(index, "bp-row");
@@ -344,7 +351,7 @@ function renderPickRow(option: PickOption, index: number, positions: number[][])
   const sub = el("div", "bp-sub");
   renderHighlighted(sub, option.detail ?? "", positions[1] ?? []);
   text.append(title, sub);
-  li.append(folderIcon(false), text);
+  li.append(folderIcon(false, undefined, option.newFolder), text);
   if (option.note) li.append(el("div", "bp-detail bp-pick-note", option.note));
   return li;
 }
@@ -1115,6 +1122,7 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
       input.setAttribute("aria-activedescendant", row.id);
     }
     if (view.kind === "results" && rowKind() !== hintsForRow) setHints("results");
+    if (view.kind === "pick") syncPickHints();
   }
 
   /**
@@ -1691,26 +1699,40 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   }
 
   /**
-   * Lists the pick options that match what is typed, best first, and
-   * selects the current option (before anything is typed) or the best match.
+   * Lists the pick options that match what is typed, best first, with the
+   * request's extra row for what is typed (such as New folder "Clients"),
+   * first or last as it asks, and selects the current option (before
+   * anything is typed) or the first row.
    */
   function renderPick(selectedId?: string): void {
     if (view.kind !== "pick") return;
     const terms = splitTerms(input.value);
-    const rows = terms.length
+    const matches = terms.length
       ? rankByFields(view.request.options, terms, (o) => [
           { text: o.title, weight: 1 },
           { text: o.detail ?? "", weight: 0.5 },
         ])
       : view.request.options.map((item) => ({ item, positions: [[], []] }));
+    const extra = terms.length ? (view.request.extra?.(input.value) ?? null) : null;
+    const extraRow = extra ? [{ item: extra.option, positions: [[], []] }] : [];
+    const rows = extra?.first ? [...extraRow, ...matches] : [...matches, ...extraRow];
     view.shown = rows.map((r) => r.item);
     list.textContent = "";
     rows.forEach((r, i) => list.append(renderPickRow(r.item, i, r.positions)));
     list.hidden = rows.length === 0;
-    setHints("pick", view.request.enterLabel);
     setStatus(rows.length === 0 ? "Nothing matches" : "");
     const at = selectedId ? view.shown.findIndex((o) => o.id === selectedId) : -1;
     select(Math.max(0, at));
+    if (rows.length === 0) syncPickHints();
+  }
+
+  /**
+   * Shows the pick list's footer hints, naming what ↵ does on the selected
+   * row: the request's label, or the row's own (Create folder).
+   */
+  function syncPickHints(): void {
+    if (view.kind !== "pick") return;
+    setHints("pick", view.shown[selected]?.enterLabel ?? view.request.enterLabel);
   }
 
   /**
