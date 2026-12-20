@@ -16,11 +16,6 @@ const sidebars: SidebarsConfig = {
     "settings",
     "shortcuts",
     "privacy",
-    {
-      type: "category",
-      label: "Development",
-      items: ["development/building", "development/how-it-works", "development/adding-a-command-type", "development/releasing"],
-    },
   ],
 };
 
