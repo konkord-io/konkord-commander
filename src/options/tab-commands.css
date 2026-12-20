@@ -84,6 +84,10 @@ body.opt-in-form #panel-commands .opt-crumb {
   color: var(--opt-text-2);
 }
 
+.opt-reach-note {
+  margin-bottom: 16px;
+}
+
 .opt-box-prefix {
   display: flex;
   gap: 2px;

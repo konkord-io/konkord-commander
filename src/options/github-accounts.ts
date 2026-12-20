@@ -272,7 +272,7 @@ export function createAccountRows(options: AccountRowsOptions): AccountRows {
    * fills in when GitHub answers.
    */
   function renderReachable(token: GithubToken): HTMLElement {
-    const hint = el("p", "opt-step-note");
+    const hint = el("p", "opt-step-note opt-reach-note");
     reachableAccounts(token).then(
       (accounts) => {
         const free = accounts.filter((a) => !rows.some((r) => r.owner.toLowerCase() === a.toLowerCase()));
