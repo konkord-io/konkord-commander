@@ -2,6 +2,52 @@
 
 What is new in each version of Konkord Commander.
 
+## [1.3.0](https://github.com/konkord-io/konkord-commander/compare/v1.2.0...v1.3.0) (2026-12-20)
+
+
+### Features
+
+* a welcome and update card under the search field ([fe59c0e](https://github.com/konkord-io/konkord-commander/commit/fe59c0e869781d74b293eb23e8609040c71ca8e1))
+* a welcome and update card under the search field ([9572f57](https://github.com/konkord-io/konkord-commander/commit/9572f577a4d8c07f659d81a1af8ae91b151d24d1))
+* a wider palette at every width setting ([99e9b8e](https://github.com/konkord-io/konkord-commander/commit/99e9b8e8ada5fb3912bd1a5eed255b2058c81f74))
+* a wider palette at every width setting ([d8248a3](https://github.com/konkord-io/konkord-commander/commit/d8248a34c9ac843f15c9cd8b1c650fe7368644dc))
+* autostack history pages per site ([74cf60a](https://github.com/konkord-io/konkord-commander/commit/74cf60aeecb71699970eda67e48db71bcecba52e))
+* autostack history pages per site ([49d1c16](https://github.com/konkord-io/konkord-commander/commit/49d1c161ece49f16517d59affe208381d687cdc0))
+* autostack is on by default ([04f3654](https://github.com/konkord-io/konkord-commander/commit/04f36544ee701f3109ec7ec264ff53eb67310a4a))
+* autostack is on by default ([9bb3f4a](https://github.com/konkord-io/konkord-commander/commit/9bb3f4afd3bfc093e1604669f36337304443abbf))
+* Commander takes over the empty New Tab page ([ae68dd2](https://github.com/konkord-io/konkord-commander/commit/ae68dd280dc3d561c1616cffae1232ac2508c8d9))
+* Commander takes over the empty New Tab page ([8d35d64](https://github.com/konkord-io/konkord-commander/commit/8d35d644b3238b6ca659af38c8e57e350e55e9b3))
+* create a bookmark folder from the bookmark form ([3373d03](https://github.com/konkord-io/konkord-commander/commit/3373d030ae38c173d2567313f13c1c902d5692c8))
+* create a bookmark folder from the bookmark form ([a72c6b0](https://github.com/konkord-io/konkord-commander/commit/a72c6b021cbbb5e02923aaafbf0170479b61c458))
+* folder list hints that you can type a new folder ([190baef](https://github.com/konkord-io/konkord-commander/commit/190baef26159b92cfd09721e550e51ee7d53773d))
+* one row per favorite page in /tabs, with where and when ([47a1138](https://github.com/konkord-io/konkord-commander/commit/47a113847b2a43f82841d7fc99c0a1d9425b3b41))
+* one row per favorite page in /tabs, with where and when ([528172e](https://github.com/konkord-io/konkord-commander/commit/528172e03f6d3792e0f520d38295e460b17bbde6))
+* roomier settings pages and shorter History text ([49d1c16](https://github.com/konkord-io/konkord-commander/commit/49d1c161ece49f16517d59affe208381d687cdc0))
+* smart search finds close matches and ignores accents ([6fd7e8f](https://github.com/konkord-io/konkord-commander/commit/6fd7e8f4a992cf9a218a75bff6afe24c0fc8491b))
+* smart search finds close matches and ignores accents ([0ec7323](https://github.com/konkord-io/konkord-commander/commit/0ec7323c91277ee3ecb27eec45ce0da59437ecb5))
+* title and info is the row style for new installs ([9a6cfcd](https://github.com/konkord-io/konkord-commander/commit/9a6cfcd2cd6ff3426ae91c98532b121879e9f109))
+
+
+### Bug Fixes
+
+* ⌘U skips row styles that change nothing in the list ([ab46305](https://github.com/konkord-io/konkord-commander/commit/ab463053587a6487f18de2df238d9283666918ed))
+* a little space between result rows ([3aad41a](https://github.com/konkord-io/konkord-commander/commit/3aad41a1b652a914f67eff7daf59ade61328df9a))
+* a little space between result rows ([409032e](https://github.com/konkord-io/konkord-commander/commit/409032ebdfe69b7c47b5c0116849c4d7b0daf4ab))
+* bigger arrow on folder rows ([e079a25](https://github.com/konkord-io/konkord-commander/commit/e079a2569ad89b18df8e6f559d948b7d8f670226))
+* bigger arrow on folder rows ([936eaeb](https://github.com/konkord-io/konkord-commander/commit/936eaeb95a5c06ae4ca2fc71577504a7dc9b8a77))
+* fallback window follows the Width setting ([517f06c](https://github.com/konkord-io/konkord-commander/commit/517f06cf1903d45b9d1d9bdebb27bc62831a060b))
+* fallback window follows the Width setting ([6369ee0](https://github.com/konkord-io/konkord-commander/commit/6369ee0af0df5c001547199be2d5ede53f06ce74))
+* hovering a half-hidden row no longer scrolls the list ([ae5aa39](https://github.com/konkord-io/konkord-commander/commit/ae5aa39569870d8e00fa02516c9ad1b78ddb6557))
+* hovering a half-hidden row no longer scrolls the list ([ed67b62](https://github.com/konkord-io/konkord-commander/commit/ed67b62e07fbc8c87a79caa18fd800fda3b7068a))
+* new folder goes where the folder list shows it ([7d0864a](https://github.com/konkord-io/konkord-commander/commit/7d0864a2c3a1a593fe7c28ff824df4c8d2fc9e8d))
+* new folder goes where the folder list shows it ([95e37ad](https://github.com/konkord-io/konkord-commander/commit/95e37ad2adb23fc341185c444abd67ee9d31f4a7))
+* picked rows join into one block again ([7312efe](https://github.com/konkord-io/konkord-commander/commit/7312efe36e8e885f8fb2d13164d8ffbc47b4ff64))
+* picked rows join into one block again ([970e7df](https://github.com/konkord-io/konkord-commander/commit/970e7dfa2f1ed5a14646e5bf676892e47f5a6530))
+* room between stacks in /history ([af87b74](https://github.com/konkord-io/konkord-commander/commit/af87b74195e58272110f6aca8de751dcd7c9a958))
+* room between stacks in /history ([10f5b3b](https://github.com/konkord-io/konkord-commander/commit/10f5b3be99f632881d6d72671b9200c2a3c9e88f))
+* type straight away in Commander on the New Tab page ([b7b52d3](https://github.com/konkord-io/konkord-commander/commit/b7b52d3d37749806349189e3868570d18ca33c67))
+* type straight away in Commander on the New Tab page ([f297915](https://github.com/konkord-io/konkord-commander/commit/f2979158d4b065fb5312c4a6c8ee0cf3d5b2d17a))
+
 ## [1.2.0](https://github.com/konkord-io/konkord-commander/compare/v1.1.2...v1.2.0) (2026-12-20)
 
 
