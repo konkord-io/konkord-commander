@@ -668,25 +668,34 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
   }
 
   /**
-   * Remembers the selected row as where a ⇧click range starts: the row
-   * last ⌘clicked or reached with the keys, not one the mouse only passed
-   * over on its way to the ⇧click.
+   * Remembers the selected row as where a ⇧ range starts: the row last
+   * ⌘clicked or reached with the keys without ⇧, not one the mouse only
+   * passed over on its way to a ⇧click. Ends the previous range, so its
+   * rows stay picked.
    */
   function anchorHere(): void {
     pickAnchor = items[selected]?.id ?? null;
+    picks.endSpan();
   }
 
   /**
-   * Picks every row from the anchor (see anchorHere, or else the selected
-   * row) to index, for ⇧click.
+   * Tells whether the anchor (see anchorHere) is a row in the list.
+   */
+  function hasAnchor(): boolean {
+    return pickAnchor !== null && items.some((i) => i.id === pickAnchor);
+  }
+
+  /**
+   * Makes the rows from the anchor (see anchorHere, or else the selected
+   * row) to index the picked range, for ⇧↑↓ and ⇧click. It replaces the
+   * range picked since the anchor was set, so moving back toward the
+   * anchor unpicks rows, like selecting with ⇧ in a file list.
    */
   function pickRange(index: number): void {
     const anchor = pickAnchor === null ? -1 : items.findIndex((i) => i.id === pickAnchor);
     const start = anchor >= 0 ? anchor : selected;
     const [from, to] = start <= index ? [start, index] : [index, start];
-    const rows = items.slice(from, to + 1).filter(pickable);
-    if (rows.length === 0) return;
-    picks.range(rows);
+    picks.span(items.slice(from, to + 1).filter(pickable));
     syncPicks();
   }
 
@@ -1247,6 +1256,8 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
     const appended =
       keepScroll && before.length > 0 && items.length >= before.length && before.every((item, i) => rowKey(item) === rowKey(items[i]));
     if (!appended) {
+      pickAnchor = null;
+      picks.endSpan();
       renderResults();
       return;
     }
@@ -2049,10 +2060,9 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
         else if (view.kind === "actions") showResults(view.item.id);
         break;
       case "pick-move":
-        pick(selected, true);
+        if (!hasAnchor()) anchorHere();
         select(selected + intent.direction);
-        pick(selected, true);
-        anchorHere();
+        pickRange(selected);
         break;
       case "move":
         if (view.kind === "actions" && view.asking) break;
