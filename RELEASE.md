@@ -73,9 +73,9 @@ Commits without a prefix are ignored. Keep subjects readable for users, because 
 
 Release Please opens the release PR with the workflow's token, so turn on **Settings → Actions → General → Workflow permissions → Allow GitHub Actions to create and approve pull requests**. Without it the workflow fails with "GitHub Actions is not permitted to create or approve pull requests".
 
-## First release (1.1.0)
+## Rewording the changelog
 
-No commit since v1.0.0 is conventional, so `release-please-config.json` has `"release-as": "1.1.0"` and the changelog section for 1.1.0 is written by hand in the release PR. **After 1.1.0 ships, remove `"release-as"` from `release-please-config.json`**, or every later release will be forced to 1.1.0.
+The GitHub Release takes its text from the release PR's **description**, not from `CHANGELOG.md`. To reword a release, change both on the release PR before merging: commit the new section to `CHANGELOG.md` on the PR's branch, and put the same section into the PR description between the two `---` lines. A push to main rebuilds the PR and drops both edits, so merge the release PR before pushing anything else.
 
 ## Every release
 
