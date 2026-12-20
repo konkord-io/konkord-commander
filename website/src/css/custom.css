@@ -241,3 +241,13 @@ kbd {
   color: var(--kc-text-3);
   font-size: 0.85em;
 }
+
+/*
+ * Inline code in the docs, such as paths and commands: light peach text
+ * with a thin warm outline, so it stands out without looking like a link.
+ */
+.markdown :not(pre) > code {
+  border: 1px solid rgba(252, 185, 143, 0.22);
+  background: rgba(252, 185, 143, 0.06);
+  color: #ffd9bf;
+}
