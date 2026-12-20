@@ -169,3 +169,45 @@ kbd {
     width: 16rem;
   }
 }
+
+/*
+ * A compact footer: all links in one centred row without column titles,
+ * and the copyright under them.
+ */
+.footer {
+  padding: 22px 32px;
+}
+
+.footer .footer__links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 22px;
+  margin: 0 0 8px;
+}
+
+.footer .footer__col {
+  --ifm-col-width: auto;
+  display: contents;
+}
+
+.footer .footer__title {
+  display: none;
+}
+
+.footer .footer__items {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 22px;
+  margin: 0;
+}
+
+.footer .footer__item {
+  margin: 0;
+  font-size: 0.88rem;
+}
+
+.footer .footer__copyright {
+  font-size: 0.8rem;
+}

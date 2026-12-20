@@ -7,23 +7,6 @@ import styles from "./index.module.css";
 import { useInstallLabel } from "../lib/install-label";
 
 /**
- * Renders a shortcut such as "⌘⇧K" as one key cap per symbol, or a "/command"
- * as a single cap.
- */
-function Keys({ value, large = false }: { value: string; large?: boolean }): ReactNode {
-  const caps = value.startsWith("/") ? [value] : Array.from(value);
-  return (
-    <span className={styles.keys}>
-      {caps.map((cap, i) => (
-        <kbd key={i} className={large ? styles.capLarge : styles.cap}>
-          {cap}
-        </kbd>
-      ))}
-    </span>
-  );
-}
-
-/**
  * Reads the Chrome Web Store listing address from the site config, so it is
  * set in one place.
  */
@@ -75,8 +58,8 @@ function ReleasePill(): ReactNode {
 
 /**
  * The opening section: the release pill, headline, a short pitch, the calls
- * to action and the shortcut on the left, and the playing demo on the
- * right. On small screens the demo opens in an overlay from Show demo.
+ * to action and a link to the privacy page on the left, and the playing
+ * demo on the right. On small screens the demo opens in an overlay from Show demo.
  */
 function Hero(): ReactNode {
   const [demoOpen, setDemoOpen] = useState(false);
@@ -92,35 +75,12 @@ function Hero(): ReactNode {
         </h1>
         <p className={styles.heroText}>A command palette on top of any page. Find any bookmark, tab, page or repo in a few keystrokes, and act on it without the mouse. And that's just the start: stack your history, search your GitHub orgs, plug in your own services.</p>
         <Ctas onDemo={() => setDemoOpen(true)} className={styles.heroCtas} />
-        <p className={styles.heroHint}>
-          Then press <Keys value="⌘⇧K" /> on any page
-        </p>
+        <Link className={styles.privacyLink} to="/docs/privacy">
+          Private by design →
+        </Link>
       </div>
       <HeroDemo open={demoOpen} onClose={closeDemo} />
     </header>
-  );
-}
-
-/**
- * The privacy promise, short, with a link to the full Privacy page.
- */
-function PrivacyBand(): ReactNode {
-  return (
-    <section className={styles.band}>
-      <h2>Private by design</h2>
-      <div className={styles.bandGrid}>
-        <p>
-          <strong>No account, no analytics.</strong> Nothing is sent to us or to third parties.
-        </p>
-        <p>
-          <strong>Your data stays yours.</strong> Bookmarks, tabs and history are read only in your browser.
-        </p>
-        <p>
-          <strong>Tokens stay local.</strong> They never sync and go only to GitHub or the source you set up.
-        </p>
-      </div>
-      <Link to="/docs/privacy">Privacy, security and permissions →</Link>
-    </section>
   );
 }
 
@@ -133,7 +93,6 @@ export default function Home(): ReactNode {
       <div className={styles.pageGlow} aria-hidden />
       <main className={styles.page}>
         <Hero />
-        <PrivacyBand />
       </main>
     </Layout>
   );
