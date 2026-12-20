@@ -21,3 +21,5 @@ Read `RELEASE.md` before doing any release work. In short:
 ## Checks
 
 Run `pnpm typecheck` and `pnpm test` from the repository root before committing.
+
+`pnpm test:e2e` builds the extension into a temp folder and attacks it from a hostile web page in headless Chromium: key snooping, reading the palette, loading or framing extension files, favicon probing, messaging and markup injection. Run it too when a change touches the overlay, the content script, messaging, the manifest or opening links.
