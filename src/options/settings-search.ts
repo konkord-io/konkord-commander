@@ -37,13 +37,20 @@ function reset(content: HTMLElement): void {
 
 /**
  * Filters one settings group by the search terms and reports whether
- * anything in it is left. A group whose heading matches is kept whole; in
- * any other group only matching rows stay, and a folded section stays,
- * opened, only when a row inside it matches.
+ * anything in it is left, and whether it was kept whole. A group whose
+ * heading matches is kept whole, with any groups inside it; in any other
+ * group only matching rows stay, and a folded section stays, opened, only
+ * when a row inside it matches. A group inside another, such as Your
+ * stacks under Stacks, is filtered on its own as well, so it hides when
+ * none of its rows match.
  */
-function filterGroup(group: HTMLElement, panel: HTMLElement, term: string): boolean {
-  const heading = group.querySelector(":scope > h2, :scope > .opt-group-head h2");
-  if (heading?.textContent?.toLowerCase().includes(term)) return true;
+function filterGroup(group: HTMLElement, panel: HTMLElement, term: string): { found: boolean; whole: boolean } {
+  const heading = group.querySelector(":scope > h2, :scope > h3, :scope > .opt-group-head h2, :scope > .opt-group-head h3");
+  if (heading?.textContent?.toLowerCase().includes(term)) {
+    for (const node of group.querySelectorAll(`.${HIDE}`)) node.classList.remove(HIDE);
+    group.classList.remove(HIDE);
+    return { found: true, whole: true };
+  }
   let found = false;
   for (const row of group.querySelectorAll<HTMLElement>(".opt-row")) {
     const match = !hiddenByPage(row, panel) && (row.textContent ?? "").toLowerCase().includes(term);
@@ -59,7 +66,7 @@ function filterGroup(group: HTMLElement, panel: HTMLElement, term: string): bool
     }
   }
   group.classList.toggle(HIDE, !found);
-  return found;
+  return { found, whole: false };
 }
 
 /**
@@ -81,8 +88,12 @@ function runSearch(input: HTMLInputElement, content: HTMLElement): void {
     const panel = document.getElementById(`panel-${tab.id}`);
     if (!panel) continue;
     let found = false;
+    const whole: HTMLElement[] = [];
     for (const group of panel.querySelectorAll<HTMLElement>(".opt-group")) {
-      found = filterGroup(group, panel, term) || found;
+      if (whole.some((kept) => kept.contains(group))) continue;
+      const result = filterGroup(group, panel, term);
+      if (result.whole) whole.push(group);
+      found = result.found || found;
     }
     panel.hidden = !found;
     document.getElementById(`tab-${tab.id}`)?.classList.toggle(DIM, !found);

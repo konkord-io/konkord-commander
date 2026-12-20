@@ -362,7 +362,6 @@
       <div class="opt-panel" role="tabpanel" id="panel-history" aria-labelledby="tab-history" hidden>
       <section class="opt-group" aria-labelledby="history-h">
         <h2 id="history-h">Results</h2>
-        <p class="opt-intro">How <code><span class="cmd-sym">/</span>history</code> orders and groups what you search for. Before you type, pages are listed by day, newest first.</p>
         <div class="opt-card">
           <div class="opt-row">
             <span class="opt-label" id="history-sort-l">Sort matches by</span>
@@ -374,6 +373,12 @@
             </div>
           </div>
           <p class="opt-desc" id="history-sort-desc" aria-live="polite"></p>
+        </div>
+      </section>
+
+      <section class="opt-group" aria-labelledby="stacks-group-h">
+        <h2 id="stacks-group-h">Stacks</h2>
+        <div class="opt-card">
           <div class="opt-row">
             <span class="opt-label" id="history-stack-mode-l">Fold stacks</span>
             <div class="opt-segmented" role="radiogroup" aria-labelledby="history-stack-mode-l" data-setting="historyStackMode">
@@ -384,15 +389,40 @@
           </div>
           <p class="opt-desc" id="history-fold-desc" aria-live="polite"></p>
         </div>
-      </section>
 
-      <section class="opt-group" id="history-stack-rules" aria-labelledby="stacks-h">
-        <div class="opt-group-head">
-          <h2 id="stacks-h">Stacks</h2>
-          <button type="button" class="opt-link" id="history-add-stack">+ Add stack</button>
-        </div>
-        <div class="opt-card" id="history-stacks"></div>
-        <p class="opt-tip">Pages that match a stack fold into one row. In <code><span class="cmd-sym">/</span>history</code>, ⌘K on a page → Create stack fills this in for you.</p>
+        <section class="opt-group" id="history-stack-rules" aria-labelledby="stacks-h">
+          <div class="opt-group-head">
+            <h3 id="stacks-h">Your stacks</h3>
+            <button type="button" class="opt-link" id="history-add-stack">+ Add stack</button>
+          </div>
+          <div class="opt-card" id="history-stacks"></div>
+          <p class="opt-tip">⌘K on a page in <code><span class="cmd-sym">/</span>history</code> → Create stack.</p>
+        </section>
+
+        <section class="opt-group" id="history-autostack" aria-labelledby="autostack-h">
+          <h3 id="autostack-h">Autostack</h3>
+          <div class="opt-card">
+            <label class="opt-row">
+              <span class="opt-text">
+                <span class="opt-label">Autostack</span>
+                <span class="opt-note">Stacks a site's pages without a rule. Your own stacks come first.</span>
+              </span>
+              <input type="checkbox" role="switch" class="opt-switch" data-setting="historyAutostack" />
+            </label>
+            <div class="opt-row" id="history-autostack-min-row">
+              <span class="opt-label" id="autostack-min-l">Pages from one site, per day</span>
+              <span class="opt-stepper" id="autostack-min" role="spinbutton" tabindex="0" aria-labelledby="autostack-min-l" data-setting="historyAutostackMin" data-unit="pages" data-min="2" data-max="50" data-step="1">
+                <button type="button" tabindex="-1" aria-label="Fewer pages">−</button>
+                <span class="opt-stepper-value"></span>
+                <button type="button" tabindex="-1" aria-label="More pages">+</button>
+              </span>
+            </div>
+          </div>
+          <div id="history-autostack-skip" hidden>
+            <h3 id="autostack-skip-h">Never autostack</h3>
+            <div class="opt-card" id="history-autostack-skip-list" aria-labelledby="autostack-skip-h"></div>
+          </div>
+        </section>
       </section>
 
       <section class="opt-group" aria-labelledby="excludes-h">
@@ -416,7 +446,7 @@
             <ul class="opt-exclude-list" id="history-excludes-status" aria-live="polite"></ul>
           </div>
         </div>
-        <p class="opt-tip">Pages stay in Chrome's history; they are only left out of <code><span class="cmd-sym">/</span>history</code>. ⌘K on a page there → Hide pages like this. <button type="button" class="opt-link" id="history-excludes-mode">Edit all as text</button></p>
+        <p class="opt-tip">⌘K on a page in <code><span class="cmd-sym">/</span>history</code> → Hide pages like this. <button type="button" class="opt-link" id="history-excludes-mode">Edit all as text</button></p>
       </section>
       </div>
 

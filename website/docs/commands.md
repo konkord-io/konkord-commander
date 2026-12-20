@@ -43,7 +43,7 @@ When you [pick several](using-the-palette.md#pick-several) tabs, `⌘K` offers:
 
 When you [pick several](using-the-palette.md#pick-several) pages, `⌘K` offers **Remove N pages from history**, which asks first since it can't be undone, and **Add N to favorites** (or **Remove N from favorites**).
 
-A [stack](settings.md#history) folds similar pages into one row, such as all pull requests of a repo. `⌘K` on a stack has its own actions: **Open all** its pages in new tabs, **Open all in a new window**, **Copy** their URLs (one per line), **Edit this stack** (opens the History settings with this stack marked) and **Remove all** its pages from history, which asks first. While you type, a stack holds only its matching pages, and its actions act on those. A stack row carries up to 200 pages. For a bigger one, the actions say "the first 200".
+A [stack](settings.md#history) folds similar pages into one row, such as all pull requests of a repo. `⌘K` on a stack has its own actions: **Open all** its pages in new tabs, **Open all in a new window**, **Copy** their URLs (one per line), **Edit this stack** (opens the History settings with this stack marked) and **Remove all** its pages from history, which asks first. An [autostack](settings.md#autostack), named after its site, has **Make this a stack** and **Don't autostack this site** in place of **Edit this stack**. While you type, a stack holds only its matching pages, and its actions act on those. A stack row carries up to 200 pages. For a bigger one, the actions say "the first 200".
 
 ### /settings
 

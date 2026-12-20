@@ -11,7 +11,7 @@ describe("normalizeSettings", () => {
   });
 
   it("keeps valid values", () => {
-    const s = { theme: "dark", accent: "nordic", density: "compact", headerAlign: "center", width: "wide", showUrl: false, showFolder: false, openMode: "current", blurPage: false, dimPage: 30, glow: 80, transparency: 40, historyExcludes: ["pull/"], historySort: "recent", historyStacks: [{ name: "PRs", pattern: "pull/", match: "prefix" }], historyStackMode: "several", commandPrefix: ">", paletteKeys: { menu: "Mod+J", keys: "Mod+I", rows: "Mod+Alt+U", actions: "Mod+K", favorite: "Mod+Shift+S" }, favoritesShown: "all", recentsShown: "off", recentTabs: false };
+    const s = { theme: "dark", accent: "nordic", density: "compact", headerAlign: "center", width: "wide", showUrl: false, showFolder: false, openMode: "current", blurPage: false, dimPage: 30, glow: 80, transparency: 40, historyExcludes: ["pull/"], historySort: "recent", historyStacks: [{ name: "PRs", pattern: "pull/", match: "prefix" }], historyStackMode: "several", historyAutostack: true, historyAutostackMin: 8, historyAutostackSkip: ["wiki.acme.test"], commandPrefix: ">", paletteKeys: { menu: "Mod+J", keys: "Mod+I", rows: "Mod+Alt+U", actions: "Mod+K", favorite: "Mod+Shift+S" }, favoritesShown: "all", recentsShown: "off", recentTabs: false };
     expect(normalizeSettings(s)).toEqual(s);
   });
 

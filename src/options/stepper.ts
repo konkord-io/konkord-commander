@@ -1,6 +1,6 @@
 import { saveSettings, type Settings } from "../shared/settings";
 
-type PercentKey = "dimPage" | "glow" | "transparency";
+type StepperKey = "dimPage" | "glow" | "transparency" | "historyAutostackMin";
 
 const SAVE_DELAY_MS = 400;
 
@@ -12,17 +12,19 @@ function limits(stepper: HTMLElement): { min: number; max: number; step: number 
 }
 
 /**
- * Shows a value in a stepper: the percentage between its buttons, the
- * value a screen reader announces, and greys out − at the lowest value
- * and + at the highest.
+ * Shows a value in a stepper: the value between its buttons, as a
+ * percentage or with the unit its data-unit names (such as "5 pages"), the
+ * same text for a screen reader, and greys out − at the lowest value and +
+ * at the highest.
  */
 function show(stepper: HTMLElement, value: number): void {
   const { min, max } = limits(stepper);
+  const text = stepper.dataset.unit ? `${value} ${stepper.dataset.unit}` : `${value}%`;
   stepper.dataset.value = String(value);
   stepper.setAttribute("aria-valuenow", String(value));
-  stepper.setAttribute("aria-valuetext", `${value}%`);
+  stepper.setAttribute("aria-valuetext", text);
   const shown = stepper.querySelector(".opt-stepper-value");
-  if (shown) shown.textContent = `${value}%`;
+  if (shown) shown.textContent = text;
   const [less, more] = stepper.querySelectorAll<HTMLButtonElement>("button");
   if (less) less.disabled = value <= min;
   if (more) more.disabled = value >= max;
@@ -33,7 +35,7 @@ function show(stepper: HTMLElement, value: number): void {
  */
 export function syncSteppers(settings: Settings): void {
   for (const stepper of document.querySelectorAll<HTMLElement>(".opt-stepper[data-setting]")) {
-    show(stepper, settings[stepper.dataset.setting as PercentKey]);
+    show(stepper, settings[stepper.dataset.setting as StepperKey]);
   }
 }
 
@@ -45,7 +47,7 @@ export function syncSteppers(settings: Settings): void {
  */
 export function initSteppers(): void {
   for (const stepper of document.querySelectorAll<HTMLElement>(".opt-stepper[data-setting]")) {
-    const key = stepper.dataset.setting as PercentKey;
+    const key = stepper.dataset.setting as StepperKey;
     const { min, max, step } = limits(stepper);
     stepper.setAttribute("aria-valuemin", String(min));
     stepper.setAttribute("aria-valuemax", String(max));

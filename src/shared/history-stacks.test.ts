@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { compileStackRules, foldByKey, foldIntoStacks, normalizeStackRules, previewStack, stackOf } from "./history-stacks";
+import { autostackHost, compileStackRules, foldByKey, foldIntoStacks, normalizeAutostackMin, normalizeAutostackSkip, normalizeStackRules, previewStack, stackOf } from "./history-stacks";
 import { normalizeSettings } from "./settings";
 
 const PRS = { name: "Pull requests", pattern: "github\\.com/([^/]+/[^/]+)/pull/", match: "regex" as const };
@@ -16,6 +16,92 @@ function fold(pages: Page[], rules = [PRS, DOCS]): string[] {
     f.kind === "item" ? f.item.url : `${f.name} ×${f.items.length}`,
   );
 }
+
+/**
+ * Folds pages with the given rules and autostack (at least min pages from
+ * one site, skipping the sites in skip), described like fold().
+ */
+function autofold(pages: Page[], min = 3, skip: string[] = [], rules = [DOCS]): string[] {
+  return foldIntoStacks(pages, (p) => p.url, (p) => p.day, compileStackRules(rules), { min, skip: new Set(skip) }).map((f) =>
+    f.kind === "item" ? f.item.url : `${f.name} ×${f.items.length}`,
+  );
+}
+
+/**
+ * Builds n pages on one site, with an optional day.
+ */
+function site(host: string, n: number, day?: string): Page[] {
+  return Array.from({ length: n }, (_, i) => ({ url: `https://${host}/page-${i + 1}`, day }));
+}
+
+describe("autostack", () => {
+  it("folds a site with enough pages into a stack named after it, where its first page was", () => {
+    expect(autofold([{ url: "https://acme.test/" }, ...site("wiki.acme.test", 3)])).toEqual(["https://acme.test/", "wiki.acme.test ×3"]);
+  });
+
+  it("leaves a site with fewer pages as plain rows", () => {
+    expect(autofold(site("wiki.acme.test", 2))).toEqual(["https://wiki.acme.test/page-1", "https://wiki.acme.test/page-2"]);
+  });
+
+  it("lets your own stacks take their pages first", () => {
+    expect(autofold([...site("docs.acme.test", 3), ...site("docs.acme.test", 1)])).toEqual(["Docs ×4"]);
+  });
+
+  it("counts only the pages your stacks leave", () => {
+    const pages = [...site("docs.acme.test", 2), { url: "https://github.com/acme/porter/pull/1" }, { url: "https://github.com/acme/porter/issues/2" }, { url: "https://github.com/acme/porter/issues/3" }];
+    expect(autofold(pages, 3, [], [DOCS, PRS])).toEqual(["Docs ×2", "https://github.com/acme/porter/pull/1", "https://github.com/acme/porter/issues/2", "https://github.com/acme/porter/issues/3"]);
+  });
+
+  it("counts each day on its own", () => {
+    expect(autofold([...site("wiki.acme.test", 3, "Today"), ...site("wiki.acme.test", 2, "Yesterday")])).toEqual([
+      "wiki.acme.test ×3",
+      "https://wiki.acme.test/page-1",
+      "https://wiki.acme.test/page-2",
+    ]);
+  });
+
+  it("keeps subdomains apart and ignores www.", () => {
+    const pages = [...site("acme.test", 2), { url: "https://www.acme.test/x" }, ...site("shop.acme.test", 2)];
+    expect(autofold(pages)).toEqual(["acme.test ×3", "https://shop.acme.test/page-1", "https://shop.acme.test/page-2"]);
+  });
+
+  it("never stacks a site you keep out", () => {
+    expect(autofold(site("wiki.acme.test", 4), 3, ["wiki.acme.test"])).toHaveLength(4);
+  });
+
+  it("leaves pages without a web address alone", () => {
+    expect(autofold([{ url: "file:///a" }, { url: "file:///b" }, { url: "file:///c" }])).toEqual(["file:///a", "file:///b", "file:///c"]);
+  });
+
+  it("changes nothing when autostack is off", () => {
+    expect(fold(site("wiki.acme.test", 6), [])).toHaveLength(6);
+  });
+});
+
+describe("autostackHost", () => {
+  it("gives the host without www. for web pages only", () => {
+    expect(autostackHost("https://www.Docs.Acme.test/a?b")).toBe("docs.acme.test");
+    expect(autostackHost("http://localhost:8080/")).toBe("localhost");
+    expect(autostackHost("chrome://settings")).toBeNull();
+    expect(autostackHost("not a url")).toBeNull();
+  });
+});
+
+describe("autostack settings", () => {
+  it("keeps the page count between 2 and 50, 5 when missing", () => {
+    expect([normalizeAutostackMin(1), normalizeAutostackMin(7.4), normalizeAutostackMin(99), normalizeAutostackMin("x")]).toEqual([2, 7, 50, 5]);
+  });
+
+  it("keeps the skipped sites as lower-case hosts, once each", () => {
+    expect(normalizeAutostackSkip(["Wiki.acme.test", "www.wiki.acme.test", "", 3, "a b", "shop.acme.test"])).toEqual(["wiki.acme.test", "shop.acme.test"]);
+    expect(normalizeAutostackSkip("wiki.acme.test")).toEqual([]);
+  });
+
+  it("starts off, at 5 pages, with no sites kept out", () => {
+    const settings = normalizeSettings({});
+    expect([settings.historyAutostack, settings.historyAutostackMin, settings.historyAutostackSkip]).toEqual([false, 5, []]);
+  });
+});
 
 describe("stackOf", () => {
   it("names a stack after the rule and the captured part of the URL", () => {

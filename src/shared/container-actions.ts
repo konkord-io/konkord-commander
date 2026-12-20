@@ -9,6 +9,8 @@ export const STACK_ACTION = {
   openAllWindow: "stackOpenAllWindow",
   copy: "stackCopy",
   edit: "stackEdit",
+  makeStack: "stackMake",
+  skipSite: "stackSkipSite",
   remove: "stackRemove",
 } as const;
 
@@ -97,15 +99,32 @@ function openAllActions(ids: { openAll: string; openAllWindow: string }, label: 
  * stack row carries (at most 200) and count how many it holds; when it
  * holds more than it carries, the labels say "the first" so they stay
  * true. urls are the listed pages' addresses, for copying.
+ *
+ * An autostack (pass its site as autoHost, such as "docs.acme.test") has
+ * no rule to edit, so in place of Edit this stack it offers Make this a
+ * stack, the Create stack form filled in with the site, and Don't
+ * autostack this site.
  */
-export function stackActions(urls: string[], count: number): ActionDef[] {
+export function stackActions(urls: string[], count: number, autoHost?: string): ActionDef[] {
   const n = urls.length;
   const all = n >= count;
   const remove = all ? `Remove all ${n} from history` : `Remove the first ${n} from history`;
+  const own: ActionDef[] = autoHost
+    ? [
+        {
+          id: STACK_ACTION.makeStack,
+          label: "Make this a stack",
+          kind: "form",
+          icon: "stack",
+          stackForm: { title: "Make this a stack", name: autoHost, pattern: `${autoHost}/`, match: "prefix" },
+        },
+        { id: STACK_ACTION.skipSite, label: "Don't autostack this site", kind: "run", busyLabel: "Saving…", removesItem: true, icon: "hide" },
+      ]
+    : [{ id: STACK_ACTION.edit, label: "Edit this stack", kind: "open", icon: "stack" }];
   return [
     ...openAllActions(STACK_ACTION, all ? `Open all ${quantity(n, "page")}` : `Open the first ${n} pages`, n, "page"),
     { id: STACK_ACTION.copy, label: all ? `Copy the ${n} URLs` : `Copy the first ${n} URLs`, kind: "copy", text: urls.join("\n"), icon: "copy" },
-    { id: STACK_ACTION.edit, label: "Edit this stack", kind: "open", icon: "stack" },
+    ...own,
     { id: STACK_ACTION.remove, label: remove, kind: "run", busyLabel: "Removing…", danger: true, removesItem: true, icon: "trash", ask: dangerQuestion(remove) },
   ];
 }

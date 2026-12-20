@@ -2,6 +2,7 @@
   color-scheme: light dark;
   --opt-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "Segoe UI", system-ui, sans-serif;
   --opt-mono: ui-monospace, "SF Mono", Menlo, monospace;
+  --opt-row-x: 18px;
   --opt-sh: 285;
   --opt-sc: 0.12;
   --opt-hh: 40;
@@ -200,7 +201,7 @@ body {
 }
 
 .opt-page-head + .opt-group {
-  margin-top: 18px;
+  margin-top: 48px;
 }
 
 .opt-content.is-searching .opt-panel + .opt-panel {
@@ -219,6 +220,11 @@ body {
 
 .is-search-hidden {
   display: none !important;
+}
+
+.opt-content.is-searching .opt-card:has(.opt-row):not(:has(.opt-row:not(.is-search-hidden))),
+.opt-content.is-searching .opt-row.is-search-hidden + .opt-desc {
+  display: none;
 }
 
 .opt-search-empty {
@@ -242,11 +248,15 @@ body {
 }
 
 .opt-group {
+  margin-top: 48px;
+}
+
+.opt-group .opt-group {
   margin-top: 28px;
 }
 
 .opt-group h2 {
-  margin: 0 0 8px 12px;
+  margin: 0 0 12px 12px;
   font-size: 11px;
   font-weight: 600;
   text-transform: uppercase;
@@ -258,11 +268,27 @@ body {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  margin: 0 12px 8px;
+  margin: 0 12px 12px;
 }
 
 .opt-group-head h2 {
   margin: 0;
+}
+
+.opt-group h3 {
+  margin: 0 0 12px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--opt-text);
+}
+
+.opt-group-head h3 {
+  margin: 0;
+}
+
+.opt-card + h3,
+.opt-card + div > h3 {
+  margin-top: 18px;
 }
 
 .opt-group-head .opt-link {
@@ -277,7 +303,7 @@ body {
 }
 
 .opt-tip {
-  margin: 8px 12px 0;
+  margin: 12px 12px 0;
   font-size: 12px;
   color: var(--opt-text-2);
 }
@@ -289,7 +315,7 @@ body {
 }
 
 .opt-card + .opt-card {
-  margin-top: 14px;
+  margin-top: 18px;
 }
 
 .opt-row {
@@ -297,8 +323,8 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  min-height: 48px;
-  padding: 10px 14px;
+  min-height: 58px;
+  padding: 14px var(--opt-row-x);
 }
 
 .opt-row + .opt-row {
@@ -338,7 +364,7 @@ label.opt-row {
 .opt-text {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 5px;
 }
 
 .opt-label {
