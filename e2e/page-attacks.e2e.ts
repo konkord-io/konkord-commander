@@ -14,6 +14,19 @@ function spy(p: Page): Promise<{ events: { type: string; key: string | null; dat
   return p.evaluate(() => (window as unknown as { __spy: never }).__spy);
 }
 
+/**
+ * Reads the search box of the palette frame over the page, so a test can
+ * check that typed keys really reached the palette and not only that the
+ * page missed them. Returns null when no palette frame is found.
+ */
+async function paletteQuery(p: Page): Promise<string | null> {
+  for (const frame of p.frames()) {
+    if (!frame.url().startsWith(`chrome-extension://${ext.id}/palette.html`)) continue;
+    return frame.evaluate(() => document.querySelector<HTMLInputElement>("input")?.value ?? null);
+  }
+  return null;
+}
+
 beforeAll(async () => {
   site = await startHostileSite();
   ext = await launchExtension(inject("extensionDir"));
@@ -48,6 +61,7 @@ describe.each(["/hostile", "/hostile-strict"])("a hostile page at %s", (path) =>
     const seen = await spy(page);
     expect(seen.events).toEqual([]);
     expect(JSON.stringify(seen)).not.toContain(SECRET.slice(0, 5));
+    expect(await paletteQuery(page)).toBe(SECRET.slice(0, -1));
   });
 
   it("can't read the query or the results from its DOM", async () => {
