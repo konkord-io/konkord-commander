@@ -21,7 +21,7 @@ The rest of this page covers what works the same everywhere, shown with the book
 
 Every word you type must appear in the title, URL or folder path, in any order, and capitals match word starts: `BFE` finds **B**lender **F**usion **E**lite. Small typos still find it. [Search](search.md) has tips for finding things fast.
 
-Matching folders come first, under **Folders**, so typing `prod` puts your Prod folder one key away. Typing `favorites` or `recents`, or the start of them such as `fav`, puts the **Favorites** or **Recents** list there too. Matching bookmarks follow under **Bookmarks**, favorites first. Starred pages that are not bookmarked are searched as well. Bookmarklets (`javascript:` URLs) are left out, because Chrome extensions cannot run them.
+Matching [favorites](favorites.md) come first, under **Favorites**, since they are the pages you use most. Matching folders follow, under **Folders**, so typing `prod` puts your Prod folder a key or two away. Typing `favorites` or `recents`, or the start of them such as `fav`, puts the **Favorites** or **Recents** list there too. The other matching bookmarks follow under **Bookmarks**. Starred pages that are not bookmarked are searched as well. Bookmarklets (`javascript:` URLs) are left out, because Chrome extensions cannot run them.
 
 When there are more results than fit, more load as you scroll down or move the selection near the end, with **Loading more…** at the bottom. This is the same in every command.
 
@@ -49,7 +49,7 @@ Every group header, such as **Favorites**, **Today** or **This window**, ends wi
 
 A folder row has a folder icon, says how many bookmarks and folders it holds, and ends with `›`. `↵`, or `→` with the cursor at the end of the search text, enters it: the folder's name becomes a chip in the search field, and the list shows what the folder holds, folders first, then bookmarks, in Chrome's order. Each level deeper adds a chip. In a folder command such as `/w`, the chips come after the command: `/w` **Acme Platform** `›`.
 
-Typing inside a folder searches it and everything below it, with matching folders first. The path on the right of each row starts below the folder you are in.
+Typing inside a folder searches it and everything below it, with matching favorites first, then matching folders. The path on the right of each row starts below the folder you are in.
 
 `⌫` with nothing typed, or `←` with the cursor at the start, goes up one level, with the folder you left selected. `esc` clears what you typed; with nothing typed, it goes straight back to the top, with the folder you were in selected there.
 
