@@ -16,35 +16,9 @@ The user guide lives in the documentation site in [`website/`](website/):
 - [Settings](website/docs/settings.md) and [Keyboard shortcuts](website/docs/shortcuts.md)
 - [Privacy](website/docs/privacy.md)
 
-## Build and load
+## Developing
 
-Run every pnpm command from the repository root.
-
-```sh
-pnpm install
-pnpm dev          # watch build into dist/ with auto-reload
-pnpm build        # production build into dist/
-pnpm package      # store zip in release/ (never touches dist/)
-pnpm test         # unit tests
-pnpm typecheck
-pnpm example-source   # example custom source on http://localhost:8787/konkord, token dev-token
-```
-
-Open `chrome://extensions`, turn on Developer mode, choose **Load unpacked** and pick `dist/`. See [DEVELOPMENT.md](DEVELOPMENT.md) for auto-reload, how it works and adding a command type.
-
-## Website
-
-```sh
-pnpm website                                         # live preview on localhost:3000
-pnpm --filter konkord-commander-website build        # static site in website/build/
-pnpm --filter konkord-commander-website screenshots  # retake the palette screenshots
-```
-
-Pushes to `main` that change `website/` deploy it to [commander.konkord.io](https://commander.konkord.io) (GitHub Pages, `.github/workflows/pages.yml`).
-
-## Release
-
-See [RELEASE.md](RELEASE.md) for publishing to the Chrome Web Store.
+Building, loading and testing the extension, the website, how the code fits together and how releases are made: see [DEVELOPMENT.md](DEVELOPMENT.md).
 
 ## License
 
