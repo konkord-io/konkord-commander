@@ -19,6 +19,10 @@ describe("stackActions", () => {
     expect(actions.map((a) => a.kind)).toEqual(["open", "open", "copy", "open", "run"]);
   });
 
+  it("drops \"all\" and the count for a stack of one page", () => {
+    expect(stackActions(urls(1), 1).map((a) => a.label)).toEqual(["Open the page", "Open in a new window", "Copy the URL", "Edit this stack", "Remove from history"]);
+  });
+
   it("copies one URL per line and asks before removing", () => {
     const [, , copy, , remove] = stackActions(urls(2), 2);
     expect(copy.text).toBe("https://github.com/acme/web/pull/1\nhttps://github.com/acme/web/pull/2");
@@ -152,6 +156,11 @@ describe("folderActions", () => {
     expect(actions[2]).toMatchObject({ kind: "form", form });
     expect(actions[3]).toMatchObject({ kind: "prompt", initialValue: "Work" });
     expect(actions[4]).toMatchObject({ danger: true, ask: "Delete folder? This can't be undone." });
+  });
+
+  it("drops \"all\" for a folder with one bookmark", () => {
+    const labels = folderActions({ title: "Clients", bookmarks: 1, fixed: false }, form).map((a) => a.label);
+    expect(labels.slice(0, 2)).toEqual(["Open the bookmark", "Open in a new window"]);
   });
 
   it("leaves out Open all for an empty folder, and Rename and Delete for Chrome's own folders", () => {
