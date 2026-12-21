@@ -78,8 +78,9 @@ export function openAllQuestion(count: number, newWindow: boolean, noun = "page"
 
 /**
  * Builds the two Open all actions of a container: in new tabs, labelled
- * with what it opens (such as "Open all 3 pages"), and in a new window.
- * Each asks first when it opens more than 15 pages, naming them with noun.
+ * with what it opens (such as "Open all 3 pages"), and in a new window
+ * ("Open in a new window" when it holds just one, without "all"). Each
+ * asks first when it opens more than 15 pages, naming them with noun.
  */
 function openAllActions(ids: { openAll: string; openAllWindow: string }, label: string, count: number, noun: string): ActionDef[] {
   const ask = (newWindow: boolean): Pick<ActionDef, "ask"> => {
@@ -88,7 +89,7 @@ function openAllActions(ids: { openAll: string; openAllWindow: string }, label: 
   };
   return [
     { id: ids.openAll, label, kind: "open", icon: "open", ...ask(false) },
-    { id: ids.openAllWindow, label: "Open all in a new window", kind: "open", icon: "window", ...ask(true) },
+    { id: ids.openAllWindow, label: count === 1 ? "Open in a new window" : "Open all in a new window", kind: "open", icon: "window", ...ask(true) },
   ];
 }
 
@@ -108,7 +109,7 @@ function openAllActions(ids: { openAll: string; openAllWindow: string }, label: 
 export function stackActions(urls: string[], count: number, autoHost?: string): ActionDef[] {
   const n = urls.length;
   const all = n >= count;
-  const remove = all ? `Remove all ${n} from history` : `Remove the first ${n} from history`;
+  const remove = n === 1 ? "Remove from history" : all ? `Remove all ${n} from history` : `Remove the first ${n} from history`;
   const own: ActionDef[] = autoHost
     ? [
         {
@@ -122,8 +123,8 @@ export function stackActions(urls: string[], count: number, autoHost?: string): 
       ]
     : [{ id: STACK_ACTION.edit, label: "Edit this stack", kind: "open", icon: "stack" }];
   return [
-    ...openAllActions(STACK_ACTION, all ? `Open all ${quantity(n, "page")}` : `Open the first ${n} pages`, n, "page"),
-    { id: STACK_ACTION.copy, label: all ? `Copy the ${n} URLs` : `Copy the first ${n} URLs`, kind: "copy", text: urls.join("\n"), icon: "copy" },
+    ...openAllActions(STACK_ACTION, n === 1 ? "Open the page" : all ? `Open all ${quantity(n, "page")}` : `Open the first ${n} pages`, n, "page"),
+    { id: STACK_ACTION.copy, label: n === 1 ? "Copy the URL" : all ? `Copy the ${n} URLs` : `Copy the first ${n} URLs`, kind: "copy", text: urls.join("\n"), icon: "copy" },
     ...own,
     { id: STACK_ACTION.remove, label: remove, kind: "run", busyLabel: "Removing…", danger: true, removesItem: true, icon: "trash", ask: dangerQuestion(remove) },
   ];
@@ -228,7 +229,7 @@ export function pickedBookmarksActions(picked: PickedBookmarks, favorites: Actio
  */
 export function folderActions(folder: { title: string; bookmarks: number; fixed: boolean }, form: BookmarkFormSpec): ActionDef[] {
   const n = folder.bookmarks;
-  const open = n > 0 ? openAllActions(FOLDER_ACTION, `Open all ${quantity(n, "bookmark")}`, n, "bookmark") : [];
+  const open = n > 0 ? openAllActions(FOLDER_ACTION, n === 1 ? "Open the bookmark" : `Open all ${quantity(n, "bookmark")}`, n, "bookmark") : [];
   const own: ActionDef[] = folder.fixed
     ? []
     : [
