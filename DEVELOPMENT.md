@@ -12,8 +12,12 @@ pnpm dev          # watch build into dist/ with auto-reload
 pnpm build        # production build into dist/
 pnpm package      # store zip in release/ (never touches dist/)
 pnpm test         # unit tests
+pnpm test:e2e     # attacks a built extension from a hostile page in headless Chromium
 pnpm typecheck
+pnpm example-source   # example custom source on http://localhost:8787/konkord, token dev-token
 ```
+
+Run `pnpm test:e2e` too when a change touches the overlay, the content script, messaging, the manifest or opening links.
 
 Open `chrome://extensions`, turn on **Developer mode**, choose **Load unpacked** and pick `dist/`. Do this in every Chrome profile where you want the extension; bookmarks and the recent list are per profile.
 
@@ -28,7 +32,7 @@ After switching from a production build, press the reload button on the extensio
 The site is a [Docusaurus](https://docusaurus.io) project in `website/`, part of the same pnpm workspace.
 
 ```sh
-pnpm --filter konkord-commander-website start        # live preview on localhost:3000
+pnpm website                                         # live preview on localhost:3000
 pnpm --filter konkord-commander-website build        # static site in website/build/
 pnpm --filter konkord-commander-website screenshots  # retake the palette screenshots
 ```
@@ -64,6 +68,6 @@ Before adding a type for one service, consider a [custom source](website/docs/cu
 
 [RELEASE.md](RELEASE.md) has the one-time Chrome Web Store setup and the checklist for every release.
 
-In short: push commits with a conventional prefix (`feat:`, `fix:`) to `main`. Release Please keeps a release PR open with the new version and changelog; merging it tags the release and attaches the zip to the GitHub Release. The workflow then waits for approval, uploads the zip to the Chrome Web Store and submits it for review. It goes live when Google approves it.
+In short: work goes on a numbered dev branch (`dev-1`, `dev-2`, …), which has a draft `Release dev-N` PR against `main`. Feature and fix PRs go against the dev branch with a conventional title (`feat:`, `fix:`) and are squash-merged. At release time the dev branch is merged into `main` with a merge commit. Release Please then keeps a release PR open with the new version and changelog; merging it tags the release and attaches the zip to the GitHub Release. The workflow then waits for approval, uploads the zip to the Chrome Web Store and submits it for review. It goes live when Google approves it.
 
 The store asks for a privacy policy URL: use the website's [Privacy](https://commander.konkord.io/docs/privacy) page.
