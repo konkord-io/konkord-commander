@@ -146,10 +146,10 @@ export interface WhileTyping {
 }
 
 /**
- * Lays out the matches while you type: the Favorites and Recents rows
- * whose name matches (lists) and the matching folders come first, under
- * Folders; then the matching favorites, under Favorites when the results
- * have headers; then everything else. When list rows are shown, results
+ * Lays out the matches while you type: the matching favorites come first,
+ * under Favorites when the results have headers, since they are the pages
+ * you use most; then the Favorites and Recents rows whose name matches
+ * (lists) and the matching folders, under Folders; then everything else. When list rows are shown, results
  * without a header get the source's own header (resultsGroup), so they do
  * not look like folders. A source whose order means something on its own,
  * such as /history, keeps it (inPlace): favorites only get their star.
@@ -165,9 +165,9 @@ export function arrangeWhileTyping(t: WhileTyping): ResultItem[] {
   const grouped = lists.length > 0 || marked.some((i) => i.group);
   const fallback = lists.length > 0 ? t.resultsGroup : undefined;
   return [
+    ...favs.map((i) => (grouped ? { ...i, group: FAVORITES_GROUP } : i)),
     ...lists,
     ...folders,
-    ...favs.map((i) => (grouped ? { ...i, group: FAVORITES_GROUP } : i)),
     ...rest.map((i) => (i.group || !fallback ? i : { ...i, group: fallback })),
   ];
 }

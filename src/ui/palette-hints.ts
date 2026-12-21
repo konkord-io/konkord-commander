@@ -194,7 +194,7 @@ function folderHints(ctx: HintContext): Hint[] {
 function pickedHints(ctx: HintContext): Hint[] {
   const what = `Actions for ${quantity(ctx.picked, ctx.pickNoun ?? "page")}`;
   const act: Hint[] = ctx.picksToActions ? [[`↵ / ${ctx.actionsKey}`, what]] : [["↵", `Open ${ctx.picked}`], [ctx.actionsKey, what]];
-  return [...act, ["⇧↑↓", "Pick more"], ["esc", "Clear selection"]];
+  return [...act, ["⇧↑↓ / ⇧→", "Pick more"], ["esc", "Clear selection"]];
 }
 
 /**

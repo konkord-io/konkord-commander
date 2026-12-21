@@ -15,8 +15,10 @@ Work between releases goes on a dev branch, so nothing reaches main before it is
 
 - The dev branches are numbered: `dev-1`, `dev-2` and so on. Use the newest one that has not been merged to main yet. If there is none, start the next number from main.
 - Branch features and fixes from the dev branch, and open their PRs (as drafts) against it, never against main.
-- Merge the dev branch into main only when it is time to release, with a merge commit (not squash), so Release Please still sees each commit's `feat:` or `fix:` prefix.
-- After the release, start the next dev branch from main.
+- Squash-merge feature and fix PRs into the dev branch, and give each PR a conventional title such as `feat: …`, since the squashed commit takes the PR's title. A merge commit would carry the PR title too, and Release Please would list the change twice: once for the merge commit, once for the commit inside it. GitHub has no merge setting that leaves the title out.
+- Merge the dev branch into main only when it is time to release, with a merge commit (not squash), so Release Please still sees each squashed commit's `feat:` or `fix:` prefix. Give that PR a title without a prefix, such as `Release dev-2`, so the merge commit itself is not counted.
+- When a dev branch is started, open its release PR against main right away, as a draft titled `Release dev-N`, so the coming release is always in view. Keep it a draft until it is time to release.
+- After the release, start the next dev branch from main, with its draft release PR.
 
 ## Releasing
 
