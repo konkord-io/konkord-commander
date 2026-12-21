@@ -154,13 +154,13 @@ describe("arrangeWhileTyping", () => {
     ]);
   });
 
-  it("puts matching lists and folders above the favorites, and gives the other results the source's header", () => {
+  it("puts the favorites above matching lists and folders, and gives the other results the source's header", () => {
     const lists = [listRow("p", "favorites", "Favorites", "7 pages", "Folders")];
     const out = arrangeWhileTyping({ items: [row("f", "Folders", { folder: true, favoriteKey: undefined }), row("a"), row("b")], keys, lists, resultsGroup: "Bookmarks" });
     expect(out.map((i) => [i.id, i.group])).toEqual([
+      ["b", "Favorites"],
       [LIST_IDS.favorites, "Folders"],
       ["f", "Folders"],
-      ["b", "Favorites"],
       ["a", "Bookmarks"],
     ]);
   });
