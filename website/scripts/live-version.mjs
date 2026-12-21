@@ -49,7 +49,7 @@ export async function fetchLiveVersion() {
  * version in the website's package.json, with a warning; in CI it fails,
  * so a release still in review never reaches the site. Writes it for the
  * build (.live-version.json, read by the config and the changelog page)
- * and for the published site (version.json, read by the hourly check).
+ * and for the published site (version.json, read by the scheduled check).
  * With --print it only prints the served version.
  */
 async function main() {
