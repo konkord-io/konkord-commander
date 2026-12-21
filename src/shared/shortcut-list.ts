@@ -75,6 +75,7 @@ export function shortcutGroups(input: ShortcutListInput): KeyGroup[] {
       { label: "Fold every stack", keys: [k(["alt"], "←")] },
       { label: "Actions for the selected stack or tab group", keys: [own("actions")], note: "Open all, copy, rename, ungroup, close, remove and more" },
       { label: "Pick more pages, tabs or bookmarks", keys: [k(["shift"], "↑"), k(["shift"], "↓")], note: `${picksIn}; folders can be picked too` },
+      { label: "Pick or unpick the selected row", keys: [k(["shift"], "→")], note: `${picksIn}; with the cursor at the end of the search text, like ${mac ? "⌘" : "Ctrl+"}click` },
       { label: "Actions for the picked rows", keys: [own("actions")], note: `${picksIn}; ↵ too, except in ${commandText(symbol, "history")}` },
       { label: "Clear the picked rows", keys: ["esc"], note: picksIn },
     ],

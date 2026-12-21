@@ -26,7 +26,7 @@ While the palette is open, the `/tabs` or `/history` key switches to the other c
 | `⇧↵` | Open in a new window |
 | `⌘↵` (`Ctrl+↵`) | Save a form (bookmark, stack, hide pages); `↵` in a form moves to the next field |
 | `PgUp` / `PgDn` (`fn↑` / `fn↓` on a Mac) | Move a page up or down the list; in a long list, more rows load as you reach the end |
-| `⇧↑` / `⇧↓`, `⌘`-click, `⇧`-click in `/history`, `/tabs`, the bookmark search and folder commands | Pick several pages, tabs, bookmarks or folders; `⌘K` then acts on all of them, and outside `/history` `↵` does too |
+| `⇧↑` / `⇧↓`, `⇧→`, `⌘`-click, `⇧`-click in `/history`, `/tabs`, the bookmark search and folder commands | Pick several pages, tabs, bookmarks or folders; `⌘K` then acts on all of them, and outside `/history` `↵` does too |
 | `↵` / `→` on a folder, a GitHub org or user, or a list such as **All favorites** | Enter it; `→` with the cursor at the end of the search text |
 | `⌘↵` on a GitHub org or user | Open it on GitHub; `↵` / `→` shows its repos instead |
 | `⌥→` on a bookmark | Go to the folder it is in, with the bookmark selected |
