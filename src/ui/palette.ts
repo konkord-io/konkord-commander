@@ -2163,6 +2163,10 @@ export function createPalette(container: HTMLElement | ShadowRoot, host: Palette
         else if (view.kind === "results" && items[selected] && !onActionRow() && !items[selected].list) void showActions(items[selected]);
         else if (view.kind === "actions") showResults(view.item.id);
         break;
+      case "pick-toggle":
+        pick(selected);
+        anchorHere();
+        break;
       case "pick-move":
         if (!hasAnchor()) anchorHere();
         select(selected + intent.direction);

@@ -103,6 +103,15 @@ describe("keyIntent", () => {
     expect(keyIntent(key("ArrowDown", "", { shiftKey: true }), ctx({ multiSelect: true, view: "actions" }))).toEqual({ kind: "move", direction: 1 });
   });
 
+  it("picks or unpicks the selected row with ⇧→ at the caret's end, where several results can be picked", () => {
+    expect(keyIntent(key("ArrowRight", "", { shiftKey: true }), ctx({ multiSelect: true }))).toEqual({ kind: "pick-toggle" });
+    expect(keyIntent(key("ArrowRight", "", { shiftKey: true }), ctx({ multiSelect: true, caretAtEnd: false })).kind).toBe("none");
+    expect(keyIntent(key("ArrowRight", "", { shiftKey: true }), ctx()).kind).toBe("none");
+    expect(keyIntent(key("ArrowRight", "", { shiftKey: true }), ctx({ multiSelect: true, view: "actions" })).kind).toBe("none");
+    expect(keyIntent(key("ArrowRight", "", { shiftKey: true, metaKey: true }), ctx({ multiSelect: true })).kind).toBe("none");
+    expect(keyIntent(key("ArrowLeft", "", { shiftKey: true }), ctx({ multiSelect: true })).kind).toBe("none");
+  });
+
   it("opens and folds stacks with ←→ at the caret's edge and every stack with ⌥←→", () => {
     expect(keyIntent(key("ArrowRight", "", { altKey: true }), ctx({ hasStacks: true }))).toEqual({ kind: "all-stacks", open: true });
     expect(keyIntent(key("ArrowLeft", "", { altKey: true }), ctx({ hasStacks: true }))).toEqual({ kind: "all-stacks", open: false });

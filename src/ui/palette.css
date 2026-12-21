@@ -659,6 +659,10 @@
   background: var(--bp-soft);
 }
 
+.bp-row.bp-picked[aria-selected="true"] {
+  background: color-mix(in srgb, var(--bp-accent-text) 24%, var(--bp-soft));
+}
+
 .bp-row.bp-pick-up {
   border-top-left-radius: 0;
   border-top-right-radius: 0;
