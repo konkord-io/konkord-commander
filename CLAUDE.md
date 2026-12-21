@@ -13,12 +13,15 @@ Releases are made by Release Please from the commit subjects, so every commit ne
 
 Work between releases goes on a dev branch, so nothing reaches main before it is released: a push to main deploys the website and updates the Release Please PR.
 
-- The dev branches are numbered: `dev-1`, `dev-2` and so on. Use the newest one that has not been merged to main yet. If there is none, start the next number from main.
+- Dev branches are named after the release they lead to: `dev-<major>.<minor>`, such as `dev-1.4` or `dev-2.0`. Several can be open at once, for example the next 1.x release and a larger 2.0.
+- Before starting work, ask which open dev branch it belongs to (list them with `git branch -r | grep dev-`); never guess. When a new dev branch is needed, ask what version to name it, then start it from main.
 - Branch features and fixes from the dev branch, and open their PRs (as drafts) against it, never against main.
 - Squash-merge feature and fix PRs into the dev branch, and give each PR a conventional title such as `feat: …`, since the squashed commit takes the PR's title. A merge commit would carry the PR title too, and Release Please would list the change twice: once for the merge commit, once for the commit inside it. GitHub has no merge setting that leaves the title out.
-- Merge the dev branch into main only when it is time to release, with a merge commit (not squash), so Release Please still sees each squashed commit's `feat:` or `fix:` prefix. Give that PR a title without a prefix, such as `Release dev-2`, so the merge commit itself is not counted.
-- When a dev branch is started, open its release PR against main right away, as a draft titled `Release dev-N`, so the coming release is always in view. Keep it a draft until it is time to release.
-- After the release, start the next dev branch from main, with its draft release PR.
+- Merge the dev branch into main only when it is time to release, with a merge commit (not squash), so Release Please still sees each squashed commit's `feat:` or `fix:` prefix. Give that PR a title without a prefix, such as `Release dev-1.4`, so the merge commit itself is not counted.
+- Each dev branch has a release PR against main, as a draft titled `Release dev-<version>`, so the coming release is always in view. GitHub refuses a PR without commits, so open it with the branch's first commit. Keep it a draft until it is time to release.
+- The branch name does not set the version: Release Please works it out from the commits (`feat:` raises the minor version). A new major version, such as `dev-2.0`, needs a commit with a `feat!:` prefix or a `Release-As: 2.0.0` line in its body, or it is released as the next 1.x.
+- A dev branch that lives across other releases, such as `dev-2.0`, takes in main after each of them (merge main into it), so it does not drift.
+- Never rename a dev branch that has an open release PR: GitHub closes PRs whose head branch is renamed. Open a new release PR from the new name instead.
 
 ## Releasing
 
