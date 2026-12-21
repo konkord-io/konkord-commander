@@ -201,7 +201,7 @@ export function sampleData(): FakeData {
     sync: {
       settings: {
         theme: "dark",
-        accent: "konkord",
+        accent: "graphite",
         showUrl: true,
         showFolder: true,
         historyStacks: [

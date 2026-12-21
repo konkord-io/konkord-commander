@@ -58,7 +58,7 @@ export default function HeroDemo({ open, onClose }: { open: boolean; onClose: ()
   const [failed, setFailed] = useState(false);
   const [onScreen, setOnScreen] = useState(false);
   const [tabVisible, setTabVisible] = useState(true);
-  const [accent, setAccent] = useState("konkord");
+  const [accent, setAccent] = useState("graphite");
   const [mode, setMode] = useState<"dark" | "light">("dark");
   const theme = useRef({ accent, mode });
   theme.current = { accent, mode };
