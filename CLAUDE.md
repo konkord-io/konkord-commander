@@ -13,12 +13,30 @@ Releases are made by Release Please from the commit subjects, so every commit ne
 
 Work between releases goes on a dev branch, so nothing reaches main before it is released: a push to main deploys the website and updates the Release Please PR.
 
-- The dev branches are numbered: `dev-1`, `dev-2` and so on. Use the newest one that has not been merged to main yet. If there is none, start the next number from main.
+- The dev branches are named after the release they lead to: `dev-<major>.<minor>`, such as `dev-1.4` or `dev-2.0`. Several can exist at once, for example a 1.x branch and a 2.0 branch for a major feature. Ask which dev branch the work goes on, and what to call a new one. A 2.0 release needs a `feat!:` commit or a `Release-As: 2.0.0` footer.
 - Branch features and fixes from the dev branch, and open their PRs (as drafts) against it, never against main.
 - Squash-merge feature and fix PRs into the dev branch, and give each PR a conventional title such as `feat: …`, since the squashed commit takes the PR's title. A merge commit would carry the PR title too, and Release Please would list the change twice: once for the merge commit, once for the commit inside it. GitHub has no merge setting that leaves the title out.
-- Merge the dev branch into main only when it is time to release, with a merge commit (not squash), so Release Please still sees each squashed commit's `feat:` or `fix:` prefix. Give that PR a title without a prefix, such as `Release dev-2`, so the merge commit itself is not counted.
-- When a dev branch is started, open its release PR against main right away, as a draft titled `Release dev-N`, so the coming release is always in view. Keep it a draft until it is time to release.
+- Merge the dev branch into main only when it is time to release, with a merge commit (not squash), so Release Please still sees each squashed commit's `feat:` or `fix:` prefix. Give that PR a title without a prefix, such as `Release dev-1.4`, so the merge commit itself is not counted.
+- When a dev branch is started, open its release PR against main right away, as a draft titled `Release dev-<major>.<minor>`, so the coming release is always in view. Keep it a draft until it is time to release.
 - After the release, start the next dev branch from main, with its draft release PR.
+- Every PR is opened as a draft. Mark it ready only when it should be merged: CI green, reviewed, fixes in. Put it back to draft before pushing more work to it.
+
+## Design work
+
+Design decisions behind shipped and planned features are in `docs/decisions.md`; add a decision there when the owner makes one.
+
+Every visual, layout, interaction or wording change in the palette, settings or website is prototyped first, before `src/` is touched:
+
+1. Build a small standalone HTML prototype, with every direction switchable side by side when there is more than one way. Don't ask the owner to pick a direction in the abstract.
+2. Design the whole screen (layout, where each text belongs, wording, keys, footer hints), not just the element asked about.
+3. Feedback on the prototype means changing the prototype and showing it again, not building. Settling one open choice is not approval to build. Build into `src/` only once the owner says the prototype is done or asks for it to be built.
+4. Small fixes the owner specifies exactly, such as a word or a colour value, can go straight in.
+
+## Writing
+
+- Examples, UI placeholders, test fixtures, docs and README text use neutral names such as `acme`, `acme-labs` and `octocat`, and made-up people. Never use a real employer's name or a personal handle. `konkord-io` is fine: it is this project's own organisation.
+- Write product-facing text (website, user docs, store copy) for the finished, published product: no "not in the store yet" and no interim install steps. Describe installing from the Chrome Web Store with **Add to Chrome**, and keep build-from-source in the Development section. Placeholders that need real values at release, such as `STORE_URL`, get a step in `RELEASE.md` instead of a caveat on the page.
+- Call the search "smart search", not "fuzzy". The matcher (`src/shared/fuzzy.ts`) matches whole typed words and capitals as word starts, never scattered letters, so don't promise fzf-style letter matching. Search examples use everyday bookmarks, not acme repositories or custom sources.
 
 ## Releasing
 
@@ -32,6 +50,8 @@ Read `RELEASE.md` before doing any release work. In short:
 ## Checks
 
 Run `pnpm typecheck` and `pnpm test` from the repository root before committing.
+
+Verification builds go to a separate folder, never `dist/`, which `pnpm dev` may be serving: a production build there replaces the dev build and drops its reload client, so Chrome runs stale code. Use `KONKORD_OUT_DIR=<temp folder>/dist pnpm build` and point tests at that folder.
 
 `pnpm test:e2e` builds the extension into a temp folder and attacks it from a hostile web page in headless Chromium: key snooping, reading the palette, loading or framing extension files, favicon probing, messaging and markup injection. Run it too when a change touches the overlay, the content script, messaging, the manifest or opening links.
 
